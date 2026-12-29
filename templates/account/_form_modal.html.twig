@@ -56,7 +56,7 @@
                                 <input type="checkbox" class="sr-only" name="account_groups[]" value="{{ group.id }}"
                                        data-account-group
                                        {{ group.id == firstGroup.id ? 'checked' : '' }}>
-                                <i class="fa-solid {{ group.iconCase.cssClass }} text-[11px]" aria-hidden="true"></i>
+                                <i class="sym {{ group.iconCase.cssClass }} text-[11px]" aria-hidden="true"></i>
                                 <span class="truncate max-w-[14rem]">{{ unified_inbox_name(group) }}</span>
                             </label>
                         {% endfor %}
@@ -76,7 +76,7 @@
                 <div class="flex items-start gap-3 rounded-xl
                             alert-info
                             px-4 py-3 text-sm text-accent">
-                    <i class="fa-solid fa-circle-info mt-0.5 shrink-0 text-accent/70" aria-hidden="true"></i>
+                    <i class="sym sym-info mt-0.5 shrink-0 text-accent/70" aria-hidden="true"></i>
                     <p>{{ 'account.oauth.info'|trans }}</p>
                 </div>
 
@@ -107,7 +107,7 @@
                     </fieldset>
 
                     <div class="space-y-2.5">
-                        {% for provider in [{ key: 'google', icon: 'fa-brands fa-google', label: 'account.oauth.google' }, { key: 'microsoft', icon: 'fa-brands fa-microsoft', label: 'account.oauth.microsoft' }] %}
+                        {% for provider in [{ key: 'google', icon: 'sym sym-google', label: 'account.oauth.google' }, { key: 'microsoft', icon: 'sym sym-microsoft', label: 'account.oauth.microsoft' }] %}
                             <a
                                 href="{{ path('app_oauth_connect', { provider: provider.key }) }}"
                                 data-base-href="{{ path('app_oauth_connect', { provider: provider.key }) }}"

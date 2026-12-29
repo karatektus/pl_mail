@@ -144,37 +144,37 @@ enum Provider: string
         };
     }
 
-    /** FontAwesome class for the provider's mark. */
+    /** Icon class for the provider's mark. */
     public function icon(): string
     {
         return match ($this) {
-            self::Nextcloud    => 'fa-solid fa-cloud',
+            self::Nextcloud    => 'sym sym-cloud',
             // Not the same cloud as Nextcloud: someone moving from one to the
             // other may have both connected for a while, side by side.
-            self::OpenCloud    => 'fa-solid fa-cloud-arrow-up',
-            self::Immich       => 'fa-solid fa-images',
+            self::OpenCloud    => 'sym sym-cloud-upload',
+            self::Immich       => 'sym sym-images',
             // An archive box rather than a document glyph: the settings list
             // puts every service in one column, and a single sheet of paper
             // beside a cloud and a photo stack says "a file", which is what all
             // three hold. What distinguishes this one is that it is the filed,
             // sorted, searchable pile.
-            self::Paperless    => 'fa-solid fa-box-archive',
-            self::GoogleDrive  => 'fa-brands fa-google-drive',
-            self::GooglePhotos => 'fa-solid fa-photo-film',
-            self::OneDrive     => 'fa-brands fa-microsoft',
-            self::Dropbox      => 'fa-brands fa-dropbox',
+            self::Paperless    => 'sym sym-archive',
+            self::GoogleDrive  => 'sym sym-google-drive',
+            self::GooglePhotos => 'sym sym-media',
+            self::OneDrive     => 'sym sym-microsoft',
+            self::Dropbox      => 'sym sym-dropbox',
             // No brand mark for a protocol, as with CalDAV; a server is what
             // the user is pointing at, usually one in their own cupboard.
-            self::WebDav       => 'fa-solid fa-server',
+            self::WebDav       => 'sym sym-server',
             // No brand mark exists for a protocol, so it takes the same
             // calendar glyph the calendar UI uses for a mirrored list.
-            self::CalDav       => 'fa-solid fa-calendar-days',
+            self::CalDav       => 'sym sym-calendar-month',
             // Deliberately not the same glyph as CalDAV, although both are
             // calendars: the two sit in one list on the settings screen and a
             // shared mark would make "which of these can I edit?" unanswerable
             // at a glance. A feed is a subscription, so it takes the feed mark.
-            self::Ics          => 'fa-solid fa-rss',
-            self::CardDav      => 'fa-solid fa-address-book',
+            self::Ics          => 'sym sym-feed',
+            self::CardDav      => 'sym sym-contacts',
         };
     }
 

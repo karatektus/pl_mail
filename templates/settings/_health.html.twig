@@ -90,7 +90,7 @@
            state, and the vertical air is what makes it read as an answer
            rather than as a card that failed to load. #}
         <div class="rounded-pane border border-line px-4 py-8 text-center" data-health-empty>
-            <i class="fa-solid fa-circle-check text-2xl text-emerald-500 mb-3 block" aria-hidden="true"></i>
+            <i class="sym sym-success text-2xl text-emerald-500 mb-3 block" aria-hidden="true"></i>
             <p class="text-sm font-medium text-ink">{{ 'settings.health.healthy.title'|trans }}</p>
             <p class="text-xs text-ink-faint mt-1 max-w-sm mx-auto">{{ 'settings.health.healthy.body'|trans }}</p>
         </div>
@@ -118,7 +118,7 @@
                        a feed of alerts, not one card's body. #}
                     <div class="px-4 py-4">
                         <div class="flex items-start gap-3">
-                            <i class="fa-solid {{ issue.kind.icon }} mt-0.5 w-4 shrink-0 {{ issue.severity.iconClasses }}" aria-hidden="true"></i>
+                            <i class="sym {{ issue.kind.icon }} mt-0.5 w-4 shrink-0 {{ issue.severity.iconClasses }}" aria-hidden="true"></i>
 
                             <div class="min-w-0 flex-1">
                                 <h3 class="text-sm font-semibold text-ink">
@@ -217,7 +217,7 @@
                                                              data-health-calendar-id="{{ repair.routeParams.id }}">
                                                             <p class="inline-flex items-center gap-2 text-xs font-medium text-ink-muted"
                                                                role="status" aria-live="polite">
-                                                                <i class="fa-solid fa-circle-notch fa-spin text-[11px]"
+                                                                <i class="sym sym-loading sym-spin text-[11px]"
                                                                    data-health-spinner aria-hidden="true"></i>
                                                                 <span data-health-awaiting-label>{{ issue.awaitingKey|trans }}</span>
                                                             </p>
@@ -265,7 +265,7 @@
                                                        data-health-pending-label="{{ repair.pendingLabelKey|trans(repair.pendingParams) }}"
                                                        class="inline-flex items-center gap-2 rounded-lg bg-accent px-3 py-1.5 text-xs font-medium text-accent-ink hover:opacity-90 transition-opacity">
                                                         <span data-health-leave-label>{{ repair.labelKey|trans }}</span>
-                                                        <i class="fa-solid fa-arrow-up-right-from-square text-[10px]" aria-hidden="true"></i>
+                                                        <i class="sym sym-external text-[10px]" aria-hidden="true"></i>
                                                     </a>
                                                 {% endif %}
                                             </div>
@@ -285,7 +285,7 @@
                                     #}
                                     <details class="mt-3 group">
                                         <summary class="text-xs text-ink-faint cursor-pointer hover:text-ink-muted select-none list-none inline-flex items-center gap-1.5">
-                                            <i class="fa-solid fa-chevron-right text-[9px] transition-transform group-open:rotate-90" aria-hidden="true"></i>
+                                            <i class="sym sym-chevron-right text-[9px] transition-transform group-open:rotate-90" aria-hidden="true"></i>
                                             {{ 'settings.health.technical_detail'|trans }}
                                         </summary>
                                         <pre data-health-detail

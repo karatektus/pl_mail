@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Jmap\Mapper;
 
+use App\Domain\Enum\Mail\LabelRole;
 use App\Domain\Enum\Mail\MessageFlag;
 use App\Domain\Enum\Crypto\PlaintextSource;
+use App\Entity\Label\Label;
 use App\Entity\Mail\Message;
 use App\Service\Mail\ThreadPinService;
 use App\Entity\Mail\MessagePart;
@@ -175,7 +177,19 @@ final class EmailMapper
     {
         $ids = [];
 
-        foreach ($message->labels as $label) {
+        // Mail in the bin is in the bin only (#1329). It keeps the labels it
+        // had, Spam among them, so that restoring it can put it back; but no
+        // list on the web shows it anywhere else (MailListQuery::notBinned()),
+        // and an app that read Spam here kept it in its Spam list. inMailbox
+        // and the Mailbox counts follow the same rule.
+        $labels = $message->labels->toArray();
+        $binned = array_values(array_filter($labels, static fn (Label $label): bool => LabelRole::Trash === $label->role));
+
+        if ([] !== $binned) {
+            $labels = $binned;
+        }
+
+        foreach ($labels as $label) {
             $bindingId = $bindingIdByLabelId[(int) $label->id] ?? null;
 
             if (null === $bindingId) {

@@ -17,7 +17,7 @@ final readonly class SettingsArea
         public string $key,
         /** Translation key of the area's name, e.g. 'settings.nav.area.inbox'. */
         public string $labelKey,
-        /** FontAwesome classes, e.g. 'fa-solid fa-inbox'. */
+        /** Icon classes, e.g. 'sym sym-inbox'. */
         public string $icon,
         public array  $pages,
     ) {

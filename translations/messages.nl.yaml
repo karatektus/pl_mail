@@ -648,6 +648,9 @@ admin:
             safe_html_media_query:
                 explanation: 'HTML-mail waarvan de stylesheet een schermgrootteregel zonder spatie schreef, zoals geminimaliseerde nieuwsbriefsjablonen doen, werd op elk scherm met de telefoonindeling getoond: knoppen die alleen voor telefoons zijn verschenen, kaarten naast elkaar werden over de volle breedte gestapeld en sommige koppen liepen één letter per regel. Dit schoont de weergavekopie van die berichten opnieuw op met de gerepareerde regels.'
                 summary: 'De desktopindeling herstellen van HTML-mail die in de telefoonindeling werd getoond'
+            safe_html_narrow_screen_media:
+                explanation: 'HTML-mail die voor een desktopscherm is geschreven, met eigen regels om op een telefoon naar één kolom over te schakelen, verloor die regels bij het opschonen voor weergave en bleef op een telefoon of in een smal leesvenster op desktopbreedte. Dit schoont de weergavekopie van die berichten opnieuw op met de gerepareerde regels, zodat ze naar hun telefoonindeling overschakelen.'
+                summary: 'HTML-mail op smalle schermen naar de telefoonindeling laten overschakelen'
             safe_html_table_links:
                 explanation: 'In HTML-mail waarin een hele tabel een link was, kon de link leeg uitvallen. Dit schoont de weergavekopie van die berichten opnieuw op met de gerepareerde regels.'
                 summary: 'Links rond tabellen in HTML-mail herstellen'
@@ -1850,12 +1853,23 @@ attachment:
         text_label: 'Tekst om te plaatsen, zoals een datum'
         today: 'Datum van vandaag'
     preview:
+        archive_empty: 'Dit archief is leeg.'
+        archive_encrypted: 'Beveiligd met wachtwoord'
+        archive_modified: 'Gewijzigd'
+        archive_name: 'Naam'
+        archive_size: 'Grootte'
+        archive_summary: '%count% bestand, %size%|%count% bestanden, %size%'
+        archive_summary_partial: 'Minstens %count% bestand, %size%|Minstens %count% bestanden, %size%'
+        document_empty: 'Dit document is leeg.'
+        document_failed: 'Dit bestand kan hier niet worden weergegeven. Je kunt het nog wel downloaden.'
+        document_truncated: 'Alleen het begin wordt getoond. Download het bestand om alles te zien.'
         download: Downloaden
         download_unlocked: 'Ontgrendeld downloaden'
         failed: 'Deze pdf kon niet worden geopend. Je kunt hem nog wel downloaden.'
         fill_window: 'Venster vullen'
         loading: Openen…
         media_failed: 'Dit bestand kon hier niet worden getoond. Je kunt het nog wel downloaden.'
+        notes: 'Notities'
         password:
             cancel: Annuleren
             declined: 'Deze pdf is beveiligd met een wachtwoord. Je kunt hem nog wel downloaden.'
@@ -1863,6 +1877,10 @@ attachment:
             open: Openen
             prompt: 'Deze pdf is beveiligd met een wachtwoord — voer het in om hem hier te lezen.'
             wrong: 'Dat wachtwoord opende hem niet. Probeer het opnieuw.'
+        sheet_empty: 'Dit werkblad is leeg.'
+        sheets: 'Werkbladen'
+        slide: 'Dia %number%'
+        slide_empty: 'Geen tekst op deze dia.'
         untitled: Bijlage
         zoom_in: Inzoomen
         zoom_out: Uitzoomen
@@ -3859,6 +3877,9 @@ message:
             original_from: 'Origineel · %source%'
             translation: '%language% · AI'
         tag: AI-vertaling
+    zoom:
+        actual: 'Ware grootte'
+        fit: 'Passend maken'
 mercure:
     status:
         connected: 'Live-updates actief'

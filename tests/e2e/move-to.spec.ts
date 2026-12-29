@@ -30,6 +30,13 @@ test.beforeEach(() => {
     seed("seed-mail", "seed-label --folder");
 });
 
+// The folder is on the worker's shared account, whose folder list
+// account-folders.spec.ts expects empty: left behind, it failed that spec
+// whenever the two ran on one worker in this order.
+test.afterEach(() => {
+    seed(`seed-label --path='${LABEL_NAME}' --remove`);
+});
+
 /**
  * Selects a row. Set-and-dispatch rather than `check()` — the checkbox is a
  * clipped `sr-only` input, and label-bulk-toggle.spec.ts holds the account of

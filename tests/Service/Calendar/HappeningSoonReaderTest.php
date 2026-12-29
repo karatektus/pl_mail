@@ -128,8 +128,8 @@ final class HappeningSoonReaderTest extends KernelTestCase
 
         self::assertSame(ExtractionKind::Flight, $rows[0]->kind);
         self::assertNull($rows[1]->kind);
-        self::assertSame('fa-solid fa-plane', $rows[0]->icon());
-        self::assertSame('fa-regular fa-clock', $rows[1]->icon(), 'a kindless row still draws something');
+        self::assertSame('sym sym-flight', $rows[0]->icon());
+        self::assertSame('sym sym-time', $rows[1]->icon(), 'a kindless row still draws something');
     }
 
     /**

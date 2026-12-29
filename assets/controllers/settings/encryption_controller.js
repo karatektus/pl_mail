@@ -376,13 +376,13 @@ export default class extends Controller {
     #renderStatus() {
         const state = this.#ring.state;
         const [icon, text] = {
-            open: ["fa-solid fa-lock text-emerald-500", this.messagesValue.statusOpen],
-            locked: ["fa-solid fa-lock text-amber-500", "passphrase" === this.#ring.root ? this.messagesValue.statusLockedPassphrase : this.messagesValue.statusLocked],
-            unset: ["fa-solid fa-circle-minus text-ink-faint", this.messagesValue.statusUnset],
-            disabled: ["fa-solid fa-circle-minus text-ink-faint", this.messagesValue.statusDisabled],
-            insecure: ["fa-solid fa-circle-minus text-amber-500", this.messagesValue.statusInsecure],
-            broken: ["fa-solid fa-triangle-exclamation text-danger", this.messagesValue.statusBroken],
-        }[this.#ring.status] ?? ["fa-solid fa-spinner fa-spin text-ink-faint", this.messagesValue.statusLoading];
+            open: ["sym sym-lock text-emerald-500", this.messagesValue.statusOpen],
+            locked: ["sym sym-lock text-amber-500", "passphrase" === this.#ring.root ? this.messagesValue.statusLockedPassphrase : this.messagesValue.statusLocked],
+            unset: ["sym sym-off text-ink-faint", this.messagesValue.statusUnset],
+            disabled: ["sym sym-off text-ink-faint", this.messagesValue.statusDisabled],
+            insecure: ["sym sym-off text-amber-500", this.messagesValue.statusInsecure],
+            broken: ["sym sym-warning text-danger", this.messagesValue.statusBroken],
+        }[this.#ring.status] ?? ["sym sym-loading sym-spin text-ink-faint", this.messagesValue.statusLoading];
 
         const line = document.createElement("span");
 

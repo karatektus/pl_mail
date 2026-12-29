@@ -58,7 +58,7 @@ applied one name at a time.
             <i class="{{ option.icon }} text-xs" aria-hidden="true"></i>
             {{ option.label }}
             {% if decided[option.value]|default(false) %}
-                <i class="fa-solid fa-check text-[10px] text-success" aria-hidden="true"></i>
+                <i class="sym sym-check text-[10px] text-success" aria-hidden="true"></i>
             {% endif %}
         </button>
     {% endfor %}

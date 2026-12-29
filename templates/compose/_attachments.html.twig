@@ -66,7 +66,7 @@ Variables: message, live (default true)
      class="relative mx-4 mb-2 pt-2 border-t border-line group-data-[collapsed]/attachments:hidden">
     <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
         <span id="image-size-label-{{ message.id }}" class="inline-flex items-center gap-1.5 text-xs font-medium text-ink-soft">
-            <i class="fa-regular fa-image w-4 text-center" aria-hidden="true"></i>
+            <i class="sym sym-image w-4 text-center" aria-hidden="true"></i>
             {{- 'compose.image_size.label'|trans -}}
         </span>
         {# The settings pages' segmented control (settings/_images.html.twig), as
@@ -119,7 +119,7 @@ Variables: message, live (default true)
                        hover:bg-hover hover:text-ink aria-expanded:bg-accent-soft aria-expanded:text-accent aria-expanded:border-accent
                        focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent
                        disabled:opacity-50 disabled:cursor-not-allowed transition-colors">
-            <i class="fa-solid fa-sliders text-xs" aria-hidden="true"></i>
+            <i class="sym sym-preferences text-xs" aria-hidden="true"></i>
         </button>
         {# Custom's numbers beside the segment rather than in it: the
            segments share one width, and "Custom · 1600 px, 70 %" does not
@@ -223,7 +223,7 @@ Variables: message, live (default true)
                    rounded-lg border border-line bg-sunken text-xs text-ink-soft text-left
                    hover:bg-hover transition-colors cursor-pointer
                    focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
-        <i class="fa-solid fa-paperclip text-[10px] text-ink-faint" aria-hidden="true"></i>
+        <i class="sym sym-attachment text-[10px] text-ink-faint shrink-0" aria-hidden="true"></i>
         <span class="truncate min-w-0">
             {{- listed > 0
                 ? 'compose.attachments_summary.files'|trans({ '%count%': listed })
@@ -242,7 +242,7 @@ Variables: message, live (default true)
         {% endif %}
         <span class="ml-auto shrink-0 inline-flex items-center gap-1 text-ink-muted">
             {{- 'compose.attachments_summary.show'|trans -}}
-            <i class="fa-solid fa-chevron-up text-[10px]" aria-hidden="true"></i>
+            <i class="sym sym-chevron-up text-[10px]" aria-hidden="true"></i>
         </span>
     </button>
 {% endif %}
@@ -267,19 +267,19 @@ Variables: message, live (default true)
                   data-part-type="{{ part.contentType ?: 'application/octet-stream' }}"
                   data-part-sealed="{{ part.sealed ? '1' : '0' }}"
                   data-part-size="{{ part.size ?: 0 }}"
-                  class="inline-flex items-center gap-2 pl-2.5 pr-1.5 py-1 rounded-lg text-xs
+                  class="inline-flex min-w-0 max-w-full items-center gap-2 pl-2.5 pr-1.5 py-1 rounded-lg text-xs
                          bg-sunken border border-line text-ink-soft">
                 {% if part.sealed %}
                     {# Encrypted in the browser to the person's own key: the
                        file on the server is ciphertext, so there is nothing a
                        link could usefully download. See MessagePart::$sealed. #}
-                    <i class="fa-solid fa-lock text-[10px] text-success" aria-hidden="true"
+                    <i class="sym sym-lock text-[10px] text-success" aria-hidden="true"
                        title="{{ 'compose.crypto.sealed_attachment'|trans }}"></i>
-                    <span class="truncate max-w-[11rem]" data-testid="sealed-attachment">
+                    <span class="truncate min-w-0" data-testid="sealed-attachment" title="{{ part.filename ?: 'attachment' }}">
                         {{- part.filename ?: 'attachment' -}}
                     </span>
                 {% else %}
-                <i class="fa-solid fa-paperclip text-[10px] text-ink-faint" aria-hidden="true"></i>
+                <i class="sym sym-attachment text-[10px] text-ink-faint shrink-0" aria-hidden="true"></i>
                 {% if attachment_preview_kind(part) %}
                     {# A picture, a video or a PDF opens the reading pane's
                        viewer rather than downloading: in a draft the question
@@ -293,7 +293,8 @@ Variables: message, live (default true)
                             data-ui--modal-src-value="{{ path('app_mail_attachment_preview', { id: part.id }) }}"
                             data-ui--modal-title-value="{{ part.filename ?: 'attachment.preview.untitled'|trans }}"
                             data-testid="compose-attachment-preview"
-                            class="truncate max-w-[11rem] text-left hover:text-accent transition-colors cursor-pointer
+                            title="{{ part.filename ?: 'attachment' }}"
+                            class="truncate min-w-0 text-left hover:text-accent transition-colors cursor-pointer
                                    rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-accent">
                         {{- part.filename ?: 'attachment' -}}
                     </button>
@@ -303,7 +304,8 @@ Variables: message, live (default true)
                        away, and the link does nothing at all. #}
                     <a href="{{ path('app_mail_attachment', { id: part.id }) }}?download=1"
                        download="{{ part.filename ?: 'attachment' }}"
-                       class="truncate max-w-[11rem] hover:text-accent transition-colors">
+                       title="{{ part.filename ?: 'attachment' }}"
+                       class="truncate min-w-0 hover:text-accent transition-colors">
                         {{- part.filename ?: 'attachment' -}}
                     </a>
                 {% endif %}
@@ -315,9 +317,9 @@ Variables: message, live (default true)
                         data-action="click->compose--compose#removeAttachment"
                         data-part-id="{{ part.id }}"
                         title="{{ 'compose.attachment_remove'|trans }}"
-                        class="w-5 h-5 flex items-center justify-center rounded
+                        class="w-5 h-5 shrink-0 flex items-center justify-center rounded
                                text-ink-faint hover:text-danger hover:bg-hover transition-colors">
-                    <i class="fa-solid fa-xmark text-[10px]"></i>
+                    <i class="sym sym-close text-[10px]"></i>
                 </button>
             </span>
         {% endfor %}
@@ -330,7 +332,7 @@ Variables: message, live (default true)
                        hover:bg-hover hover:text-ink transition-colors
                        focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
             {{- 'compose.attachments_summary.hide'|trans -}}
-            <i class="fa-solid fa-chevron-down text-[10px]" aria-hidden="true"></i>
+            <i class="sym sym-chevron-down text-[10px]" aria-hidden="true"></i>
         </button>
     </div>
 {% endif %}

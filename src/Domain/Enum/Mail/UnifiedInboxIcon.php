@@ -9,10 +9,13 @@ namespace App\Domain\Enum\Mail;
  *
  * A closed set rather than uploads or a free text field. An upload would be a
  * file to store, scale and serve for a 16-pixel glyph, and would sit beside
- * nine Font Awesome rows looking like something else. A free class name would
- * let a typo draw an empty square. The case values are Font Awesome's own
- * names without the `fa-` prefix, and they are what the JMAP object carries,
- * so the native apps map the same names onto their own icon sets.
+ * nine icon rows looking like something else. A free class name would let a
+ * typo draw an empty square. The case values are what the column holds and
+ * what the JMAP object carries, so the native apps map the same names onto
+ * their own icon sets. They were Font Awesome's names when the set was made,
+ * and they stay those names now that the web draws Material Symbols (#1344):
+ * renaming them would change every stored inbox and every app at once, for
+ * no gain. cssClass() is where a name meets the icon catalogue.
  *
  * Grouped loosely by what an inbox tends to be for: the default first, then
  * work, home and people, then interests.
@@ -59,9 +62,34 @@ enum UnifiedInboxIcon: string
         return self::tryFrom($value) ?? self::Inbox;
     }
 
-    /** The class the template puts beside `fa-solid`. */
+    /** The icon concept the template puts beside `sym`, from assets/icons/catalogue.txt. */
     public function cssClass(): string
     {
-        return 'fa-' . $this->value;
+        return 'sym-' . match ($this) {
+            self::Inbox      => 'inbox',
+            self::Stacked    => 'stacked',
+            self::Envelope   => 'mail',
+            self::Briefcase  => 'work',
+            self::Building   => 'organisation',
+            self::Code       => 'code',
+            self::Graduation => 'school',
+            self::House      => 'home',
+            self::User       => 'person',
+            self::Users      => 'people',
+            self::Heart      => 'heart',
+            self::Star       => 'star',
+            self::Bell       => 'notifications',
+            self::Bolt       => 'bolt',
+            self::Flag       => 'flag',
+            self::Folder     => 'folder',
+            self::Cart       => 'cart',
+            self::PiggyBank  => 'savings',
+            self::Plane      => 'flight',
+            self::Globe      => 'globe',
+            self::Leaf       => 'leaf',
+            self::Music      => 'music',
+            self::Gamepad    => 'games',
+            self::Archive    => 'archive',
+        };
     }
 }

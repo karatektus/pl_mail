@@ -44,7 +44,7 @@ Accepts:
         {% set primary = tabs|first %}
         <div class="flex items-center gap-3 px-3 py-2.5 border-b border-line" data-tab-fixed="{{ primary.value }}">
             <span class="w-5 shrink-0 flex justify-center text-ink-faint" aria-hidden="true">
-                <i class="fa-solid fa-thumbtack text-[10px]"></i>
+                <i class="sym sym-pin text-[10px]"></i>
             </span>
             <div class="min-w-0 flex-1">
                 <p class="text-sm font-medium text-ink">{{ ('tabs.' ~ primary.value)|trans }}</p>
@@ -67,16 +67,16 @@ Accepts:
                         <button type="button" data-action="settings--tab-order#move" data-direction="up"
                                 class="{{ moveButton }}" {{ loop.first ? 'disabled' : '' }}
                                 aria-label="{{ 'settings.categories.move_up'|trans({ '%tab%': label }) }}">
-                            <i class="fa-solid fa-chevron-up text-[9px]" aria-hidden="true"></i>
+                            <i class="sym sym-chevron-up text-[9px]" aria-hidden="true"></i>
                         </button>
                         <span class="tab-drag-handle w-5 h-4 flex items-center justify-center text-ink-faint hover:text-ink-muted cursor-grab active:cursor-grabbing touch-none"
                               title="{{ 'settings.categories.reorder'|trans }}" aria-hidden="true">
-                            <i class="fa-solid fa-grip-vertical text-[10px]"></i>
+                            <i class="sym sym-drag text-[10px]"></i>
                         </span>
                         <button type="button" data-action="settings--tab-order#move" data-direction="down"
                                 class="{{ moveButton }}" {{ loop.last ? 'disabled' : '' }}
                                 aria-label="{{ 'settings.categories.move_down'|trans({ '%tab%': label }) }}">
-                            <i class="fa-solid fa-chevron-down text-[9px]" aria-hidden="true"></i>
+                            <i class="sym sym-chevron-down text-[9px]" aria-hidden="true"></i>
                         </button>
                     </div>
 
@@ -124,7 +124,7 @@ Accepts:
                                     class="w-8 h-8 flex items-center justify-center rounded-lg text-ink-faint hover:text-danger hover:bg-hover cursor-pointer transition-colors"
                                     aria-label="{{ 'settings.categories.delete'|trans }}"
                                     title="{{ 'settings.categories.delete'|trans }}">
-                                <i class="fa-solid fa-trash text-xs" aria-hidden="true"></i>
+                                <i class="sym sym-delete text-xs" aria-hidden="true"></i>
                             </button>
                         </form>
                     {% endif %}
@@ -141,7 +141,7 @@ Accepts:
                class="min-w-0 flex-1 h-8 rounded-pane border border-line bg-surface px-2 text-sm text-ink">
         <button type="submit"
                 class="shrink-0 inline-flex items-center gap-1.5 px-2.5 h-8 rounded-lg text-xs font-medium bg-accent hover:bg-accent-strong text-accent-ink transition-colors cursor-pointer">
-            <i class="fa-solid fa-plus text-[10px]" aria-hidden="true"></i>
+            <i class="sym sym-add text-[10px]" aria-hidden="true"></i>
             {{ 'settings.categories.add'|trans }}
         </button>
     </form>

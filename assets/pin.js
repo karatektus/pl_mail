@@ -154,14 +154,14 @@ export async function redrawAndPlace(id, html, pinned) {
  * The thumbtack's part: pinning swings it from its slant to straight down,
  * past it a little, and stabs — a short push into the row and back. Unpinning
  * only tilts it back. The end state is the class the server draws (rotate-45
- * and pin-outline for an unpinned tack, neither for a pinned one), so the
- * redrawn row that replaces this one looks exactly like the last frame.
+ * for an unpinned tack, sym-fill for a pinned one), so the redrawn row that
+ * replaces this one looks exactly like the last frame.
  *
  * Tailwind's rotate-45 is the `rotate` property, not `transform`, so it is
  * taken off before a pin animates from 45° by transform, and put on after an
  * unpin has animated to it.
  *
- * @param {Element|null} icon    the thumbtack itself, the <svg> on a row or the <i> in a header
+ * @param {Element|null} icon    the thumbtack itself, the <i> on a row or in a header
  * @param {boolean}      pinned  which way it went
  */
 export async function swingTack(icon, pinned) {
@@ -172,8 +172,8 @@ export async function swingTack(icon, pinned) {
     const scale = motionScale();
 
     if (true === pinned) {
-        icon.classList.remove("rotate-45", "pin-outline");
-        icon.classList.add("text-accent");
+        icon.classList.remove("rotate-45");
+        icon.classList.add("sym-fill", "text-accent");
 
         if (0 === scale) {
             return;
@@ -190,8 +190,7 @@ export async function swingTack(icon, pinned) {
         return;
     }
 
-    icon.classList.remove("text-accent");
-    icon.classList.add("pin-outline");
+    icon.classList.remove("sym-fill", "text-accent");
 
     if (0 !== scale) {
         await icon.animate([

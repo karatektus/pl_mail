@@ -35,7 +35,8 @@ class MessageLabelRepository extends ServiceEntityRepository
      * Read from the stored counters (#961) rather than counted from
      * message_label, which took up to a second per call on a mailbox of
      * 436,628 messages, and a phone asks on every sync. Every email wearing
-     * the label, the bin included, as a Mailbox holds it.
+     * the label, leaving out what is in the bin for every label but the bin
+     * (#1329): what Email/query lists in that Mailbox.
      *
      * Unread is "seen_at IS NULL", not the absence of the \Seen entry in
      * Message::$flags. The two disagree: flags is an IMAP mirror that only the

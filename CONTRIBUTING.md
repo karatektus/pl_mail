@@ -453,6 +453,31 @@ together, straight after tagging, and say so on the open Renovate pull request s
 merged first. truenas/apps is the source of that app now; the `pl_mail_truenas` repository is a
 working copy to prepare such a change in, and is behind upstream after every release.
 
+## Icons
+
+Every icon is a concept from `assets/icons/catalogue.txt`, written `<i class="sym sym-archive">`
+(see DESIGN.md → Iconography). For an icon the catalogue lacks, add a line naming the concept and
+its [Material Symbols](https://fonts.google.com/icons) glyph, then run:
+
+```bash
+bin/build-icons
+```
+
+It fetches a font with only the catalogue's glyphs into `assets/icons/symbols.woff2` and writes
+`assets/styles/symbols.css`; commit both. It needs curl and a network, and runs only at your desk:
+an install never asks Google for anything.
+
+### Things that bite
+
+- **`hidden` on the `<i>` does nothing.** `.sym` is unlayered, as Font Awesome was, so its
+  `display` beats every Tailwind utility on the same element. Put the showing and hiding on a
+  wrapper `<span>`.
+- **A concept that is not in the catalogue draws nothing**, with no error anywhere.
+  `IconsComeFromTheCatalogueTest` catches it, and catches a catalogue edited without running the
+  script.
+- **Do not reach for a glyph because it looks right.** If the concept exists, use it, even where
+  another picture would suit the spot better: one action drawn two ways is what #1344 undid.
+
 ## README screenshots
 
 `tests/e2e/screenshots.spec.ts` regenerates the images in `docs/screenshots/`. It asserts nothing and

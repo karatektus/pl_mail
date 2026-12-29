@@ -31,7 +31,7 @@ final class VersionChipTest extends WebTestCase
         self::assertCount(1, $chip);
         self::assertSame('milestone-v0.4.0 0805208', $chip->filter('[data-ui--clipboard-target="source"]')->text(normalizeWhitespace: false));
         self::assertSame('Copy the build milestone-v0.4.0 0805208', $chip->attr('aria-label'));
-        self::assertCount(1, $chip->filter('i.fa-copy[data-ui--clipboard-target="icon"]'), 'the clipboard icon is what confirms the copy');
+        self::assertCount(1, $chip->filter('i.sym-copy[data-ui--clipboard-target="icon"]'), 'the clipboard icon is what confirms the copy');
     }
 
     public function testABuildWithNoCommitCopiesItsLabelAlone(): void

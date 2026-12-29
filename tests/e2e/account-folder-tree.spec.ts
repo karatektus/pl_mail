@@ -81,7 +81,7 @@ test("a folder inside another is drawn inside it, and the parent collapses on it
     expect(insideLeft, "the inner folder is indented under its parent").toBeGreaterThan(parentLeft + 8);
 
     const persisted = page.waitForResponse((r) => r.url().includes("/mail/sidebar/section-collapsed") && r.status() === 200);
-    await parent.locator("> summary > i.fa-chevron-right").click();
+    await parent.locator("> summary > i.sym-chevron-right").click();
     await persisted;
 
     await expect(insideLink(page).first()).toBeHidden();

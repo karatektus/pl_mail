@@ -28,20 +28,20 @@ enum ExtractionKind: string
     case Order    = 'order';
     case Call     = 'call';
 
-    /** Font Awesome icon, so a card or a chip can render without a match arm. */
+    /** Icon classes, so a card or a chip can render without a match arm. */
     public function icon(): string
     {
         return match ($this) {
-            self::Meeting  => 'fa-solid fa-users',
-            self::Delivery => 'fa-solid fa-box',
-            self::Flight   => 'fa-solid fa-plane',
-            self::Train    => 'fa-solid fa-train',
-            self::Lodging  => 'fa-solid fa-bed',
-            self::Dining   => 'fa-solid fa-utensils',
-            self::Rental   => 'fa-solid fa-car',
-            self::Ticket   => 'fa-solid fa-ticket',
-            self::Order    => 'fa-solid fa-bag-shopping',
-            self::Call     => 'fa-solid fa-phone',
+            self::Meeting  => 'sym sym-people',
+            self::Delivery => 'sym sym-parcel',
+            self::Flight   => 'sym sym-flight',
+            self::Train    => 'sym sym-train',
+            self::Lodging  => 'sym sym-hotel',
+            self::Dining   => 'sym sym-restaurant',
+            self::Rental   => 'sym sym-car',
+            self::Ticket   => 'sym sym-ticket',
+            self::Order    => 'sym sym-shopping',
+            self::Call     => 'sym sym-phone',
         };
     }
 

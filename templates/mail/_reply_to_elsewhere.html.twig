@@ -17,7 +17,7 @@ verdict; this tells the reader where "Reply" would actually send their answer.
 {% set elsewhere = message_reply_to_elsewhere(message) %}
 {% if elsewhere is not empty %}
     <p class="text-xs text-ink break-all" data-testid="reply-to-elsewhere">
-        <i class="fa-solid fa-reply text-warning mr-1" aria-hidden="true"></i>
+        <i class="sym sym-reply text-warning mr-1" aria-hidden="true"></i>
         {{ 'message.reply_to.elsewhere'|trans({
             '%address%': elsewhere|map(a => a.name ? a.name ~ ' <' ~ a.address ~ '>' : a.address)|join(', '),
         }) }}

@@ -40,14 +40,14 @@ Variables:
 
         {% if blocked %}
             <p class="text-xs text-ink-muted" data-synced-only-blocked>
-                <i class="fa-solid fa-circle-info mr-1" aria-hidden="true"></i>
+                <i class="sym sym-info mr-1" aria-hidden="true"></i>
                 {{- state.destinations is empty
                     ? (t ~ 'none')|trans
                     : 'settings.synced_only.calendars.booking'|trans({ '%pages%': state.bookingPages|map(p => p.name)|join(', ') }) }}
             </p>
         {% elseif state.on and (state.needsDefault or state.destinations is empty) %}
             <p class="text-xs text-warning flex items-start gap-1.5" role="note" data-synced-only-nowhere>
-                <i class="fa-solid fa-triangle-exclamation mt-0.5" aria-hidden="true"></i>
+                <i class="sym sym-warning mt-0.5" aria-hidden="true"></i>
                 <span>{{ (t ~ (state.destinations is empty ? 'nowhere' : 'no_default'))|trans }}</span>
             </p>
         {% elseif not state.on and state.needsDefault %}

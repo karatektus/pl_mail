@@ -295,7 +295,7 @@ export default class extends Controller {
             el.title = title;
             el.setAttribute("aria-label", title);
             el.disabled = disabled;
-            el.innerHTML = `<i class="fa-solid ${icon} text-[11px]" aria-hidden="true"></i>`;
+            el.innerHTML = `<i class="sym ${icon} text-[11px]" aria-hidden="true"></i>`;
             el.addEventListener("click", () => { act(); this.#drawEditor(); });
 
             return el;
@@ -306,9 +306,9 @@ export default class extends Controller {
         row.append(
             label,
             kind,
-            button("fa-arrow-up", this.stringsValue.moveUp, 0 === index, () => swap(index, index - 1)),
-            button("fa-arrow-down", this.stringsValue.moveDown, index === sidebar.entries.length - 1, () => swap(index, index + 1)),
-            button("fa-xmark", this.stringsValue.remove, false, () => sidebar.entries.splice(index, 1)),
+            button("sym-move-up", this.stringsValue.moveUp, 0 === index, () => swap(index, index - 1)),
+            button("sym-move-down", this.stringsValue.moveDown, index === sidebar.entries.length - 1, () => swap(index, index + 1)),
+            button("sym-close", this.stringsValue.remove, false, () => sidebar.entries.splice(index, 1)),
         );
 
         return row;

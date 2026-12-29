@@ -30,14 +30,14 @@ link goes without claiming to know what is there.
     {% if kind.value starts with 'github-' %}
         {# The brand's own name rather than a catalogue key — "GitHub" is not a
            word any locale translates. #}
-        <i class="fa-brands fa-github text-[11px]" aria-hidden="true"></i>
+        <i class="sym sym-github text-[11px]" aria-hidden="true"></i>
         GitHub
     {% else %}
         {# Host only: `url|split('/')` puts it at index 2 for every absolute
            http(s) URL, and an extractor that produced anything else falls back
            to printing the url itself rather than a slice of nonsense. #}
-        <i class="fa-solid fa-link text-[10px]" aria-hidden="true"></i>
+        <i class="sym sym-link text-[10px]" aria-hidden="true"></i>
         {{ url|split('/')|slice(2, 1)|first|default(url) }}
     {% endif %}
-    <i class="fa-solid fa-arrow-up-right-from-square text-[9px]" aria-hidden="true"></i>
+    <i class="sym sym-external text-[9px]" aria-hidden="true"></i>
 </a>

@@ -32,7 +32,7 @@ No auto-refresh wraps this frame — it is configuration.
 
 {% macro saved(message) %}
     <div role="status" class="flex items-start gap-2.5 rounded-lg bg-emerald-500/10 px-3.5 py-3 text-sm text-emerald-500">
-        <i class="fa-solid fa-circle-check mt-0.5 shrink-0" aria-hidden="true"></i>
+        <i class="sym sym-success mt-0.5 shrink-0" aria-hidden="true"></i>
         <p class="leading-snug">{{ message }}</p>
     </div>
 {% endmacro %}
@@ -44,7 +44,7 @@ No auto-refresh wraps this frame — it is configuration.
     <div class="{{ chrome.shell() }}">
 
         <div class="flex items-center gap-2.5 {{ chrome.band() }}">
-            <i class="fa-solid fa-circle-user text-xs text-ink-faint" aria-hidden="true"></i>
+            <i class="sym sym-avatar text-xs text-ink-faint" aria-hidden="true"></i>
             <h2 class="text-sm font-semibold text-ink">{{ 'admin.sender_pictures.heading'|trans }}</h2>
         </div>
 
@@ -77,7 +77,7 @@ No auto-refresh wraps this frame — it is configuration.
             </form>
 
             <p class="text-xs text-ink-faint leading-relaxed">
-                <i class="fa-solid fa-circle-info mr-1" aria-hidden="true"></i>
+                <i class="sym sym-info mr-1" aria-hidden="true"></i>
                 {{ 'admin.sender_pictures.always_local'|trans }}
             </p>
         </div>
@@ -86,7 +86,7 @@ No auto-refresh wraps this frame — it is configuration.
     <div class="{{ chrome.shell() }}">
 
         <div class="flex items-center gap-2.5 {{ chrome.band() }}">
-            <i class="fa-solid fa-tower-broadcast text-xs text-ink-faint" aria-hidden="true"></i>
+            <i class="sym sym-broadcast text-xs text-ink-faint" aria-hidden="true"></i>
             <h2 class="text-sm font-semibold text-ink">{{ 'admin.libravatar.heading'|trans }}</h2>
         </div>
 
@@ -159,7 +159,7 @@ No auto-refresh wraps this frame — it is configuration.
                                     <span class="text-sm font-medium text-ink break-all">{{ domain }}</span>
                                     {% if result %}
                                         <span class="shrink-0 text-xs font-medium {{ result.status.fine ? 'text-emerald-500' : 'text-amber-500' }}">
-                                            <i class="fa-solid {{ result.status.fine ? 'fa-circle-check' : 'fa-triangle-exclamation' }} mr-1" aria-hidden="true"></i>
+                                            <i class="sym {{ result.status.fine ? 'sym-success' : 'sym-warning' }} mr-1" aria-hidden="true"></i>
                                             {{ ('admin.libravatar.status.' ~ result.status.value)|trans({ '%found%': result.found ?? '' }) }}
                                         </span>
                                     {% endif %}
@@ -177,7 +177,7 @@ No auto-refresh wraps this frame — it is configuration.
                         <input type="hidden" name="_token" value="{{ csrf_token('admin-sender-pictures') }}">
                         <button type="submit"
                                 class="inline-flex items-center gap-1.5 px-2.5 h-8 rounded-lg text-xs font-medium btn-quiet hover:bg-hover transition-colors cursor-pointer">
-                            <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                            <i class="sym sym-search" aria-hidden="true"></i>
                             {{ 'admin.libravatar.check_dns'|trans }}
                         </button>
                     </form>
@@ -187,7 +187,7 @@ No auto-refresh wraps this frame — it is configuration.
                    told why there is nothing to add for them. #}
                 {% if providerDomains is not empty %}
                     <p class="text-xs text-ink-faint leading-relaxed">
-                        <i class="fa-solid fa-circle-info mr-1" aria-hidden="true"></i>
+                        <i class="sym sym-info mr-1" aria-hidden="true"></i>
                         {{ 'admin.libravatar.provider_domains'|trans({ '%domains%': providerDomains|join(', ') }) }}
                     </p>
                 {% endif %}
@@ -196,7 +196,7 @@ No auto-refresh wraps this frame — it is configuration.
     </div>
 
     <p class="px-4 text-xs text-ink-faint leading-relaxed">
-        <i class="fa-solid fa-circle-info mr-1" aria-hidden="true"></i>
+        <i class="sym sym-info mr-1" aria-hidden="true"></i>
         {{ 'admin.libravatar.users_opt_in'|trans }}
     </p>
 

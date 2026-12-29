@@ -24,7 +24,7 @@
                         <input type="hidden" name="_token" value="{{ csrf_token('alias-refresh' ~ account.id) }}">
                         <button type="submit"
                                 class="shrink-0 inline-flex items-center gap-1.5 text-xs text-ink-faint hover:text-ink-muted transition-colors cursor-pointer">
-                            <i class="fa-solid fa-rotate text-[11px]" aria-hidden="true"></i>
+                            <i class="sym sym-refresh text-[11px]" aria-hidden="true"></i>
                             {{ 'settings.aliases.refresh'|trans }}
                         </button>
                     </form>
@@ -55,7 +55,7 @@
                     </div>
                     <button type="submit"
                             class="shrink-0 inline-flex items-center gap-2 px-3 h-9 rounded-lg text-sm font-medium bg-accent hover:bg-accent-strong text-accent-ink transition-colors cursor-pointer">
-                        <i class="fa-solid fa-plus text-xs" aria-hidden="true"></i>
+                        <i class="sym sym-add text-xs" aria-hidden="true"></i>
                         {{ 'settings.aliases.add'|trans }}
                     </button>
                 {{ form_end(aliasForm) }}
@@ -96,9 +96,9 @@
                            doubles to merge, an unlinked one mail to give back. #}
                         {% set todo = null %}
                         {% if account.gmailCollectedBy is not null %}
-                            {% set todo = { route: 'app_alias_gmailify_merge', token: 'alias-gmailify-merge', key: 'merge', icon: 'fa-code-merge', params: { '%account%': account_title(account), '%gmail%': account_title(account.gmailCollectedBy) } } %}
+                            {% set todo = { route: 'app_alias_gmailify_merge', token: 'alias-gmailify-merge', key: 'merge', icon: 'sym-merge', params: { '%account%': account_title(account), '%gmail%': account_title(account.gmailCollectedBy) } } %}
                         {% elseif returnable > 0 %}
-                            {% set todo = { route: 'app_alias_gmailify_return', token: 'alias-gmailify-return', key: 'return', icon: 'fa-arrow-right-arrow-left', params: { '%account%': account_title(account), '%count%': returnable } } %}
+                            {% set todo = { route: 'app_alias_gmailify_return', token: 'alias-gmailify-return', key: 'return', icon: 'sym-swap', params: { '%account%': account_title(account), '%count%': returnable } } %}
                         {% endif %}
 
                         {% if todo %}
@@ -110,7 +110,7 @@
                                 <span class="min-w-0 flex-1 text-xs text-ink-faint">{{ ('settings.aliases.gmailify.' ~ todo.key ~ '_hint')|trans(todo.params) }}</span>
                                 <button type="submit"
                                         class="shrink-0 inline-flex items-center gap-2 px-3 h-9 rounded-lg text-sm font-medium border border-line text-ink-soft hover:bg-hover transition-colors cursor-pointer">
-                                    <i class="fa-solid {{ todo.icon }} text-xs" aria-hidden="true"></i>
+                                    <i class="sym {{ todo.icon }} text-xs" aria-hidden="true"></i>
                                     {{ ('settings.aliases.gmailify.' ~ todo.key)|trans }}
                                 </button>
                             </form>
@@ -162,7 +162,7 @@
                                             <button type="submit"
                                                     class="text-ink-faint hover:text-red-500 transition-colors cursor-pointer"
                                                     aria-label="{{ 'settings.aliases.catch_all.remove'|trans({'%domain%': domain}) }}">
-                                                <i class="fa-solid fa-xmark text-[10px]" aria-hidden="true"></i>
+                                                <i class="sym sym-close text-[10px]" aria-hidden="true"></i>
                                             </button>
                                         </form>
                                     </li>
@@ -181,7 +181,7 @@
                                           placeholder:text-ink-faint focus:border-accent focus:outline-none">
                             <button type="submit"
                                     class="shrink-0 inline-flex items-center gap-2 px-3 h-9 rounded-lg text-sm font-medium border border-line text-ink hover:bg-hover transition-colors cursor-pointer">
-                                <i class="fa-solid fa-plus text-xs" aria-hidden="true"></i>
+                                <i class="sym sym-add text-xs" aria-hidden="true"></i>
                                 {{ 'settings.aliases.catch_all.add'|trans }}
                             </button>
                         </form>

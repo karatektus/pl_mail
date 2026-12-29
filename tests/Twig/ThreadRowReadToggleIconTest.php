@@ -75,7 +75,7 @@ final class ThreadRowReadToggleIconTest extends KernelTestCase
 
         self::assertSame('true', $button->attr('data-mail--message-row-read-param'), 'pressing it marks the row read');
         self::assertSame('Mark as read', $button->attr('title'));
-        self::assertSame('mail-open', $this->icon($button));
+        self::assertSame('mark-read', $this->icon($button));
     }
 
     public function testAReadRowOffersMarkAsUnreadWithTheClosedEnvelope(): void
@@ -84,7 +84,7 @@ final class ThreadRowReadToggleIconTest extends KernelTestCase
 
         self::assertSame('false', $button->attr('data-mail--message-row-read-param'), 'pressing it marks the row unread');
         self::assertSame('Mark as unread', $button->attr('title'));
-        self::assertSame('mail', $this->icon($button));
+        self::assertSame('mark-unread', $this->icon($button));
     }
 
     private function readToggle(MessageThread $thread): Crawler
@@ -98,9 +98,12 @@ final class ThreadRowReadToggleIconTest extends KernelTestCase
         return $button;
     }
 
+    /** The icon concept the toggle wears, `sym-mark-read` read as `mark-read`. */
     private function icon(Crawler $button): ?string
     {
-        return $button->filter('svg')->attr('data-icon');
+        $class = (string) $button->filter('i.sym')->attr('class');
+
+        return 1 === preg_match('/(?:^|\s)sym-(mark-read|mark-unread)(?:\s|$)/', $class, $match) ? $match[1] : null;
     }
 
     private function seedThread(int $unreadCount): MessageThread

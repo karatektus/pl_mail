@@ -162,7 +162,7 @@ export default class extends Controller {
         spacer.className = "flex-1"
         head.append(spacer)
 
-        head.append(this._smallButton("fa-plus", this._t("add_condition"), () => {
+        head.append(this._smallButton("sym-add", this._t("add_condition"), () => {
             this._at(path).conditions.push({ field: "subject", value: "" })
             this.render()
             this.schedulePreview()
@@ -171,7 +171,7 @@ export default class extends Controller {
         // Depth is capped well below the validator's limit: past three levels a
         // nested filter is easier to express as two rules.
         if (depth < 3) {
-            head.append(this._smallButton("fa-code-branch", this._t("add_group"), () => {
+            head.append(this._smallButton("sym-branch", this._t("add_group"), () => {
                 this._at(path).conditions.push({ operator: "AND", conditions: [{ field: "subject", value: "" }] })
                 this.render()
                 this.schedulePreview()
@@ -179,7 +179,7 @@ export default class extends Controller {
         }
 
         if (depth > 0) {
-            head.append(this._smallButton("fa-xmark", this._t("remove_group"), () => {
+            head.append(this._smallButton("sym-close", this._t("remove_group"), () => {
                 this._removeAt(path)
                 this.render()
                 this.schedulePreview()
@@ -248,7 +248,7 @@ export default class extends Controller {
         row.append(field)
         row.append(this._valueInput(node, path))
 
-        row.append(this._smallButton("fa-xmark", this._t("remove_condition"), () => {
+        row.append(this._smallButton("sym-close", this._t("remove_condition"), () => {
             this._removeAt(path)
             this.render()
             this.schedulePreview()
@@ -531,7 +531,7 @@ export default class extends Controller {
                 }
             }
 
-            row.append(this._smallButton("fa-xmark", this._t("remove_action"), () => {
+            row.append(this._smallButton("sym-close", this._t("remove_action"), () => {
                 this.actions.splice(i, 1)
                 this.renderActions()
                 this.serialise()
@@ -621,7 +621,7 @@ export default class extends Controller {
 
         const readout = document.createElement("span")
         readout.className = "inline-flex min-w-0 max-w-[16rem] items-center gap-1.5 text-xs text-ink-muted"
-        readout.innerHTML = '<i class="fa-solid fa-folder text-[10px] text-amber-500" aria-hidden="true"></i>'
+        readout.innerHTML = '<i class="sym sym-folder text-[10px] text-amber-500" aria-hidden="true"></i>'
 
         const name = document.createElement("span")
         name.className = "truncate"
@@ -641,7 +641,7 @@ export default class extends Controller {
         browse.className =
             "shrink-0 inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-field-border bg-field " +
             "text-xs font-medium text-ink-soft hover:bg-hover transition-colors cursor-pointer"
-        browse.innerHTML = '<i class="fa-solid fa-folder-open text-[10px]" aria-hidden="true"></i>'
+        browse.innerHTML = '<i class="sym sym-folder-open text-[10px]" aria-hidden="true"></i>'
         browse.append(document.createTextNode(this._t("folder.choose")))
 
         // The one dialog shell, opened the way every other trigger in the app
@@ -915,7 +915,7 @@ export default class extends Controller {
             (danger
                 ? "text-ink-faint hover:text-danger hover:bg-danger-soft"
                 : "text-ink-faint hover:text-ink hover:bg-hover")
-        b.innerHTML = `<i class="fa-solid ${icon}" aria-hidden="true"></i>`
+        b.innerHTML = `<i class="sym ${icon}" aria-hidden="true"></i>`
         b.addEventListener("click", onClick)
 
         return b

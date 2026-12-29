@@ -68,9 +68,9 @@ there is no other screen anywhere that would tell you.
     <details open class="{{ chrome.shell() }} group">
 
         <summary class="flex items-center gap-2.5 cursor-pointer list-none {{ chrome.band() }}">
-            <i class="fa-solid fa-chevron-right w-3 text-xs text-ink-faint transition-transform
+            <i class="sym sym-chevron-right w-3 text-xs text-ink-faint transition-transform
                       group-open:rotate-90" aria-hidden="true"></i>
-            <i class="fa-solid fa-microchip text-xs text-ink-faint" aria-hidden="true"></i>
+            <i class="sym sym-hardware text-xs text-ink-faint" aria-hidden="true"></i>
             <h2 class="text-sm font-semibold text-ink">{{ 'admin.ai.perf.heading'|trans }}</h2>
 
             {% if not panel.ready %}
@@ -166,7 +166,7 @@ there is no other screen anywhere that would tell you.
 
                 {% if panel.models|filter(m => m.installed is same as(false))|length > 0 %}
                     <div role="status" class="flex items-start gap-2.5 rounded-lg bg-amber-500/10 px-3.5 py-3 text-sm text-amber-500">
-                        <i class="fa-solid fa-triangle-exclamation mt-0.5 shrink-0" aria-hidden="true"></i>
+                        <i class="sym sym-warning mt-0.5 shrink-0" aria-hidden="true"></i>
                         <p class="leading-snug">{{ (panel.host.pullsModels ? 'admin.ai.perf.model.missing_body' : 'admin.ai.perf.model.missing_body_listed')|trans }}</p>
                     </div>
                 {% endif %}
@@ -382,9 +382,9 @@ there is no other screen anywhere that would tell you.
     <details open class="{{ chrome.shell() }} group">
 
         <summary class="flex items-center gap-2.5 cursor-pointer list-none {{ chrome.band() }}">
-            <i class="fa-solid fa-chevron-right w-3 text-xs text-ink-faint transition-transform
+            <i class="sym sym-chevron-right w-3 text-xs text-ink-faint transition-transform
                       group-open:rotate-90" aria-hidden="true"></i>
-            <i class="fa-solid fa-layer-group text-xs text-ink-faint" aria-hidden="true"></i>
+            <i class="sym sym-layers text-xs text-ink-faint" aria-hidden="true"></i>
             <h2 class="text-sm font-semibold text-ink">{{ 'admin.ai.backfill.heading'|trans }}</h2>
 
             {% if backfill.stalled %}
@@ -522,7 +522,7 @@ there is no other screen anywhere that would tell you.
                         class="inline-flex items-center gap-2 h-9 px-4 rounded-lg text-sm font-medium
                                text-accent-ink bg-accent hover:bg-accent-strong transition-colors cursor-pointer
                                disabled:opacity-40 disabled:cursor-not-allowed">
-                    <i class="fa-solid fa-play text-xs" aria-hidden="true"></i>
+                    <i class="sym sym-play text-xs" aria-hidden="true"></i>
                     {{ 'admin.ai.backfill.start'|trans }}
                 </button>
 
@@ -530,7 +530,7 @@ there is no other screen anywhere that would tell you.
                     <button type="button"
                             data-action="admin--ai-status#resume"
                             class="inline-flex items-center gap-2 h-9 px-4 rounded-lg text-sm font-medium btn-quiet transition-colors cursor-pointer">
-                        <i class="fa-solid fa-rotate-right text-xs" aria-hidden="true"></i>
+                        <i class="sym sym-refresh text-xs" aria-hidden="true"></i>
                         {{ 'admin.ai.backfill.resume'|trans }}
                     </button>
                 {% endif %}
@@ -540,7 +540,7 @@ there is no other screen anywhere that would tell you.
                         {{ backfill.canPause ? '' : 'disabled' }}
                         class="inline-flex items-center gap-2 h-9 px-4 rounded-lg text-sm font-medium btn-quiet transition-colors cursor-pointer
                                disabled:opacity-40 disabled:cursor-not-allowed">
-                    <i class="fa-solid fa-pause text-xs" aria-hidden="true"></i>
+                    <i class="sym sym-pause text-xs" aria-hidden="true"></i>
                     {{ 'admin.ai.backfill.pause'|trans }}
                 </button>
             </div>

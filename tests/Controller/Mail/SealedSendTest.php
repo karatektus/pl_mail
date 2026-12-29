@@ -92,7 +92,7 @@ final class SealedSendTest extends WebTestCase
             ->reduce(static fn ($li): bool => str_contains($li->filter('[data-row-subject]')->text(''), 'Sealed subject'))
             ->first();
 
-        self::assertCount(1, $row->filter('[data-row-subject] [data-row-encrypted] i.fa-lock'));
+        self::assertCount(1, $row->filter('[data-row-subject] [data-row-encrypted] i.sym-lock'));
         self::assertSame('', trim($row->filter('[data-row-snippet]')->text()));
         self::assertStringNotContainsString('Encrypted message', $row->text());
         self::assertNull($message->bodyText);

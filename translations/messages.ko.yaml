@@ -626,6 +626,9 @@ admin:
             safe_html_media_query:
                 explanation: '일부 뉴스레터는 화면 크기 조건을 공백 없이 작성해 PC에서도 모바일용으로 표시됐습니다. 버튼이 잘못 나타나거나 카드가 세로로 쌓이고 제목이 한 글자씩 줄바꿈되던 메일을 수정된 규칙으로 다시 처리합니다.'
                 summary: '모바일용으로 표시되던 HTML 메일의 PC 화면 복원'
+            safe_html_narrow_screen_media:
+                explanation: 'PC 화면용으로 만들어져 휴대폰에서는 한 열로 바뀌는 규칙을 가진 HTML 메일이 표시용으로 정리되면서 그 규칙을 잃고, 휴대폰이나 좁은 읽기 창에서도 PC 너비로 표시됐습니다. 수정된 규칙으로 이 메시지들의 표시용 사본을 다시 정리해 모바일 레이아웃으로 바뀌게 합니다.'
+                summary: '좁은 화면에서 HTML 메일을 모바일 레이아웃으로 표시'
             safe_html_table_links:
                 explanation: '표 전체에 건 링크가 비어 보이는 문제를 수정된 규칙으로 다시 처리합니다.'
                 summary: 'HTML 메일의 표 링크 복원'
@@ -1826,12 +1829,23 @@ attachment:
         text_label: '넣을 텍스트(예: 날짜)'
         today: '오늘 날짜'
     preview:
+        archive_empty: '이 압축 파일은 비어 있습니다.'
+        archive_encrypted: '암호로 보호됨'
+        archive_modified: '수정한 날짜'
+        archive_name: '이름'
+        archive_size: '크기'
+        archive_summary: '파일 %count%개, %size%|파일 %count%개, %size%'
+        archive_summary_partial: '파일 %count%개 이상, %size%|파일 %count%개 이상, %size%'
+        document_empty: '이 문서는 비어 있습니다.'
+        document_failed: '이 파일은 여기에서 표시할 수 없습니다. 다운로드는 가능합니다.'
+        document_truncated: '앞부분만 표시하고 있습니다. 전체를 보려면 파일을 다운로드하세요.'
         download: 다운로드
         download_unlocked: '잠금 해제된 파일 다운로드'
         failed: 'PDF를 열지 못했습니다. 다운로드는 가능합니다.'
         fill_window: '창에 맞추기'
         loading: '여는 중…'
         media_failed: '이 파일은 여기서 미리 볼 수 없습니다. 다운로드는 가능합니다.'
+        notes: '메모'
         password:
             cancel: 취소
             declined: '비밀번호로 보호된 PDF입니다. 파일은 다운로드할 수 있습니다.'
@@ -1839,6 +1853,10 @@ attachment:
             open: 열기
             prompt: '비밀번호로 보호된 PDF입니다. 여기서 읽으려면 비밀번호를 입력하세요.'
             wrong: '비밀번호가 맞지 않습니다. 다시 입력하세요.'
+        sheet_empty: '이 시트는 비어 있습니다.'
+        sheets: '시트'
+        slide: '슬라이드 %number%'
+        slide_empty: '이 슬라이드에는 텍스트가 없습니다.'
         untitled: 첨부파일
         zoom_in: 확대
         zoom_out: 축소
@@ -3835,6 +3853,9 @@ message:
             original_from: '원문 · %source%'
             translation: '%language% · AI'
         tag: 'AI 번역'
+    zoom:
+        actual: '실제 크기'
+        fit: '너비에 맞추기'
 mercure:
     status:
         connected: '실시간 업데이트 연결됨'

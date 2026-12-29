@@ -215,7 +215,7 @@ a collection row — is one field to the reader and should stay tight.
     >
         <span class="shrink-0 flex items-center justify-center size-9 rounded-full bg-sunken overflow-hidden">
             <img data-ui--file-field-target="preview" alt="" hidden class="size-9 object-cover">
-            <i data-ui--file-field-target="icon" class="fa-solid fa-image text-ink-faint" aria-hidden="true"></i>
+            <i data-ui--file-field-target="icon" class="sym sym-image text-ink-faint" aria-hidden="true"></i>
         </span>
 
         <span class="min-w-0 flex-1">
@@ -307,7 +307,7 @@ navigable, and submitted like any other choice. The circle is its label.
                              }[swatch]|default('bg-transparent') }}">
                     {%- if swatch == 'none' -%}
                         <span class="flex h-full w-full items-center justify-center text-ink-faint">
-                            <i class="fa-solid fa-ban text-xs" aria-hidden="true"></i>
+                            <i class="sym sym-block text-xs" aria-hidden="true"></i>
                         </span>
                     {%- endif -%}
                 </span>
@@ -439,9 +439,7 @@ for every multiple choice, as the swatch pickers above are.
         <ul class="space-y-0.5">
             {% for error in errors %}
                 <li class="flex items-center gap-1.5 text-[12px] text-danger leading-snug">
-                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 12" fill="currentColor" class="size-3 shrink-0" aria-hidden="true">
-                        <path fill-rule="evenodd" d="M6 1a5 5 0 1 0 0 10A5 5 0 0 0 6 1Zm-.75 2.75a.75.75 0 0 1 1.5 0v2.5a.75.75 0 0 1-1.5 0v-2.5Zm.75 5a.75.75 0 1 0 0-1 .75.75 0 0 0 0 1Z" clip-rule="evenodd"/>
-                    </svg>
+                    <i class="sym sym-error text-[12px] shrink-0" aria-hidden="true"></i>
                     {{ error.message }}
                 </li>
             {% endfor %}

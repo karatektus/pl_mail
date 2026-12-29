@@ -29,7 +29,7 @@
         title="{{ 'sidebar.toggle'|trans }}"
         data-action="click->ui--sidebar-drawer#toggle"
     >
-        <i class="fa-solid fa-bars text-base" aria-hidden="true"></i>
+        <i class="sym sym-menu text-base" aria-hidden="true"></i>
     </button>
 
     {# Logo #}
@@ -145,7 +145,7 @@
             data-ui--mobile-search-target="toggle"
             data-action="click->ui--mobile-search#toggle"
         >
-            <i class="fa-solid fa-magnifying-glass text-base" aria-hidden="true"></i>
+            <i class="sym sym-search text-base" aria-hidden="true"></i>
         </button>
 
         {# Background work, and nothing at all when there is none.
@@ -195,7 +195,7 @@
         {% endif %}
     >
         <div class="relative">
-            <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-gray-400 text-sm pointer-events-none" aria-hidden="true"></i>
+            <i class="sym sym-search absolute left-3 top-2.5 text-gray-400 text-sm pointer-events-none" aria-hidden="true"></i>
             {# The finished operators of the query as chips (#783); the input
                starts after them. mail--search fills it. #}
             <div class="search-chips" data-mail--search-target="chips"></div>
@@ -206,7 +206,7 @@
                     data-mail--search-target="clear"
                     data-action="mousedown->mail--search#keepFocus click->mail--search#clear"
                     aria-label="{{ 'header.search.clear'|trans }}" title="{{ 'header.search.clear'|trans }}">
-                <i class="fa-solid fa-xmark text-xs" aria-hidden="true"></i>
+                <i class="sym sym-close text-xs" aria-hidden="true"></i>
             </button>
             <input
                 type="search"
@@ -394,7 +394,7 @@
                 ? soonest.title ~ ' · ' ~ soonest.startsAt|intl_date('EEEdMMM', soonest.event.isAllDay ? false : null)
                 : 'calendar.soon.title'|trans }}"
         >
-            <i class="{{ soonest ? soonest.icon : 'fa-regular fa-clock' }} text-base" aria-hidden="true"></i>
+            <i class="{{ soonest ? soonest.icon : 'sym sym-time' }} text-base" aria-hidden="true"></i>
             {# Something starts or falls due within the hour, in any account
                (#783). layout--workspace keeps it current with the tabs' counts. #}
             {% if (workspaceShell ?? false) and app.user %}
@@ -472,7 +472,7 @@
                 aria-haspopup="dialog"
                 aria-expanded="false"
                 title="{{ 'layout.menu.layout_title'|trans }}">
-            <i class="fa-solid fa-table-columns text-base" aria-hidden="true"></i>
+            <i class="sym sym-columns text-base" aria-hidden="true"></i>
             <span class="max-xl:sr-only">{{ 'layout.menu.layout'|trans }}</span>
         </button>
         {# The panes this workspace shows on demand, and any this device has
@@ -518,7 +518,7 @@
                     title="{{ 'whats_new.menu.label'|trans }}"
                     class="relative flex cursor-pointer items-center justify-center w-9 h-9 max-sm:w-8 max-sm:h-8 rounded-lg
                            text-ink-muted hover:bg-hover transition-colors shrink-0">
-                <i class="fa-regular fa-circle-question text-base" aria-hidden="true"></i>
+                <i class="sym sym-help text-base" aria-hidden="true"></i>
                 {% if whatsNewDot %}
                     <span class="absolute top-1.5 right-1.5 size-2 rounded-full bg-accent"
                           data-whats-new-dot aria-hidden="true"></span>
@@ -541,7 +541,7 @@
                         data-ui--modal-size-value="split"
                         data-action="click->ui--modal#open click->ui--user-menu#toggle"
                         class="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-left text-ink-soft hover:bg-hover hover:text-ink transition-colors cursor-pointer">
-                    <i class="fa-regular fa-star w-4 text-center text-ink-faint" aria-hidden="true"></i>
+                    <i class="sym sym-star w-4 text-center text-ink-faint" aria-hidden="true"></i>
                     <span class="flex-1">{{ 'whats_new.title'|trans }}</span>
                     {% if whatsNewDot %}
                         <span class="size-2 rounded-full bg-accent" aria-hidden="true"></span>
@@ -555,7 +555,7 @@
                             data-ui--modal-size-value="split"
                             data-action="click->ui--modal#open click->ui--user-menu#toggle"
                             class="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-left text-ink-soft hover:bg-hover hover:text-ink transition-colors cursor-pointer">
-                        <i class="fa-regular fa-comment w-4 text-center text-ink-faint" aria-hidden="true"></i>
+                        <i class="sym sym-comment w-4 text-center text-ink-faint" aria-hidden="true"></i>
                         {{ 'whats_new.feedback.title'|trans }}
                     </button>
                 {% endif %}
@@ -565,9 +565,9 @@
                    target="_blank" rel="noopener noreferrer" role="menuitem"
                    data-action="click->ui--user-menu#toggle"
                    class="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-left text-ink-soft hover:bg-hover hover:text-ink transition-colors">
-                    <i class="fa-brands fa-android w-4 text-center text-ink-faint" aria-hidden="true"></i>
+                    <i class="sym sym-android w-4 text-center text-ink-faint" aria-hidden="true"></i>
                     <span class="flex-1">{{ 'whats_new.menu.android'|trans }}</span>
-                    <i class="fa-solid fa-arrow-up-right-from-square text-[10px] text-ink-faint" aria-hidden="true"></i>
+                    <i class="sym sym-external text-[10px] text-ink-faint" aria-hidden="true"></i>
                 </a>
                 <div class="my-1 border-t border-line"></div>
                 <p class="px-3 pt-1 pb-1.5 text-xs text-ink-faint">{{ 'whats_new.menu.version'|trans({ '%version%': app_version.label }) }}</p>
@@ -597,7 +597,7 @@
             aria-label="{{ 'sync_now.label'|trans }}"
             title="{{ 'sync_now.label'|trans }}"
         >
-            <i class="fa-solid fa-rotate text-base" data-mail--sync-now-target="icon" aria-hidden="true"></i>
+            <i class="sym sym-refresh text-base" data-mail--sync-now-target="icon" aria-hidden="true"></i>
         </button>
 
         {# User menu #}
@@ -713,7 +713,7 @@
                 <a href="{{ path('app_settings_page', { page: 'profile' }) }}"
                    id="user-menu-profile"
                    class="flex items-center gap-2 px-4 py-2 text-sm text-ink-soft hover:bg-hover">
-                    <i class="fa-solid fa-user w-4 text-gray-400" aria-hidden="true"></i>
+                    <i class="sym sym-person w-4 text-gray-400" aria-hidden="true"></i>
                     {{ 'header.user_menu.profile'|trans }}
                 </a>
                 {#
@@ -727,7 +727,7 @@
                 <a href="{{ attention ? path('app_settings_page', { page: 'health' }) : path('app_settings_index') }}"
                    id="user-menu-settings"
                    class="flex items-center gap-2 px-4 py-2 text-sm text-ink-soft hover:bg-hover">
-                    <i class="fa-solid fa-gear w-4 text-gray-400" aria-hidden="true"></i>
+                    <i class="sym sym-settings w-4 text-gray-400" aria-hidden="true"></i>
                     {{ 'header.user_menu.settings'|trans }}
                     {% if attention %}
                         <span class="ml-auto inline-flex items-center gap-1.5 text-xs
@@ -744,7 +744,7 @@
                        rather than the dashboard it is a tab of. #}
                     <a href="{{ unseenLogs ? path('app_admin_dashboard', { section: 'logs' }) : path('app_admin_dashboard') }}"
                        class="flex items-center gap-2 px-4 py-2 text-sm text-ink-soft hover:bg-hover">
-                        <i class="fa-solid fa-gauge-high w-4 text-gray-400" aria-hidden="true"></i>
+                        <i class="sym sym-performance w-4 text-gray-400" aria-hidden="true"></i>
                         {{ 'header.user_menu.admin'|trans }}
                         {% if unseenLogs %}
                             <span data-admin--log-alert-target="badge"
@@ -770,7 +770,7 @@
                     data-action="click->ui--modal#open"
                     class="w-full flex items-center gap-2 px-4 py-2 text-sm text-ink-soft hover:bg-hover text-left cursor-pointer"
                 >
-                    <i class="fa-solid fa-wand-magic-sparkles w-4 text-gray-400" aria-hidden="true"></i>
+                    <i class="sym sym-ai w-4 text-gray-400" aria-hidden="true"></i>
                     {{ 'header.user_menu.rerun_setup'|trans }}
                 </button>
                 {# data-turbo="false", which is not a detail. Logging out through
@@ -787,7 +787,7 @@
                     <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">
                     <button type="submit"
                             class="w-full flex items-center gap-2 px-4 py-2 text-sm text-ink-soft hover:bg-hover text-left cursor-pointer">
-                        <i class="fa-solid fa-right-from-bracket w-4 text-gray-400" aria-hidden="true"></i>
+                        <i class="sym sym-sign-out w-4 text-gray-400" aria-hidden="true"></i>
                         {{ 'header.user_menu.sign_out'|trans }}
                     </button>
                 </form>
@@ -812,7 +812,7 @@
                             data-action="click->mail--sync-now#run"
                             class="w-full flex items-center gap-2 px-4 py-2 text-sm text-ink-soft hover:bg-hover text-left cursor-pointer
                                    disabled:cursor-default disabled:opacity-60">
-                        <i class="fa-solid fa-rotate w-4 text-gray-400" data-mail--sync-now-target="icon" aria-hidden="true"></i>
+                        <i class="sym sym-refresh w-4 text-gray-400" data-mail--sync-now-target="icon" aria-hidden="true"></i>
                         {{ 'sync_now.label'|trans }}
                     </button>
                     <button type="button"
@@ -822,7 +822,7 @@
                             data-ui--modal-size-value="split"
                             data-action="click->ui--modal#open click->ui--user-menu#toggle"
                             class="w-full flex items-center gap-2 px-4 py-2 text-sm text-ink-soft hover:bg-hover text-left cursor-pointer">
-                        <i class="fa-regular fa-star w-4 text-gray-400" aria-hidden="true"></i>
+                        <i class="sym sym-star w-4 text-gray-400" aria-hidden="true"></i>
                         <span class="flex-1">{{ 'whats_new.title'|trans }}</span>
                         {% if whatsNewDot %}
                             <span class="size-2 rounded-full bg-accent" aria-hidden="true"></span>
@@ -837,7 +837,7 @@
                                 data-ui--modal-size-value="split"
                                 data-action="click->ui--modal#open click->ui--user-menu#toggle"
                                 class="w-full flex items-center gap-2 px-4 py-2 text-sm text-ink-soft hover:bg-hover text-left cursor-pointer">
-                            <i class="fa-regular fa-comment w-4 text-gray-400" aria-hidden="true"></i>
+                            <i class="sym sym-comment w-4 text-gray-400" aria-hidden="true"></i>
                             {{ 'whats_new.feedback.title'|trans }}
                         </button>
                     {% endif %}
@@ -845,9 +845,9 @@
                        target="_blank" rel="noopener noreferrer"
                        data-action="click->ui--user-menu#toggle"
                        class="w-full flex items-center gap-2 px-4 py-2 text-sm text-ink-soft hover:bg-hover text-left">
-                        <i class="fa-brands fa-android w-4 text-gray-400" aria-hidden="true"></i>
+                        <i class="sym sym-android w-4 text-gray-400" aria-hidden="true"></i>
                         <span class="flex-1">{{ 'whats_new.menu.android'|trans }}</span>
-                        <i class="fa-solid fa-arrow-up-right-from-square text-[10px] text-ink-faint" aria-hidden="true"></i>
+                        <i class="sym sym-external text-[10px] text-ink-faint" aria-hidden="true"></i>
                     </a>
                     <p class="px-4 pt-1 pb-1.5 text-xs text-ink-faint">{{ 'whats_new.menu.version'|trans({ '%version%': app_version.label }) }}</p>
                 </div>

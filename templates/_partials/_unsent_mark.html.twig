@@ -13,7 +13,7 @@ patched marker follows (see _new_dot.html.twig): ui--sidebar finds it by
 `data-count-key` after a counts refresh, and an element never rendered cannot
 be found.
 
-`hidden` goes on a wrapper, never on the <i>: Font Awesome's .fa-solid sets
+`hidden` goes on a wrapper, never on the <i>: .sym sets
 `display` and lands after Tailwind's utilities, so a `hidden` on the icon is
 overridden and the mark shows at zero — which is how it first shipped, on every
 install, with no draft marked at all. _thread_row.html.twig wraps its icons for
@@ -21,7 +21,7 @@ the same reason.
 #}
 {% macro row(failure) %}
     {% set reason = ('thread_row.send_failed.' ~ failure.value)|trans %}
-    <i class="fa-solid fa-triangle-exclamation shrink-0 text-red-600 dark:text-red-400"
+    <i class="sym sym-warning shrink-0 text-red-600 dark:text-red-400"
        role="img"
        data-unsent-draft
        title="{{ reason }}"
@@ -37,6 +37,6 @@ the same reason.
           data-count-key="unsent:role:drafts"
           title="{{ 'sidebar.badge.unsent'|trans }}"
           aria-label="{{ 'sidebar.badge.unsent'|trans }}">
-        <i class="fa-solid fa-triangle-exclamation text-red-600 dark:text-red-400" aria-hidden="true"></i>
+        <i class="sym sym-warning text-red-600 dark:text-red-400" aria-hidden="true"></i>
     </span>
 {% endmacro %}

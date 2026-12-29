@@ -116,7 +116,7 @@ final class InviteCardRenderTest extends KernelTestCase
         $html = $this->render($this->invitation(myStatus: 'accepted'));
 
         self::assertStringContainsString('Accepted', $html);
-        self::assertStringContainsString('fa-circle-check', $html, 'the status icon comes off the enum');
+        self::assertStringContainsString('sym-success', $html, 'the status icon comes off the enum');
 
         // Already on the calendar, so there is no slot to outline or fly to.
         self::assertStringContainsString('data-calendar--invite-drawn-value="true"', $html);

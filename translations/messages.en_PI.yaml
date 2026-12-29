@@ -691,6 +691,10 @@ admin:
                 explanation: >-
                     HTML post whose stylesheet wrote a screen-size rule without a space, as squeezed newsletter templates do, showed its spyglass-sized layout on every screen: phone-only buttons appeared, cards meant to sit side by side stacked full width, an' some headings ran one letter a line. This scrubs them messages' display copy again with the mended rules.
                 summary: 'Bring back the full-deck layout o'' HTML post shown in its phone layout'
+            safe_html_narrow_screen_media:
+                explanation: >-
+                    HTML post written for a full-deck screen, with its own rules for squeezin' into one column on a spyglass, lost them rules when it were scrubbed for showin', and stayed full-deck wide on a phone or in a narrow readin' pane. This scrubs them messages' showin' copy again with the mended rules, so they switch to their phone layout.
+                summary: 'Let HTML post switch to its phone layout on narrow screens'
             safe_html_table_links:
                 explanation: >-
                     In HTML post where a whole table was a link, the link could come out empty. This scrubs those messages’ display copy again with the mended rules.
@@ -1936,12 +1940,23 @@ attachment:
         text_label: 'Words to set down, like a date'
         today: 'This day''s date'
     preview:
+        archive_empty: 'This chest be empty.'
+        archive_encrypted: 'Locked with a secret word'
+        archive_modified: 'Last touched'
+        archive_name: 'Name'
+        archive_size: 'Heft'
+        archive_summary: '%count% piece o'' cargo, %size%|%count% pieces o'' cargo, %size%'
+        archive_summary_partial: 'At least %count% piece o'' cargo, %size%|At least %count% pieces o'' cargo, %size%'
+        document_empty: 'Not a scratch o'' ink on this parchment.'
+        document_failed: 'This parchment won''t show itself here. Ye can still haul it aboard.'
+        document_truncated: 'Only the first leagues be shown. Haul the file aboard to see the whole voyage.'
         download: Haul aboard
         download_unlocked: 'Haul it aboard unsealed'
         failed: This scroll would not unroll. Ye can still haul it aboard.
         fill_window: 'Fill the spyglass'
         loading: Unrollin'…
         media_failed: This cargo won't show itself here. Ye can still haul it aboard.
+        notes: 'Captain''s notes'
         password:
             cancel: "Belay that"
             declined: "This scroll be sealed with a password. Ye can still haul it aboard."
@@ -1949,6 +1964,10 @@ attachment:
             open: "Unseal"
             prompt: "This scroll be sealed with a password — speak it to read it here."
             wrong: "That password didn't break the seal. Try again, matey."
+        sheet_empty: 'This ledger page be bare.'
+        sheets: 'Ledger pages'
+        slide: 'Chart %number%'
+        slide_empty: 'Not a word on this chart.'
         untitled: Cargo
         zoom_in: Closer
         zoom_out: Further off
@@ -4086,6 +4105,9 @@ message:
             original_from: "Th' original · %source%"
             translation: "%language% · th' oracle"
         tag: "Th' oracle's translation"
+    zoom:
+        actual: 'True size'
+        fit: 'Fit to deck'
 
 mercure:
     status:

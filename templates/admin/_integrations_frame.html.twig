@@ -38,7 +38,7 @@ the same screen as the field.
 
             <div id="mail-provider-{{ mailProvider.value }}"
                  class="flex items-center gap-3 px-4 h-14 rounded-pane border border-line bg-pane-soft">
-                <i class="fa-brands {{ mailProvider.value == 'google' ? 'fa-google' : 'fa-microsoft' }}
+                <i class="sym {{ mailProvider.value == 'google' ? 'sym-google' : 'sym-microsoft' }}
                           text-base w-5 text-center
                           {{ mailConfig is not null and mailConfig.isComplete ? 'text-accent' : 'text-ink-faint' }}"
                    aria-hidden="true"></i>
@@ -66,7 +66,7 @@ the same screen as the field.
                         data-action="click->ui--modal#open"
                         class="ml-auto inline-flex items-center gap-2 h-8 px-3.5 rounded-lg text-sm font-medium
                                text-ink-soft bg-field border border-field-border hover:bg-hover transition-colors">
-                    <i class="fa-solid fa-sliders text-xs" aria-hidden="true"></i>
+                    <i class="sym sym-preferences text-xs" aria-hidden="true"></i>
                     {{ 'admin.integrations.configure'|trans }}
                 </button>
             </div>
@@ -136,7 +136,7 @@ the same screen as the field.
         {% for trusted in trustedHosts %}
             <div id="trusted-host-{{ trusted.id }}"
                  class="flex flex-wrap items-center gap-3 px-4 min-h-14 py-2 rounded-pane border border-line bg-pane-soft">
-                <i class="fa-solid fa-server text-base w-5 text-center text-accent" aria-hidden="true"></i>
+                <i class="sym sym-server text-base w-5 text-center text-accent" aria-hidden="true"></i>
 
                 <span class="text-sm font-semibold text-ink break-all">{{ trusted.host }}</span>
 
@@ -167,7 +167,7 @@ the same screen as the field.
                         <button type="submit"
                                 aria-label="{{ 'admin.integrations.trusted.remove'|trans({ '%host%': trusted.host }) }}"
                                 class="inline-flex items-center px-2.5 h-8 rounded-lg text-xs font-medium btn-quiet hover:text-danger hover:bg-danger-soft transition-colors cursor-pointer">
-                            <i class="fa-solid fa-trash" aria-hidden="true"></i>
+                            <i class="sym sym-delete" aria-hidden="true"></i>
                         </button>
                     </form>
                 </span>
@@ -184,7 +184,7 @@ the same screen as the field.
                     data-action="click->ui--modal#open"
                     class="inline-flex items-center gap-2 h-8 px-3.5 rounded-lg text-sm font-medium
                            text-ink-soft bg-field border border-field-border hover:bg-hover transition-colors">
-                <i class="fa-solid fa-plus text-xs" aria-hidden="true"></i>
+                <i class="sym sym-add text-xs" aria-hidden="true"></i>
                 {{ 'admin.integrations.trusted.add'|trans }}
             </button>
         </div>

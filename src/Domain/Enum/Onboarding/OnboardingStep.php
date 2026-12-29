@@ -46,18 +46,18 @@ enum OnboardingStep: string
         return 'onboarding.step.'.$this->value;
     }
 
-    /** FontAwesome class for the step's pill in the progress rail. */
+    /** Icon class for the step's pill in the progress rail. */
     public function icon(): string
     {
         return match ($this) {
-            self::AdminMailCredentials        => 'fa-solid fa-key',
-            self::AdminIntegrationCredentials => 'fa-solid fa-plug-circle-bolt',
-            self::AdminAi                     => 'fa-solid fa-wand-magic-sparkles',
-            self::Account                     => 'fa-solid fa-envelope',
-            self::Profile                     => 'fa-solid fa-user',
-            self::Security                    => 'fa-solid fa-shield-halved',
-            self::Appearance                  => 'fa-solid fa-palette',
-            self::Integrations                => 'fa-solid fa-cloud',
+            self::AdminMailCredentials        => 'sym sym-key',
+            self::AdminIntegrationCredentials => 'sym sym-connecting',
+            self::AdminAi                     => 'sym sym-ai',
+            self::Account                     => 'sym sym-mail',
+            self::Profile                     => 'sym sym-person',
+            self::Security                    => 'sym sym-security',
+            self::Appearance                  => 'sym sym-palette',
+            self::Integrations                => 'sym sym-cloud',
         };
     }
 }

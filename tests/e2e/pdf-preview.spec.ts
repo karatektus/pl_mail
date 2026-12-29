@@ -499,12 +499,18 @@ test.describe("the PDF reader", () => {
         });
     });
 
-    /** A non-PDF part keeps the download it always had. */
-    test("a text attachment is still a download, not a reader", async ({ page }) => {
+    /**
+     * A non-PDF part never opens the PDF reader. A text file has a viewer of
+     * its own now (document-preview.spec) and keeps its download half.
+     */
+    test("a text attachment opens no PDF reader and keeps its download", async ({ page }) => {
         await openAttachmentThread(page);
 
-        const chip = page.getByRole("link", { name: /e2e-attachment\.txt/ });
+        await page.getByRole("button", { name: /e2e-attachment\.txt/ }).click();
+        await expect(page.locator("#modal [data-document-text]")).toContainText("Seeded attachment body.");
+        await expect(page.locator(PAGES)).toHaveCount(0);
 
-        await expect(chip).toHaveAttribute("download", /e2e-attachment\.txt/);
+        await page.keyboard.press("Escape");
+        await expect(page.getByRole("link", { name: "Download e2e-attachment.txt" })).toHaveAttribute("download", "e2e-attachment.txt");
     });
 });

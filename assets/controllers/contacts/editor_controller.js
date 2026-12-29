@@ -287,8 +287,7 @@ export default class extends Controller {
             star.setAttribute("aria-pressed", String(on))
             star.classList.toggle("text-accent", on)
             const icon = star.querySelector("i")
-            icon?.classList.toggle("fa-solid", on)
-            icon?.classList.toggle("fa-regular", !on)
+            icon?.classList.toggle("sym-fill", on)
         }
     }
 

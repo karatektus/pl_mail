@@ -157,7 +157,7 @@ final readonly class InvoiceExtractor implements InsightExtractorInterface
 
     public function icon(): string
     {
-        return 'fa-solid fa-file-invoice';
+        return 'sym sym-invoice';
     }
 
     public function priority(): int

@@ -662,6 +662,10 @@ admin:
                 explanation: >-
                     画面サイズのルールを空白なしで書いたスタイルシート（圧縮されたニュースレターのテンプレートがそうです）を持つ HTML メールは、どの画面でもスマートフォン向けのレイアウトで表示されていました。スマートフォン専用のボタンが現れ、横に並ぶはずのカードが全幅で縦に積まれ、一部の見出しは 1 行に 1 文字で表示されていました。修正したルールで、これらのメッセージの表示用コピーをもう一度クリーンにします。
                 summary: 'スマートフォン向けレイアウトで表示された HTML メールのデスクトップ向けレイアウトを復元'
+            safe_html_narrow_screen_media:
+                explanation: >-
+                    デスクトップ画面向けに作られ、スマートフォンでは 1 列に切り替える独自のルールを持つ HTML メールは、表示用に整える際にそのルールを失い、スマートフォンや幅の狭い閲覧ペインでもデスクトップ幅のままでした。修正したルールでこれらのメッセージの表示用コピーを整え直し、スマートフォン向けレイアウトに切り替わるようにします。
+                summary: '幅の狭い画面で HTML メールをスマートフォン向けレイアウトに切り替える'
             safe_html_table_links:
                 explanation: '表全体がリンクになっているHTMLメールで、リンクが空になることがありました。修正したルールで、該当するメールの表示用コピーをもう一度クリーンアップします。'
                 summary: 'HTMLメールの表を囲むリンクを復元'
@@ -1867,12 +1871,23 @@ attachment:
         text_label: '配置するテキスト（日付など）'
         today: '今日の日付'
     preview:
+        archive_empty: 'このアーカイブは空です。'
+        archive_encrypted: 'パスワード保護'
+        archive_modified: '更新日時'
+        archive_name: '名前'
+        archive_size: 'サイズ'
+        archive_summary: '%count% 個のファイル、%size%|%count% 個のファイル、%size%'
+        archive_summary_partial: '%count% 個以上のファイル、%size%|%count% 個以上のファイル、%size%'
+        document_empty: 'この文書は空です。'
+        document_failed: 'このファイルはここでは表示できません。ダウンロードは引き続きできます。'
+        document_truncated: '先頭部分のみ表示しています。すべて見るにはファイルをダウンロードしてください。'
         download: 'ダウンロード'
         download_unlocked: 'ロックを解除してダウンロード'
         failed: 'このPDFを開けませんでした。ダウンロードは引き続きできます。'
         fill_window: 'ウィンドウいっぱいに表示'
         loading: '開いています…'
         media_failed: 'このファイルは、ここでは表示できません。ダウンロードは引き続きできます。'
+        notes: 'ノート'
         password:
             cancel: "キャンセル"
             declined: "このPDFはパスワードで保護されています。ダウンロードは引き続きできます。"
@@ -1880,6 +1895,10 @@ attachment:
             open: "開く"
             prompt: "このPDFはパスワードで保護されています。ここで読むにはパスワードを入力してください。"
             wrong: "このパスワードでは開けませんでした。もう一度お試しください。"
+        sheet_empty: 'このシートは空です。'
+        sheets: 'シート'
+        slide: 'スライド %number%'
+        slide_empty: 'このスライドにはテキストがありません。'
         untitled: '添付ファイル'
         zoom_in: '拡大'
         zoom_out: '縮小'
@@ -3900,6 +3919,9 @@ message:
             original_from: '原文 · %source%'
             translation: '%language% · AI'
         tag: 'AI翻訳'
+    zoom:
+        actual: '実際のサイズ'
+        fit: '幅に合わせる'
 
 mercure:
     status:

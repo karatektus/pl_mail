@@ -98,7 +98,7 @@ final class SwipeActionResolverTest extends KernelTestCase
         self::assertSame('/status/thread/' . $thread->id . '/read', $right->url);
         self::assertSame(['read' => true], $right->body, 'pressing it reads the unread row');
         self::assertSame('thread_row.actions.mark_read', $right->label);
-        self::assertSame('fa-solid fa-envelope-open', $right->icon);
+        self::assertSame('sym sym-mark-read', $right->icon);
 
         self::assertInstanceOf(SwipeAffordance::class, $left);
         self::assertSame(SwipeAction::Archive, $left->action);
@@ -114,7 +114,7 @@ final class SwipeActionResolverTest extends KernelTestCase
         self::assertInstanceOf(SwipeAffordance::class, $right);
         self::assertSame(['read' => false], $right->body, 'pressing it marks the row unread');
         self::assertSame('thread_row.actions.mark_unread', $right->label);
-        self::assertSame('fa-solid fa-envelope', $right->icon);
+        self::assertSame('sym sym-mark-unread', $right->icon);
     }
 
     public function testABareMessageRowUsesTheMessageRoutes(): void

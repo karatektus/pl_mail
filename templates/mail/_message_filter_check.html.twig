@@ -15,11 +15,11 @@ Variables: message, rules (see RuleMessageCheck::check)
                 {% for row in rules %}
                     <li class="flex items-start gap-2">
                         {% if row.state == 'matches' %}
-                            <i class="fa-solid fa-check text-[10px] mt-1 text-success" aria-hidden="true"></i>
+                            <i class="sym sym-check text-[10px] mt-1 text-success" aria-hidden="true"></i>
                         {% elseif row.state == 'broken' %}
-                            <i class="fa-solid fa-triangle-exclamation text-[10px] mt-1 text-warning" aria-hidden="true"></i>
+                            <i class="sym sym-warning text-[10px] mt-1 text-warning" aria-hidden="true"></i>
                         {% else %}
-                            <i class="fa-solid fa-minus text-[10px] mt-1 text-ink-faint" aria-hidden="true"></i>
+                            <i class="sym sym-minus text-[10px] mt-1 text-ink-faint" aria-hidden="true"></i>
                         {% endif %}
                         <div class="min-w-0">
                             <span class="{{ row.state == 'matches' ? 'text-ink' : 'text-ink-faint' }} font-medium break-words">{{ row.rule.name }}</span>

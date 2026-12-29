@@ -43,7 +43,7 @@ final class InvoiceExtractorTest extends TestCase
     public function testItsRegistryIdentity(): void
     {
         self::assertSame('invoice', InvoiceExtractor::key());
-        self::assertSame('fa-solid fa-file-invoice', $this->extractor->icon());
+        self::assertSame('sym sym-invoice', $this->extractor->icon());
         self::assertSame(90, $this->extractor->priority());
     }
 

@@ -9,7 +9,7 @@
              data-controller="device--handoff"
              data-device--handoff-uri-value="{{ uri }}"
              data-device--handoff-with-keys-value="{{ withKeys ? 'true' : 'false' }}">
-            <i class="fa-solid fa-circle-check text-accent text-3xl mb-4" aria-hidden="true"></i>
+            <i class="sym sym-success text-accent text-3xl mb-4" aria-hidden="true"></i>
             <h1 class="text-base font-semibold text-ink mb-2">{{ 'device_connect.done_title'|trans }}</h1>
             <p class="text-sm text-ink-muted mb-6">{{ 'device_connect.done_body'|trans }}</p>
 
@@ -17,7 +17,7 @@
                data-testid="device-connect-open"
                class="flex items-center justify-center gap-2 w-full bg-accent hover:bg-accent-strong
                       text-accent-ink text-sm font-medium py-2 rounded-lg transition-colors">
-                <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+                <i class="sym sym-external" aria-hidden="true"></i>
                 {{ 'device_connect.open_app'|trans }}
             </a>
 

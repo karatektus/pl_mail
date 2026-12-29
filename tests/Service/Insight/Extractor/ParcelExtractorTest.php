@@ -43,7 +43,7 @@ final class ParcelExtractorTest extends TestCase
     public function testItsRegistryIdentity(): void
     {
         self::assertSame('parcel', ParcelExtractor::key());
-        self::assertSame('fa-solid fa-box', $this->extractor->icon());
+        self::assertSame('sym sym-parcel', $this->extractor->icon());
         self::assertSame(100, $this->extractor->priority());
     }
 

@@ -672,6 +672,10 @@ admin:
                 explanation: >-
                     样式表中的屏幕尺寸规则没有写空格（压缩过的新闻邮件模板常这样写）的 HTML 邮件，在所有屏幕上都以手机布局显示：出现了仅供手机使用的按钮，本应并排的卡片被全宽堆叠，部分标题每行只显示一个字母。此任务会用修正后的规则重新清理这些邮件的显示副本。
                 summary: '恢复以手机布局显示的 HTML 邮件的桌面布局'
+            safe_html_narrow_screen_media:
+                explanation: >-
+                    为桌面屏幕编写、并自带在手机上切换为单栏规则的 HTML 邮件，在为显示而清理时丢失了这些规则，因此在手机或较窄的阅读窗格中仍以桌面宽度显示。此任务用修正后的规则重新清理这些邮件的显示副本，使它们切换到手机布局。
+                summary: '让 HTML 邮件在窄屏上切换到手机布局'
             safe_html_table_links:
                 explanation: >-
                     在整个表格是一个链接的 HTML 邮件中，链接可能变为空。此任务用修正后的规则重新清理这些邮件的显示副本。
@@ -1875,12 +1879,23 @@ attachment:
         text_label: '要放置的文本，例如日期'
         today: '今天的日期'
     preview:
+        archive_empty: '此压缩包为空。'
+        archive_encrypted: '受密码保护'
+        archive_modified: '修改时间'
+        archive_name: '名称'
+        archive_size: '大小'
+        archive_summary: '%count% 个文件，%size%|%count% 个文件，%size%'
+        archive_summary_partial: '至少 %count% 个文件，%size%|至少 %count% 个文件，%size%'
+        document_empty: '此文档为空。'
+        document_failed: '无法在此显示该文件。你仍可下载它。'
+        document_truncated: '仅显示开头部分。下载文件以查看全部内容。'
         download: 下载
         download_unlocked: '下载解锁版本'
         failed: '无法打开此 PDF。你仍可下载它。'
         fill_window: '填满窗口'
         loading: 正在打开…
         media_failed: "无法在此显示该文件。你仍可下载它。"
+        notes: '备注'
         password:
             cancel: "取消"
             declined: "此 PDF 受密码保护。你仍可下载它。"
@@ -1888,6 +1903,10 @@ attachment:
             open: "打开"
             prompt: "此 PDF 受密码保护——输入密码即可在此阅读。"
             wrong: "此密码无法打开它，请重试。"
+        sheet_empty: '此工作表为空。'
+        sheets: '工作表'
+        slide: '幻灯片 %number%'
+        slide_empty: '此幻灯片上没有文字。'
         untitled: 附件
         zoom_in: 放大
         zoom_out: 缩小
@@ -3887,6 +3906,9 @@ message:
             original_from: '原文 · %source%'
             translation: '%language% · AI'
         tag: 'AI 翻译'
+    zoom:
+        actual: '实际大小'
+        fit: '适应宽度'
 mercure:
     status:
         connected: '实时更新已启用'

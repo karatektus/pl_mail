@@ -11,9 +11,9 @@
 {% set _hint = (_on ? 'settings.accounts.smtp_send.on_hint' : 'settings.accounts.smtp_send.off_hint')|trans %}
 {% set _class = 'w-full flex items-center gap-2.5 px-3 py-2 text-sm text-left text-ink-muted hover:bg-hover hover:text-ink transition-colors cursor-pointer' %}
 {% set _content %}
-    <i class="fa-solid fa-server w-4 text-center text-ink-faint" aria-hidden="true"></i>
+    <i class="sym sym-server w-4 text-center text-ink-faint" aria-hidden="true"></i>
     <span class="flex-1">{{ 'settings.accounts.smtp_send.title'|trans }}</span>
-    <i class="fa-solid fa-check text-[11px] text-accent {{ _on ? '' : 'invisible' }}" aria-hidden="true"></i>
+    <i class="sym sym-check text-[11px] text-accent {{ _on ? '' : 'invisible' }}" aria-hidden="true"></i>
 {% endset %}
 <turbo-frame id="account-smtp-send-{{ account.id }}" class="contents">
     {% if _on %}

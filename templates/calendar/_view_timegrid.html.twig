@@ -79,7 +79,7 @@ stop, and a double-click is not a gesture a keyboard has.
                   opacity-0 group-hover/day:opacity-100 focus:opacity-100
                   hover:bg-hover transition-opacity
                   focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-        ><i class="fa-solid fa-plus" aria-hidden="true"></i></button>
+        ><i class="sym sym-add" aria-hidden="true"></i></button>
     {% endblock %}
 
     {% block all_day_entry %}
@@ -177,7 +177,7 @@ stop, and a double-click is not a gesture a keyboard has.
             } %}
 
             {% if readOnly %}
-                <i class="fa-solid fa-lock absolute top-1 right-1 text-[9px] text-ink-faint"
+                <i class="sym sym-lock absolute top-1 right-1 text-[9px] text-ink-faint"
                    title="{{ 'calendar.grid.read_only'|trans }}"
                    aria-label="{{ 'calendar.grid.read_only'|trans }}"></i>
             {% else %}

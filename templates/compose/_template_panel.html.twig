@@ -49,7 +49,7 @@ Variables:
                     class="flex w-full items-center gap-2 min-h-9 md:min-h-8 px-2 py-1 rounded-lg text-sm text-left
                            text-ink-muted hover:bg-hover hover:text-ink focus:bg-hover focus:text-ink focus:outline-none
                            transition-colors cursor-pointer">
-                <i class="fa-regular fa-file-lines w-4 text-center text-ink-faint shrink-0" aria-hidden="true"></i>
+                <i class="sym sym-text-file w-4 text-center text-ink-faint shrink-0" aria-hidden="true"></i>
                 <span class="truncate flex-1 min-w-0">{{ template.name }}</span>
                 {% if folder %}
                     <span class="shrink-0 max-w-[40%] truncate text-[11px] text-ink-faint">{{ folder }}</span>
@@ -83,7 +83,7 @@ Variables:
             <p class="px-2 py-6 text-center text-sm text-ink-faint">{{ 'compose.template.empty'|trans }}</p>
         {% else %}
             <label class="flex items-center gap-2 h-8 px-2 rounded-lg border border-field-border bg-field text-ink-faint">
-                <i class="fa-solid fa-magnifying-glass text-[11px]" aria-hidden="true"></i>
+                <i class="sym sym-search text-[11px]" aria-hidden="true"></i>
                 <input type="search"
                        data-compose--template-picker-target="search"
                        data-action="input->compose--template-picker#filter"
@@ -102,7 +102,7 @@ Variables:
                 {% for audience in organisation %}
                     <li data-compose--template-picker-target="group" data-organisation-templates="{{ audience.key }}">
                         <p class="flex items-center gap-1.5 px-2 pt-2 pb-1 text-[11px] font-semibold uppercase tracking-wide text-ink-faint truncate">
-                            <i class="fa-solid fa-building" aria-hidden="true"></i>
+                            <i class="sym sym-organisation" aria-hidden="true"></i>
                             {{ audience.group ? 'compose.template.for_group'|trans({ '%group%': audience.group.name }) : 'compose.template.for_everyone'|trans }}
                         </p>
                         <ul>{{ _self.rows(audience.templates, null) }}</ul>
@@ -148,7 +148,7 @@ Variables:
         <button type="button"
                 data-action="click->compose--template-picker#saveDraft"
                 class="inline-flex items-center gap-1.5 text-xs text-ink-muted hover:text-ink transition-colors cursor-pointer">
-            <i class="fa-regular fa-floppy-disk" aria-hidden="true"></i>
+            <i class="sym sym-save" aria-hidden="true"></i>
             {{ 'compose.template.save_draft'|trans }}
         </button>
         {# _top: this fragment lives inside the compose frame, and a link

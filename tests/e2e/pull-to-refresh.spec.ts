@@ -303,7 +303,7 @@ test.describe("pull to refresh on a phone", () => {
         expect(box).not.toBeNull();
         expect(box!.y, "the indicator rests below the top of the list").toBeGreaterThanOrEqual(listBox!.y);
         expect(box!.y + box!.height, "the indicator is in the viewport").toBeLessThanOrEqual(viewport!.height);
-        await expect(page.locator(ICON)).toHaveClass(/fa-spin/);
+        await expect(page.locator(ICON)).toHaveClass(/sym-spin/);
 
         // End the run. The stopped event takes the indicator back out of sight, above the
         // list's top, once its slide has finished.

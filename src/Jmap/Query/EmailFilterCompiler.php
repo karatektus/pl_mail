@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Jmap\Query;
 
+use App\Domain\Enum\Mail\LabelRole;
 use App\Domain\Enum\Mail\MessageCategory;
 use App\Domain\Enum\Mail\MessageFlag;
 use App\Domain\Filter\FilterVocabulary;
@@ -178,15 +179,26 @@ final class EmailFilterCompiler
      */
     private function inMailbox(mixed $value, array &$parameters): string
     {
-        $name = $this->bind($this->requireIntish($value, 'inMailbox'), $parameters);
+        $name  = $this->bind($this->requireIntish($value, 'inMailbox'), $parameters);
+        $trash = $this->bind(LabelRole::Trash->value, $parameters);
 
         // A JMAP Mailbox id is a label_binding id; message_label stores label
         // ids. The subquery bridges the two id spaces.
+        //
+        // Mail in the bin is in the bin only (#1329), as on the web
+        // (MailListQuery::notBinned()) and in EmailMapper's mailboxIds. Spam
+        // that is deleted keeps its Spam label, so without the second half
+        // the phone's Spam list went on showing it after the delete.
         return sprintf(
-            'EXISTS (SELECT 1 FROM message_label ml
-                     WHERE ml.message_id = m.id
-                       AND ml.label_id = (SELECT lb.label_id FROM label_binding lb WHERE lb.id = :%s))',
+            '(EXISTS (SELECT 1 FROM message_label ml
+                      WHERE ml.message_id = m.id
+                        AND ml.label_id = (SELECT lb.label_id FROM label_binding lb WHERE lb.id = :%1$s))
+              AND (%2$s
+                   OR EXISTS (SELECT 1 FROM label_binding tb JOIN label tl ON tl.id = tb.label_id
+                              WHERE tb.id = :%1$s AND tl.role = :%3$s)))',
             $name,
+            self::notBinned($trash),
+            $trash,
         );
     }
 
@@ -205,13 +217,31 @@ final class EmailFilterCompiler
             $ids[] = $this->requireIntish($entry, 'inMailboxOtherThan');
         }
 
-        $name = $this->bind($ids, $parameters);
+        $name  = $this->bind($ids, $parameters);
+        $trash = $this->bind(LabelRole::Trash->value, $parameters);
 
+        // Over the mailboxes the Email is in as EmailMapper publishes them:
+        // the bin alone for mail in the bin (#1329).
         return sprintf(
-            'EXISTS (SELECT 1 FROM message_label ml
+            'EXISTS (SELECT 1 FROM message_label ml JOIN label ol ON ol.id = ml.label_id
                      WHERE ml.message_id = m.id
-                       AND ml.label_id NOT IN (SELECT lb.label_id FROM label_binding lb WHERE lb.id IN (:%s)))',
+                       AND ml.label_id NOT IN (SELECT lb.label_id FROM label_binding lb WHERE lb.id IN (:%1$s))
+                       AND (ol.role = :%2$s OR %3$s))',
             $name,
+            $trash,
+            self::notBinned($trash),
+        );
+    }
+
+    /**
+     * "…and the Email is not in the bin": it wears no label of the Trash role.
+     */
+    private static function notBinned(string $trash): string
+    {
+        return sprintf(
+            'NOT EXISTS (SELECT 1 FROM message_label bml JOIN label bl ON bl.id = bml.label_id
+                         WHERE bml.message_id = m.id AND bl.role = :%s)',
+            $trash,
         );
     }
 

@@ -8,6 +8,7 @@ use App\Domain\Enum\Mail\LabelRole;
 use App\Domain\Enum\Mail\MessageCategory;
 use App\Domain\Enum\Mail\ThreadingMethod;
 use App\Domain\Helper\AttachmentStorageHelper;
+use App\Domain\Helper\SampleDocuments;
 use App\Domain\Helper\SamplePdf;
 use App\Entity\Mail\Account;
 use App\Entity\Mail\Message;
@@ -83,6 +84,26 @@ final class SeedTestAttachmentCommand extends Command
     /** The picture and the video the media viewer specs open (#295). */
     private const string IMAGE_FILENAME = 'e2e-photo.png';
     private const string VIDEO_FILENAME = 'e2e-clip.webm';
+
+    /**
+     * One of each format the document viewer reads, by name and declared
+     * type. document-preview.spec opens them; what is inside each is
+     * SampleDocuments' list. The CSV goes out as vnd.ms-excel, which is how
+     * Windows labels every CSV, so the spec covers the name deciding too.
+     */
+    private const array DOCUMENTS = [
+        'e2e-report.docx' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        'e2e-budget.xlsx' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        'e2e-minutes.odt' => 'application/vnd.oasis.opendocument.text',
+        'e2e-stock.ods'   => 'application/vnd.oasis.opendocument.spreadsheet',
+        'e2e-letter.rtf'  => 'application/rtf',
+        'e2e-export.csv'  => 'application/vnd.ms-excel',
+        'e2e-deck.pptx'   => 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+        'e2e-deck.odp'    => 'application/vnd.oasis.opendocument.presentation',
+        'e2e-files.zip'   => 'application/zip',
+        'e2e-site.tar.gz' => 'application/gzip',
+        'e2e-photos.rar'  => 'application/vnd.rar',
+    ];
 
     /** 1×1 opaque PNG — enough for an <img> to report a natural size. */
     private const string PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
@@ -236,6 +257,24 @@ final class SeedTestAttachmentCommand extends Command
         // also all a codec-less test Chromium could check of a real one. The
         // route's headers and Range answers are AttachmentVideoRouteTest's.
         $this->addPart($message, self::VIDEO_FILENAME, 'video/webm', 'not really a video');
+
+        foreach (self::DOCUMENTS as $filename => $type) {
+            $bytes = match (pathinfo($filename, PATHINFO_EXTENSION)) {
+                'docx'  => SampleDocuments::docx(),
+                'xlsx'  => SampleDocuments::xlsx(),
+                'odt'   => SampleDocuments::odt(),
+                'ods'   => SampleDocuments::ods(),
+                'rtf'   => SampleDocuments::rtf(),
+                'pptx'  => SampleDocuments::pptx(),
+                'odp'   => SampleDocuments::odp(),
+                'zip'   => SampleDocuments::archive(),
+                'gz'    => SampleDocuments::tar(true),
+                'rar'   => SampleDocuments::rar5(),
+                default => SampleDocuments::csv(),
+            };
+
+            $this->addPart($message, $filename, $type, $bytes);
+        }
 
         $this->entityManager->flush();
 

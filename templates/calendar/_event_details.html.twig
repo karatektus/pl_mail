@@ -48,7 +48,7 @@ provenance link carries it too.
         <div class="flex items-start gap-3">
             <span class="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"
                   style="background-color: {{ event.displayColor }}1a; color: {{ event.displayColor }}">
-                <i class="fa-regular fa-calendar text-sm" aria-hidden="true"></i>
+                <i class="sym sym-calendar text-sm" aria-hidden="true"></i>
             </span>
 
             <div class="min-w-0 flex-1">
@@ -125,7 +125,7 @@ provenance link carries it too.
                         <span class="inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-medium bg-zinc-500/10 text-ink-muted shrink-0"
                               data-event-shared-mailbox
                               title="{{ 'calendar.shared.from_mailbox'|trans({ '%mailbox%': _shared.mailbox.displayAddress }) }}">
-                            {% if not _shared.editable %}<i class="fa-solid fa-lock text-[8px]" aria-hidden="true"></i>{% endif %}
+                            {% if not _shared.editable %}<i class="sym sym-lock text-[8px]" aria-hidden="true"></i>{% endif %}
                             {{ _shared.mailbox.label }}
                         </span>
                     {% endif %}
@@ -190,7 +190,7 @@ provenance link carries it too.
                 <a href="{{ meeting.joinUrl }}" target="_blank" rel="noopener noreferrer"
                    class="inline-flex items-center gap-2 px-3 h-9 rounded-lg text-sm font-medium
                           bg-accent hover:bg-accent-strong text-accent-ink transition-colors">
-                    <i class="fa-solid fa-video text-[11px]" aria-hidden="true"></i>
+                    <i class="sym sym-video text-[11px]" aria-hidden="true"></i>
                     {{ ('calendar.details.meeting.join.' ~ meeting.provider.value)|trans }}
                 </a>
 
@@ -212,7 +212,7 @@ provenance link carries it too.
                                             class="shrink-0 h-7 w-7 inline-flex items-center justify-center rounded-md
                                                    text-ink-faint hover:text-ink hover:bg-sunken transition-colors cursor-pointer"
                                             title="{{ 'calendar.details.meeting.copy'|trans }}">
-                                        <i class="fa-solid fa-copy text-[11px]" data-ui--clipboard-target="icon" aria-hidden="true"></i>
+                                        <i class="sym sym-copy text-[11px]" data-ui--clipboard-target="icon" aria-hidden="true"></i>
                                         <span class="sr-only" data-ui--clipboard-target="label">{{ 'calendar.details.meeting.copy'|trans }}</span>
                                     </button>
                                 </dd>
@@ -285,7 +285,7 @@ provenance link carries it too.
                         {% set person_email = person.email|default(key) %}
                         {% set person_name = person.name|default('')|trim %}
                         <li class="flex items-center gap-2 text-sm min-w-0">
-                            <i class="fa-regular fa-user text-[11px] text-ink-faint shrink-0" aria-hidden="true"></i>
+                            <i class="sym sym-person text-[11px] text-ink-faint shrink-0" aria-hidden="true"></i>
                             <span class="truncate text-ink">{{ person_name ?: person_email }}</span>
                             {% if person_name and person_email %}
                                 <span class="truncate text-xs text-ink-faint">{{ person_email }}</span>
@@ -319,7 +319,7 @@ provenance link carries it too.
                 <a href="{{ path('app_mail_message', { id: source.id }) }}"
                    data-turbo-frame="_top"
                    class="mt-2 flex items-center gap-2 text-sm text-accent hover:underline min-w-0">
-                    <i class="fa-regular fa-envelope text-xs shrink-0" aria-hidden="true"></i>
+                    <i class="sym sym-mail text-xs shrink-0" aria-hidden="true"></i>
                     <span class="truncate">{{ source.subject ?: 'calendar.soon.untitled'|trans }}</span>
                 </a>
 
@@ -342,13 +342,13 @@ provenance link carries it too.
            data-turbo-frame="modal"
            class="inline-flex items-center gap-2 px-3 h-9 rounded-lg text-sm font-medium
                   bg-accent hover:bg-accent-strong text-accent-ink transition-colors">
-            <i class="fa-solid fa-pen text-[11px]" aria-hidden="true"></i>
+            <i class="sym sym-edit text-[11px]" aria-hidden="true"></i>
             {{ 'calendar.details.edit'|trans }}
         </a>
     </div>
     {% else %}
     <p class="shrink-0 border-t border-line px-6 py-3 text-xs text-ink-faint flex items-center gap-2" data-event-read-only>
-        <i class="fa-solid fa-lock text-[10px]" aria-hidden="true"></i>
+        <i class="sym sym-lock text-[10px]" aria-hidden="true"></i>
         {{ 'calendar.shared.read_only'|trans }}
     </p>
     {% endif %}

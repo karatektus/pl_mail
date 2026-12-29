@@ -112,7 +112,7 @@ pane's bar shows while it is minimised (layout--workspace).
                         aria-label="{{ 'insights.pane.dismiss_all'|trans }}"
                         title="{{ 'insights.pane.dismiss_all'|trans }}"
                         class="icon-btn">
-                    <i class="fa-solid fa-xmark text-xs" aria-hidden="true"></i>
+                    <i class="sym sym-close text-xs" aria-hidden="true"></i>
                 </button>
             {% endif %}
 
@@ -177,7 +177,7 @@ pane's bar shows while it is minimised (layout--workspace).
                                data-insight-track
                                class="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-accent px-2.5 py-1
                                       text-xs font-medium text-accent-ink hover:bg-accent-strong transition-colors">
-                                <i class="fa-solid fa-location-arrow text-[10px]" aria-hidden="true"></i>
+                                <i class="sym sym-navigate text-[10px]" aria-hidden="true"></i>
                                 {{ 'insights.panel.track'|trans }}
                             </a>
                         {% elseif externalUrl is not empty %}
@@ -199,7 +199,7 @@ pane's bar shows while it is minimised (layout--workspace).
                                     title="{{ 'insights.pane.more'|trans }}"
                                     class="flex h-7 w-7 items-center justify-center rounded-lg
                                            text-ink-faint hover:bg-hover hover:text-ink transition-colors">
-                                <i class="fa-solid fa-ellipsis-vertical text-xs" aria-hidden="true"></i>
+                                <i class="sym sym-more text-xs" aria-hidden="true"></i>
                             </button>
 
                             <div data-ui--dropdown-target="menu" hidden
@@ -212,7 +212,7 @@ pane's bar shows while it is minimised (layout--workspace).
                                         data-insight-dismiss
                                         class="flex w-full items-center gap-2 px-4 py-2 text-left text-ink-soft
                                                hover:bg-hover transition-colors">
-                                    <i class="fa-solid fa-xmark w-4 text-ink-faint" aria-hidden="true"></i>
+                                    <i class="sym sym-close w-4 text-ink-faint" aria-hidden="true"></i>
                                     {{ 'insights.pane.dismiss'|trans }}
                                 </button>
                             </div>
@@ -223,7 +223,7 @@ pane's bar shows while it is minimised (layout--workspace).
         </div>
     {% else %}
         <div data-insight-empty class="flex flex-1 flex-col items-center justify-center gap-2 px-6 py-4 text-center">
-            <i class="fa-regular fa-calendar-check text-xl text-ink-faint" aria-hidden="true"></i>
+            <i class="sym sym-event-confirmed text-xl text-ink-faint" aria-hidden="true"></i>
             <p class="text-sm text-ink-muted">{{ 'calendar.soon.empty'|trans }}</p>
         </div>
     {% endif %}

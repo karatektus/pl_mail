@@ -19,7 +19,7 @@ password in a max-w-sm card reads as a wall.
             {# Logo #}
             <div class="flex flex-col items-center mb-8">
                 <div class="flex items-center gap-2 mb-2">
-                    <i class="fa-solid fa-envelope text-accent text-2xl" aria-hidden="true"></i>
+                    <i class="sym sym-mail text-accent text-2xl" aria-hidden="true"></i>
                     <span class="text-xl font-semibold text-ink">{{ 'app.name'|trans }}</span>
                 </div>
                 <p class="text-sm text-ink-muted">{{ 'setup.install.tagline'|trans }}</p>
@@ -39,7 +39,7 @@ password in a max-w-sm card reads as a wall.
 
                     {% if form.vars.errors|length %}
                         <div role="alert" class="mt-6 flex items-start gap-2.5 rounded-lg alert-danger px-3.5 py-3 text-sm text-danger">
-                            <i class="fa-solid fa-circle-exclamation mt-0.5 shrink-0 text-danger" aria-hidden="true"></i>
+                            <i class="sym sym-error mt-0.5 shrink-0 text-danger" aria-hidden="true"></i>
                             <div class="space-y-0.5">
                                 {% for error in form.vars.errors %}
                                     <p class="leading-snug">{{ error.message }}</p>

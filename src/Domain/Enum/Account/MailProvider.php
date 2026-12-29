@@ -39,12 +39,12 @@ enum MailProvider: string
         };
     }
 
-    /** FontAwesome class for the provider's mark, as Integration\Provider does. */
+    /** Icon class for the provider's mark, as Integration\Provider does. */
     public function icon(): string
     {
         return match ($this) {
-            self::Google    => 'fa-brands fa-google',
-            self::Microsoft => 'fa-brands fa-microsoft',
+            self::Google    => 'sym sym-google',
+            self::Microsoft => 'sym sym-microsoft',
         };
     }
 

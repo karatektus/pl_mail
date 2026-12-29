@@ -24,8 +24,10 @@ use PHPUnit\Framework\Attributes\DataProvider;
  *
  * 1. **create always writes a draft**, whatever `mailboxIds` says. There is one
  *    creation path and it is the composer's, so a client cannot inject mail.
- * 2. **destroy adds Trash and removes Inbox**, which for a draft means it stays
- *    in Drafts. Right for received mail, startling for a draft.
+ * 2. **destroy adds Trash and removes Inbox**, and leaves every other label,
+ *    Drafts and Spam among them. Over JMAP the result is in Trash only
+ *    (#1329, BinnedMailTest): mailboxIds and inMailbox leave binned mail out
+ *    of every other Mailbox, as the web lists do.
  * 3. **`attachments` is a whole value on both create and update**, and an
  *    unresolvable blobId is refused on either. It used to be accepted and
  *    dropped on an update; EmailSetAttachmentsTest is where that now lives.
@@ -511,13 +513,9 @@ final class EmailSetMethodTest extends JmapTestCase
     }
 
     /**
-     * The documented surprise: destroying a draft leaves it in Drafts.
-     *
      * destroy adds Trash and removes *Inbox*, and a draft never had Inbox, so
-     * it comes back in both Drafts and Trash and keeps appearing in the drafts
-     * list. Deliberate — "destroy means move to Trash" is a product rule — but
-     * the obvious call does the wrong thing, so a client discards a draft with
-     * an explicit mailboxIds patch instead.
+     * it keeps its Drafts label. That label no longer puts it in the drafts
+     * list: binned mail is in Trash alone over JMAP (#1329), as on the web.
      */
     public function testDestroyingADraftLeavesItInDrafts(): void
     {

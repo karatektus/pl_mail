@@ -67,8 +67,8 @@ class UnifiedInbox
     public ?string $name = null;
 
     /**
-     * A Font Awesome solid icon's name without its prefix — "inbox",
-     * "briefcase". One of UnifiedInboxIcon's cases; a column of plain text
+     * An icon's name — "inbox", "briefcase" — one of UnifiedInboxIcon's
+     * cases, which maps it to the icon catalogue; a column of plain text
      * rather than an enum column so that the set can grow without a migration,
      * and an icon taken out of the set later falls back to the inbox tray
      * instead of failing to hydrate (UnifiedInboxIcon::of()).

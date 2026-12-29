@@ -25,7 +25,6 @@
  */
 return [
     '@cantoo/pdf-lib' => ['version' => '2.11.1'],
-    '@fortawesome/fontawesome-free/css/all.css' => ['version' => '7.3.1', 'type' => 'css'],
     '@hotwired/stimulus' => ['version' => '3.2.2'],
     '@hotwired/turbo' => ['version' => '8.0.23'],
     '@noble/ciphers/aes.js' => ['version' => '2.5.0'],

@@ -694,6 +694,10 @@ admin:
                 explanation: >-
                     HTML-Mail, deren Stylesheet eine Bildschirmgrößen-Regel ohne Leerzeichen schrieb, wie es minifizierte Newsletter-Vorlagen tun, wurde auf jedem Bildschirm im Handy-Layout gezeigt: Schaltflächen nur fürs Handy erschienen, nebeneinanderliegende Karten wurden in voller Breite gestapelt und manche Überschriften liefen einen Buchstaben pro Zeile. Das bereinigt die Anzeigekopie dieser Nachrichten erneut mit den korrigierten Regeln.
                 summary: 'Desktop-Layout von HTML-Mail im Handy-Layout wiederherstellen'
+            safe_html_narrow_screen_media:
+                explanation: >-
+                    HTML-Mail, die für einen Desktop-Bildschirm geschrieben ist und eigene Regeln für eine einspaltige Handy-Ansicht mitbringt, verlor diese Regeln beim Bereinigen für die Anzeige und blieb auf dem Handy oder in einem schmalen Lesebereich auf Desktop-Breite. Das bereinigt die Anzeigekopie dieser Nachrichten erneut mit den korrigierten Regeln, damit sie auf ihre Handy-Ansicht umschalten.
+                summary: 'HTML-Mail auf schmalen Bildschirmen in ihre Handy-Ansicht umschalten lassen'
             safe_html_table_links:
                 explanation: >-
                     In HTML-Mail, in der eine ganze Tabelle ein Link war, konnte der Link leer herauskommen. Das bereinigt die Anzeigekopie dieser Nachrichten erneut mit den korrigierten Regeln.
@@ -2030,12 +2034,23 @@ attachment:
         text_label: 'Text zum Einsetzen, etwa ein Datum'
         today: 'Heutiges Datum'
     preview:
+        archive_empty: 'Dieses Archiv ist leer.'
+        archive_encrypted: 'Passwortgeschützt'
+        archive_modified: 'Geändert'
+        archive_name: 'Name'
+        archive_size: 'Größe'
+        archive_summary: '%count% Datei, %size%|%count% Dateien, %size%'
+        archive_summary_partial: 'Mindestens %count% Datei, %size%|Mindestens %count% Dateien, %size%'
+        document_empty: 'Dieses Dokument ist leer.'
+        document_failed: 'Diese Datei kann hier nicht angezeigt werden. Du kannst sie trotzdem herunterladen.'
+        document_truncated: 'Es wird nur der Anfang angezeigt. Lade die Datei herunter, um alles zu sehen.'
         download: Herunterladen
         download_unlocked: 'Entsperrt herunterladen'
         failed: Dieses PDF konnte nicht geöffnet werden. Du kannst es trotzdem herunterladen.
         fill_window: 'Fenster füllen'
         loading: Wird geöffnet…
         media_failed: Diese Datei kann hier nicht angezeigt werden. Du kannst sie trotzdem herunterladen.
+        notes: 'Notizen'
         password:
             cancel: "Abbrechen"
             declined: "Dieses PDF ist mit einem Passwort geschützt. Du kannst es trotzdem herunterladen."
@@ -2043,6 +2058,10 @@ attachment:
             open: "Öffnen"
             prompt: "Dieses PDF ist mit einem Passwort geschützt — gib es ein, um es hier zu lesen."
             wrong: "Mit diesem Passwort ließ es sich nicht öffnen. Versuch es noch einmal."
+        sheet_empty: 'Dieses Tabellenblatt ist leer.'
+        sheets: 'Tabellenblätter'
+        slide: 'Folie %number%'
+        slide_empty: 'Kein Text auf dieser Folie.'
         untitled: Anhang
         zoom_in: Vergrößern
         zoom_out: Verkleinern
@@ -4208,6 +4227,9 @@ message:
             original_from: 'Original · %source%'
             translation: '%language% · KI'
         tag: 'KI-Übersetzung'
+    zoom:
+        actual: 'Originalgröße'
+        fit: 'Anpassen'
 
 mercure:
     status:

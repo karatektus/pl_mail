@@ -2184,8 +2184,8 @@ export default class extends Controller {
 
         if (this.hasMinimizeIconTarget) {
             this.minimizeIconTarget.className = minimized
-                ? 'fa-solid fa-chevron-up text-xs'
-                : 'fa-solid fa-minus text-xs';
+                ? 'sym sym-chevron-up text-xs'
+                : 'sym sym-minus text-xs';
         }
 
         // Must track the header's rounded-t-pane: both follow the theme radius,
@@ -2302,8 +2302,8 @@ export default class extends Controller {
     _syncExpandIcon(expanded) {
         if (this.hasExpandIconTarget) {
             this.expandIconTarget.className = expanded
-                ? 'fa-solid fa-down-left-and-up-right-to-center text-[10px]'
-                : 'fa-solid fa-up-right-and-down-left-from-center text-[10px]';
+                ? 'sym sym-exit-full-view text-[10px]'
+                : 'sym sym-full-view text-[10px]';
         }
     }
 

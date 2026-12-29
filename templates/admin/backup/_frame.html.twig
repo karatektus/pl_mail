@@ -30,7 +30,7 @@ is half-typed.
 
     {% if error or errorLiteral %}
         <div role="alert" class="flex items-start gap-2.5 rounded-pane alert-danger px-4 py-3 text-sm text-danger">
-            <i class="fa-solid fa-circle-exclamation mt-0.5 shrink-0" aria-hidden="true"></i>
+            <i class="sym sym-error mt-0.5 shrink-0" aria-hidden="true"></i>
             <p class="leading-snug">{{ errorLiteral ?? (error|trans) }}</p>
         </div>
     {% endif %}
@@ -43,7 +43,7 @@ is half-typed.
            card's content still starts where every other card's does. #}
         <div class="rounded-pane border {{ plan.applied ? 'border-emerald-500/40' : 'border-line' }} bg-pane-soft overflow-hidden">
             <div class="flex items-center gap-2.5 {{ chrome.band() }}">
-                <i class="fa-solid {{ plan.applied ? 'fa-circle-check text-emerald-500' : 'fa-list-check text-ink-faint' }} text-xs" aria-hidden="true"></i>
+                <i class="sym {{ plan.applied ? 'sym-success text-emerald-500' : 'sym-tasks text-ink-faint' }} text-xs" aria-hidden="true"></i>
                 <h2 class="text-sm font-semibold text-ink">
                     {{ (plan.applied ? 'admin.config_backup.review.applied' : 'admin.config_backup.review.heading')|trans }}
                 </h2>
@@ -76,7 +76,7 @@ is half-typed.
                         <button type="submit" id="config-backup-apply"
                                 class="shrink-0 inline-flex items-center gap-2 h-9 px-4 rounded-lg text-sm font-medium
                                        text-accent-ink bg-accent hover:bg-accent-strong transition-colors cursor-pointer">
-                            <i class="fa-solid fa-download text-xs" aria-hidden="true"></i>
+                            <i class="sym sym-download text-xs" aria-hidden="true"></i>
                             {{ 'admin.config_backup.review.apply'|trans }}
                         </button>
                     </form>
@@ -88,14 +88,14 @@ is half-typed.
     {# ── Export ────────────────────────────────────────────────────────── #}
     <div class="{{ chrome.shell() }}">
         <div class="flex items-center gap-2.5 {{ chrome.band() }}">
-            <i class="fa-solid fa-file-export text-xs text-ink-faint" aria-hidden="true"></i>
+            <i class="sym sym-export text-xs text-ink-faint" aria-hidden="true"></i>
             <h2 class="text-sm font-semibold text-ink">{{ 'admin.config_backup.export.heading'|trans }}</h2>
         </div>
 
         <div class="{{ chrome.body() }} space-y-4">
             <p class="text-sm text-ink-soft leading-relaxed">{{ 'admin.config_backup.export.intro'|trans }}</p>
             <p class="text-xs text-ink-faint leading-relaxed">
-                <i class="fa-solid fa-triangle-exclamation mr-1 text-warning" aria-hidden="true"></i>
+                <i class="sym sym-warning mr-1 text-warning" aria-hidden="true"></i>
                 {{ 'admin.config_backup.export.warning'|trans }}
             </p>
 
@@ -149,7 +149,7 @@ is half-typed.
                     <button type="submit" id="config-backup-export"
                             class="inline-flex items-center gap-2 h-9 px-4 rounded-lg text-sm font-medium
                                    text-accent-ink bg-accent hover:bg-accent-strong transition-colors cursor-pointer">
-                        <i class="fa-solid fa-file-arrow-down text-xs" aria-hidden="true"></i>
+                        <i class="sym sym-file-download text-xs" aria-hidden="true"></i>
                         {{ 'admin.config_backup.export.submit'|trans }}
                     </button>
                 </div>
@@ -160,7 +160,7 @@ is half-typed.
     {# ── Import ────────────────────────────────────────────────────────── #}
     <div class="{{ chrome.shell() }}">
         <div class="flex items-center gap-2.5 {{ chrome.band() }}">
-            <i class="fa-solid fa-file-import text-xs text-ink-faint" aria-hidden="true"></i>
+            <i class="sym sym-import text-xs text-ink-faint" aria-hidden="true"></i>
             <h2 class="text-sm font-semibold text-ink">{{ 'admin.config_backup.import.heading'|trans }}</h2>
         </div>
 
@@ -198,7 +198,7 @@ is half-typed.
                     <button type="submit" id="config-backup-import"
                             class="inline-flex items-center gap-2 h-9 px-4 rounded-lg text-sm font-medium
                                    btn-quiet hover:bg-hover transition-colors cursor-pointer">
-                        <i class="fa-solid fa-magnifying-glass text-xs" aria-hidden="true"></i>
+                        <i class="sym sym-search text-xs" aria-hidden="true"></i>
                         {{ 'admin.config_backup.import.submit'|trans }}
                     </button>
                 </div>

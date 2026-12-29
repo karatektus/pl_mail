@@ -50,7 +50,7 @@ Accepts: pane  TaskPane
                         class="{{ iconBtn }}"
                         aria-label="{{ 'tasks.lists.settings'|trans }}"
                         title="{{ 'tasks.lists.settings'|trans }}">
-                    <i class="fa-solid fa-gear text-sm" aria-hidden="true"></i>
+                    <i class="sym sym-settings text-sm" aria-hidden="true"></i>
                 </button>
                 <div data-ui--dropdown-target="menu" hidden role="menu"
                      class="absolute right-0 top-full mt-1 z-30 w-60 rounded-pane bg-pane-soft backdrop-blur-sm border border-line shadow-pop py-1 text-sm">
@@ -61,7 +61,7 @@ Accepts: pane  TaskPane
                             data-ui--modal-src-value="{{ path('app_tasks_lists', params) }}"
                             data-ui--modal-title-value="{{ 'tasks.lists.manage'|trans }}"
                             class="flex w-full items-center gap-2 px-4 py-2 text-left text-ink-soft hover:bg-hover cursor-pointer">
-                        <i class="fa-solid fa-list-ul w-4 text-center" aria-hidden="true"></i>{{ 'tasks.lists.manage'|trans }}
+                        <i class="sym sym-bulleted-list w-4 text-center" aria-hidden="true"></i>{{ 'tasks.lists.manage'|trans }}
                     </button>
                     {% if pane.canSubscribe %}
                         <button type="button"
@@ -72,7 +72,7 @@ Accepts: pane  TaskPane
                                 data-ui--modal-src-value="{{ path('app_tasks_subscribe') }}"
                                 data-ui--modal-title-value="{{ 'tasks.subscribe.title'|trans }}"
                                 class="flex w-full items-center gap-2 px-4 py-2 text-left text-ink-soft hover:bg-hover cursor-pointer">
-                            <i class="fa-solid fa-rotate w-4 text-center" aria-hidden="true"></i>{{ 'tasks.subscribe.title'|trans }}
+                            <i class="sym sym-refresh w-4 text-center" aria-hidden="true"></i>{{ 'tasks.subscribe.title'|trans }}
                         </button>
                     {% endif %}
                 </div>
@@ -88,7 +88,7 @@ Accepts: pane  TaskPane
                     class="{{ iconBtn }}"
                     aria-label="{{ 'tasks.new'|trans }}"
                     title="{{ 'tasks.new'|trans }}">
-                <i class="fa-solid fa-plus text-sm" aria-hidden="true"></i>
+                <i class="sym sym-add text-sm" aria-hidden="true"></i>
             </button>
             {% endif %}
             {# The pane's menu (#755), as every pane in a workspace has it. #}
@@ -101,7 +101,7 @@ Accepts: pane  TaskPane
             <a href="{{ path('app_tasks_index', query.myDay().toParameters()) }}"
                class="{{ isMyDay ? pillOn : pillOff }}"
                {% if isMyDay %}aria-current="page"{% endif %}>
-                <i class="fa-regular fa-sun" aria-hidden="true"></i>{{ 'tasks.my_day'|trans }}
+                <i class="sym sym-light-mode" aria-hidden="true"></i>{{ 'tasks.my_day'|trans }}
             </a>
             <a href="{{ path('app_tasks_index', query.withList(null).toParameters()) }}"
                class="{{ not isMyDay and pane.list is null ? pillOn : pillOff }}"
@@ -116,7 +116,7 @@ Accepts: pane  TaskPane
                    {% if current %}aria-current="page"{% endif %}>
                     <span class="size-2 rounded-full shrink-0" style="background-color: {{ candidate.color }}" aria-hidden="true"></span>
                     {{ candidate.name }}
-                    {% if candidate.isReadOnly %}<i class="fa-solid fa-lock text-[0.625rem]" title="{{ 'tasks.lists.read_only'|trans }}" aria-label="{{ 'tasks.lists.read_only'|trans }}"></i>{% endif %}
+                    {% if candidate.isReadOnly %}<i class="sym sym-lock text-[0.625rem]" title="{{ 'tasks.lists.read_only'|trans }}" aria-label="{{ 'tasks.lists.read_only'|trans }}"></i>{% endif %}
                 </a>
             {% endfor %}
         </nav>
@@ -138,7 +138,7 @@ Accepts: pane  TaskPane
                         <span class="size-2 rounded-full shrink-0" style="background-color: {{ entry.list.color }}" aria-hidden="true"></span>
                         {{ entry.list.name }}
                         <span class="text-[10px] text-ink-faint">{{ entry.mailbox.label }}</span>
-                        {% if not entry.editable %}<i class="fa-solid fa-lock text-[0.625rem]" data-tasks-shared-locked aria-label="{{ 'tasks.shared.read_only'|trans }}"></i>{% endif %}
+                        {% if not entry.editable %}<i class="sym sym-lock text-[0.625rem]" data-tasks-shared-locked aria-label="{{ 'tasks.shared.read_only'|trans }}"></i>{% endif %}
                     </a>
                 {% endfor %}
             </nav>
@@ -153,7 +153,7 @@ Accepts: pane  TaskPane
         {% set quickField = 'w-full rounded-lg border border-line bg-field px-2 py-1 text-sm text-ink' %}
         {% if pane.locked %}
             <p class="mx-4 mb-3 shrink-0 flex items-center gap-2 text-xs text-ink-faint" data-tasks-read-only>
-                <i class="fa-solid fa-lock text-[10px]" aria-hidden="true"></i>{{ 'tasks.shared.read_only'|trans }}
+                <i class="sym sym-lock text-[10px]" aria-hidden="true"></i>{{ 'tasks.shared.read_only'|trans }}
             </p>
         {% else %}
         <form action="{{ path('app_tasks_quick_add') }}" method="post"
@@ -183,9 +183,9 @@ Accepts: pane  TaskPane
             <div hidden data-tasks--quick-add-target="options" data-tasks-quick-options class="border-t border-line bg-sunken px-1.5 py-1">
                 <div class="flex items-center gap-0.5">
                     {% for option in [
-                        { panel: 'due', icon: 'fa-regular fa-calendar', label: 'tasks.editor.due_date'|trans },
-                        { panel: 'reminder', icon: 'fa-regular fa-bell', label: 'tasks.editor.reminder'|trans },
-                        { panel: 'repeat', icon: 'fa-solid fa-repeat', label: 'tasks.editor.repeat'|trans },
+                        { panel: 'due', icon: 'sym sym-calendar', label: 'tasks.editor.due_date'|trans },
+                        { panel: 'reminder', icon: 'sym sym-notifications', label: 'tasks.editor.reminder'|trans },
+                        { panel: 'repeat', icon: 'sym sym-repeat', label: 'tasks.editor.repeat'|trans },
                     ] %}
                         <button type="button"
                                 data-tasks--quick-add-target="toggle"
@@ -259,7 +259,7 @@ Accepts: pane  TaskPane
                          class="group/section mt-2">
                     <summary class="flex items-center gap-2 rounded-lg bg-sunken px-3 py-1.5 text-xs font-medium uppercase tracking-wide cursor-pointer hover:bg-hover transition-colors
                                     {{ 'overdue' == section ? 'text-danger' : 'text-ink-muted' }}">
-                        <i class="fa-solid fa-chevron-right text-[0.625rem] transition-transform group-open/section:rotate-90" aria-hidden="true"></i>
+                        <i class="sym sym-chevron-right text-[0.625rem] transition-transform group-open/section:rotate-90" aria-hidden="true"></i>
                         {{ ('tasks.section.' ~ section)|trans }}
                         <span class="text-ink-faint">{{ tasks is null ? pane.completedLater : tasks|length }}</span>
                     </summary>

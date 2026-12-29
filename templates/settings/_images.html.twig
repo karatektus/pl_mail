@@ -80,7 +80,7 @@ Accepts:
                       placeholder:text-ink-faint focus:border-accent focus:outline-none">
         <button type="submit"
                 class="shrink-0 inline-flex items-center gap-2 px-3 h-9 rounded-lg text-sm font-medium border border-line text-ink hover:bg-hover transition-colors cursor-pointer">
-            <i class="fa-solid fa-plus text-xs" aria-hidden="true"></i>
+            <i class="sym sym-add text-xs" aria-hidden="true"></i>
             {{ 'settings.images.senders.add'|trans }}
         </button>
     </form>
@@ -91,7 +91,7 @@ Accepts:
         <ul class="divide-y divide-line rounded-lg border border-line">
             {% for sender in senders %}
                 <li class="flex items-center gap-3 px-3 py-2" data-testid="trusted-image-sender">
-                    <i class="fa-solid {{ sender.isDomain ? 'fa-globe' : (sender.isPattern ? 'fa-asterisk' : 'fa-at') }} text-ink-faint text-xs shrink-0" aria-hidden="true"></i>
+                    <i class="sym {{ sender.isDomain ? 'sym-globe' : (sender.isPattern ? 'sym-required' : 'sym-email-address') }} text-ink-faint text-xs shrink-0" aria-hidden="true"></i>
                     <span class="flex-1 min-w-0 truncate text-sm text-ink" title="{{ sender.address }}">
                         {% if sender.isDomain %}
                             {{ 'settings.images.senders.domain'|trans({'%domain%': sender.address|slice(2)}) }}
@@ -105,7 +105,7 @@ Accepts:
                                 aria-label="{{ 'settings.images.senders.remove'|trans({'%entry%': sender.address}) }}"
                                 data-tooltip="{{ 'settings.images.senders.remove'|trans({'%entry%': sender.address}) }}"
                                 class="w-7 h-7 inline-flex items-center justify-center rounded-md text-ink-faint hover:text-red-400 hover:bg-hover transition-colors cursor-pointer">
-                            <i class="fa-solid fa-xmark text-xs" aria-hidden="true"></i>
+                            <i class="sym sym-close text-xs" aria-hidden="true"></i>
                         </button>
                     </form>
                 </li>
