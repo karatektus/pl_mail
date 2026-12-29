@@ -626,6 +626,9 @@ admin:
             safe_html_media_query:
                 explanation: '일부 뉴스레터는 화면 크기 조건을 공백 없이 작성해 PC에서도 모바일용으로 표시됐습니다. 버튼이 잘못 나타나거나 카드가 세로로 쌓이고 제목이 한 글자씩 줄바꿈되던 메일을 수정된 규칙으로 다시 처리합니다.'
                 summary: '모바일용으로 표시되던 HTML 메일의 PC 화면 복원'
+            safe_html_narrow_screen_media:
+                explanation: 'PC 화면용으로 만들어져 휴대폰에서는 한 열로 바뀌는 규칙을 가진 HTML 메일이 표시용으로 정리되면서 그 규칙을 잃고, 휴대폰이나 좁은 읽기 창에서도 PC 너비로 표시됐습니다. 수정된 규칙으로 이 메시지들의 표시용 사본을 다시 정리해 모바일 레이아웃으로 바뀌게 합니다.'
+                summary: '좁은 화면에서 HTML 메일을 모바일 레이아웃으로 표시'
             safe_html_table_links:
                 explanation: '표 전체에 건 링크가 비어 보이는 문제를 수정된 규칙으로 다시 처리합니다.'
                 summary: 'HTML 메일의 표 링크 복원'

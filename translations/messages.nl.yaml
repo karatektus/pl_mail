@@ -648,6 +648,9 @@ admin:
             safe_html_media_query:
                 explanation: 'HTML-mail waarvan de stylesheet een schermgrootteregel zonder spatie schreef, zoals geminimaliseerde nieuwsbriefsjablonen doen, werd op elk scherm met de telefoonindeling getoond: knoppen die alleen voor telefoons zijn verschenen, kaarten naast elkaar werden over de volle breedte gestapeld en sommige koppen liepen één letter per regel. Dit schoont de weergavekopie van die berichten opnieuw op met de gerepareerde regels.'
                 summary: 'De desktopindeling herstellen van HTML-mail die in de telefoonindeling werd getoond'
+            safe_html_narrow_screen_media:
+                explanation: 'HTML-mail die voor een desktopscherm is geschreven, met eigen regels om op een telefoon naar één kolom over te schakelen, verloor die regels bij het opschonen voor weergave en bleef op een telefoon of in een smal leesvenster op desktopbreedte. Dit schoont de weergavekopie van die berichten opnieuw op met de gerepareerde regels, zodat ze naar hun telefoonindeling overschakelen.'
+                summary: 'HTML-mail op smalle schermen naar de telefoonindeling laten overschakelen'
             safe_html_table_links:
                 explanation: 'In HTML-mail waarin een hele tabel een link was, kon de link leeg uitvallen. Dit schoont de weergavekopie van die berichten opnieuw op met de gerepareerde regels.'
                 summary: 'Links rond tabellen in HTML-mail herstellen'
