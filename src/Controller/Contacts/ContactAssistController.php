@@ -197,6 +197,7 @@ final class ContactAssistController extends AbstractController
             'ko'    => 'KR',
             'nl'    => 'NL',
             'pt'    => 'PT',
+            'ru'    => 'RU',
             default => null,
         };
     }

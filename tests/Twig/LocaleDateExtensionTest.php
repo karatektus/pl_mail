@@ -55,6 +55,8 @@ final class LocaleDateExtensionTest extends TestCase
         yield 'nl weekday'       => ['nl', 'EEE', 'ma'];
         yield 'nl full date'     => ['nl', 'dMMMy', '3 aug 2026'];
         yield 'pt weekday'       => ['pt_PT', 'EEE', 'segunda'];
+        yield 'ru weekday'       => ['ru', 'EEE', 'пн'];
+        yield 'ru full date'     => ['ru', 'dMMMy', "3 авг. 2026\u{202F}г."];
     }
 
     #[DataProvider('renderings')]

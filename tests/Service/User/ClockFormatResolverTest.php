@@ -63,6 +63,8 @@ final class ClockFormatResolverTest extends TestCase
 
         $portuguese = new User();
         $portuguese->locale = 'pt_PT';
+        $russian = new User();
+        $russian->locale = 'ru';
 
         self::assertSame(ClockFormat::TwentyFour, $this->resolver()->resolve($german));
         self::assertSame(ClockFormat::Twelve, $this->resolver()->resolve($english));
@@ -71,6 +73,7 @@ final class ClockFormatResolverTest extends TestCase
         self::assertSame(ClockFormat::TwentyFour, $this->resolver()->resolve($korean));
         self::assertSame(ClockFormat::TwentyFour, $this->resolver()->resolve($dutch), 'Dutch writes 14:30, never 2 PM');
         self::assertSame(ClockFormat::TwentyFour, $this->resolver()->resolve($portuguese));
+        self::assertSame(ClockFormat::TwentyFour, $this->resolver()->resolve($russian), 'Russian writes 14:30, never 2 PM');
     }
 
     /** A user with no locale of their own follows the install's. */

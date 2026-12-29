@@ -5609,7 +5609,7 @@ settings:
             integrations: 'nextcloud dropbox drive onedrive immich paperless nuvem cloud webdav'
             label_view: 'por conta agrupados conjuntos pastas barra lateral'
             labels: 'pastas etiquetas tags não lidas todo o correio'
-            language: 'língua português inglês alemão francês chinês japonês coreano neerlandês'
+            language: 'língua português inglês alemão francês chinês japonês coreano neerlandês russo'
             libravatar: 'libravatar avatar imagem fotografia partilhar público perfil'
             list_content: 'anexos chips clipe ficheiros marcadores remetente data hora contagem respondida'
             list_layout: 'linhas uma linha compacta densa pré-visualização excerto empilhada largura'
