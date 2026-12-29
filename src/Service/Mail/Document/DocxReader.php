@@ -667,7 +667,7 @@ final class DocxReader
                 $fill = null !== $tcPr ? $this->child($tcPr, 'shd')?->getAttributeNS(self::W, 'fill') : null;
 
                 $cells[] = [
-                    'blocks'  => array_values(array_filter(iterator_to_array($this->blocksOf($tc), false), static fn ($b) => null !== $b)),
+                    'blocks'  => array_values(array_filter(iterator_to_array($this->blocksOf($tc), false), static fn ($b): bool => null !== $b)),
                     'colspan' => $span,
                     'rowspan' => 1,
                     'fill'    => $fill,

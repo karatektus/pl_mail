@@ -105,7 +105,7 @@ final class CsvImporter
         }
 
         $headers = array_map(
-            fn ($h) => mb_strtolower(trim((string) $h)),
+            fn ($h): string => mb_strtolower(trim((string) $h)),
             $rows[0],
         );
         $map = [];

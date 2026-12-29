@@ -60,7 +60,7 @@ final class ContactMerger
 
         $mergeIds = array_values(array_unique(array_filter(
             array_map('intval', $mergeIds),
-            static fn (int $id) => $id !== $keepId,
+            static fn (int $id): bool => $id !== $keepId,
         )));
         $merged = [];
         foreach ($mergeIds as $id) {
@@ -80,7 +80,7 @@ final class ContactMerger
 
         $snapshot = [
             'kept' => $this->snapshotContact($keep),
-            'merged' => array_map(fn (Contact $c) => $this->snapshotContact($c), $merged),
+            'merged' => array_map(fn (Contact $c): array => $this->snapshotContact($c), $merged),
         ];
 
         foreach ($merged as $contact) {

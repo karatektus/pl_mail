@@ -28,7 +28,7 @@ final class DocxReaderTest extends TestCase
     /** @return list<Paragraph> */
     private function paragraphs(TextDocument $document): array
     {
-        return array_values(array_filter($document->blocks, static fn ($b) => $b instanceof Paragraph));
+        return array_values(array_filter($document->blocks, static fn ($b): bool => $b instanceof Paragraph));
     }
 
     private static function text(Paragraph $paragraph): string
@@ -65,7 +65,7 @@ final class DocxReaderTest extends TestCase
     public function testAHyperlinkKeepsItsTarget(): void
     {
         $runs = $this->paragraphs($this->read())[2]->runs;
-        $link = array_values(array_filter($runs, static fn ($r) => null !== $r->href));
+        $link = array_values(array_filter($runs, static fn ($r): bool => null !== $r->href));
 
         self::assertCount(1, $link);
         self::assertSame('the project site', $link[0]->text);
@@ -74,16 +74,16 @@ final class DocxReaderTest extends TestCase
 
     public function testListsAreNumberedTheWayWordNumbersThem(): void
     {
-        $items = array_values(array_filter($this->paragraphs($this->read()), static fn (Paragraph $p) => null !== $p->marker));
+        $items = array_values(array_filter($this->paragraphs($this->read()), static fn (Paragraph $p): bool => null !== $p->marker));
 
-        self::assertSame(['1.', 'a)', '2.', '•'], array_map(static fn (Paragraph $p) => $p->marker, $items));
-        self::assertSame([0, 1, 0, 0], array_map(static fn (Paragraph $p) => $p->level, $items));
+        self::assertSame(['1.', 'a)', '2.', '•'], array_map(static fn (Paragraph $p): ?string => $p->marker, $items));
+        self::assertSame([0, 1, 0, 0], array_map(static fn (Paragraph $p): int => $p->level, $items));
         self::assertSame('Second step', self::text($items[2]));
     }
 
     public function testATableSpansItsMergedHeader(): void
     {
-        $tables = array_values(array_filter($this->read()->blocks, static fn ($b) => $b instanceof Table));
+        $tables = array_values(array_filter($this->read()->blocks, static fn ($b): bool => $b instanceof Table));
 
         self::assertCount(1, $tables);
         self::assertSame(2, $tables[0]->rows[0][0]->colspan);

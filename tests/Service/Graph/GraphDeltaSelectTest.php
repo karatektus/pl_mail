@@ -41,7 +41,7 @@ final class GraphDeltaSelectTest extends KernelTestCase
 
     public function testANewDeltaChainAsksForReadAndFlagState(): void
     {
-        $select = $this->selectOf(fn (GraphApiClient $client, Account $account) => $client->deltaMessages($account, self::FOLDER, null));
+        $select = $this->selectOf(fn (GraphApiClient $client, Account $account): array => $client->deltaMessages($account, self::FOLDER, null));
 
         foreach (self::MUST_CARRY as $property) {
             self::assertContains($property, $select, sprintf('a delta that does not select %s is never told when it changes', $property));
@@ -56,7 +56,7 @@ final class GraphDeltaSelectTest extends KernelTestCase
     {
         // The import's enumeration ends by handing the folder its delta link,
         // so what it selects is what the folder is followed with afterwards.
-        $select = $this->selectOf(fn (GraphApiClient $client, Account $account) => $client->deltaMessagesPage($account, self::FOLDER, null, 50));
+        $select = $this->selectOf(fn (GraphApiClient $client, Account $account): array => $client->deltaMessagesPage($account, self::FOLDER, null, 50));
 
         foreach (self::MUST_CARRY as $property) {
             self::assertContains($property, $select, sprintf('a delta that does not select %s is never told when it changes', $property));

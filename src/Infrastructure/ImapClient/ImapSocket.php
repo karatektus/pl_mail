@@ -110,7 +110,7 @@ final class ImapSocket
         ]]);
 
         while (true) {
-            [$result, $warning] = self::capture(fn () => stream_socket_enable_crypto(
+            [$result, $warning] = self::capture(fn (): int|bool => stream_socket_enable_crypto(
                 $this->stream,
                 true,
                 STREAM_CRYPTO_METHOD_TLS_CLIENT,
@@ -137,7 +137,7 @@ final class ImapSocket
     public function write(string $bytes, float $deadline): void
     {
         while ('' !== $bytes) {
-            [$written, $warning] = self::capture(fn () => fwrite($this->stream, $bytes));
+            [$written, $warning] = self::capture(fn (): int|false => fwrite($this->stream, $bytes));
 
             if (false === $written) {
                 throw new ImapConnectionException(sprintf('Writing to %s failed: %s', $this->peer, $warning ?? 'connection closed'));
@@ -219,7 +219,7 @@ final class ImapSocket
                 throw new ImapConnectionException(sprintf('The connection to %s is closed.', $this->peer));
             }
 
-            [$chunk] = self::capture(fn () => fread($this->stream, self::CHUNK_BYTES));
+            [$chunk] = self::capture(fn (): string|false => fread($this->stream, self::CHUNK_BYTES));
 
             if (false === $chunk || '' === $chunk) {
                 return $bytes;

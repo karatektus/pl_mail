@@ -131,9 +131,9 @@ final readonly class AddressNormalizationBackfillTask implements BackfillTaskInt
         // three lists are plain properties, so there is no setter to reference
         // and a closure carries the assignment instead.
         $groups = [
-            [$message->toAddresses, static fn (array $addresses) => $message->toAddresses = $addresses],
-            [$message->ccAddresses, static fn (array $addresses) => $message->ccAddresses = $addresses],
-            [$message->bccAddresses, static fn (array $addresses) => $message->bccAddresses = $addresses],
+            [$message->toAddresses, static fn (array $addresses): array => $message->toAddresses = $addresses],
+            [$message->ccAddresses, static fn (array $addresses): array => $message->ccAddresses = $addresses],
+            [$message->bccAddresses, static fn (array $addresses): array => $message->bccAddresses = $addresses],
         ];
 
         foreach ($groups as [$group, $setter]) {

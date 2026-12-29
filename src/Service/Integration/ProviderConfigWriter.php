@@ -93,7 +93,7 @@ final readonly class ProviderConfigWriter
             $this->entityManager->persist($config);
         }
 
-        $this->applySecret($form, static fn (?string $secret) => $config->clientSecret = $secret, $config->clientSecret);
+        $this->applySecret($form, static fn (?string $secret): ?string => $config->clientSecret = $secret, $config->clientSecret);
 
         if (true === $form->has('tenant')) {
             $config->tenant = $form->get('tenant')->getData();
@@ -121,7 +121,7 @@ final readonly class ProviderConfigWriter
             $this->entityManager->persist($config);
         }
 
-        $this->applySecret($form, static fn (?string $secret) => $config->clientSecret = $secret, $config->clientSecret);
+        $this->applySecret($form, static fn (?string $secret): ?string => $config->clientSecret = $secret, $config->clientSecret);
 
         $this->entityManager->flush();
     }

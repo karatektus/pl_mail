@@ -38,7 +38,7 @@ class MessageModel
         if ($this instanceof Message) {
             $this->flags = array_values(array_filter(
                 $this->flags,
-                static fn ($value) => $value !== $flag->value,
+                static fn ($value): bool => $value !== $flag->value,
             ));
 
             return $this;

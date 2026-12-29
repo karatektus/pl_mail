@@ -186,7 +186,7 @@ final class MailboxKeysTest extends KernelTestCase
         $this->share($this->member);
         $adminReceiving = $this->receivingKey($this->admin);
 
-        $this->assertRefused(fn () => $this->create($this->admin, $adminReceiving, 'c'));
+        $this->assertRefused(fn (): MailboxKey => $this->create($this->admin, $adminReceiving, 'c'));
 
         $this->ownerKey->markObsolete();
         $this->em->remove($this->ownerKey);
@@ -194,7 +194,7 @@ final class MailboxKeysTest extends KernelTestCase
         $this->keys->reset();
 
         self::assertSame('admin', $this->keys->overview($this->mailbox)['waiting']);
-        $this->assertRefused(fn () => $this->create($this->member, $this->receivingKey($this->member), 'c'));
+        $this->assertRefused(fn (): MailboxKey => $this->create($this->member, $this->receivingKey($this->member), 'c'));
 
         $key = $this->create($this->admin, $adminReceiving, 'c');
 
@@ -246,10 +246,10 @@ final class MailboxKeysTest extends KernelTestCase
         $copy = ['mailboxKeyId' => $key->id, 'fingerprint' => null, 'userId' => $late->id, 'receivingKeyId' => $lateReceived->id, 'wrapped' => self::armored('MESSAGE')];
 
         // The member does not hold it themselves yet, so cannot pass it on.
-        $this->assertRefused(fn () => $this->keys->handOver($late, [$copy]));
+        $this->assertRefused(fn (): int => $this->keys->handOver($late, [$copy]));
 
         // Nor to a receiving key that is not the person's current one.
-        $this->assertRefused(fn () => $this->keys->handOver($this->admin, [['receivingKeyId' => $adminReceiving->id] + $copy]));
+        $this->assertRefused(fn (): int => $this->keys->handOver($this->admin, [['receivingKeyId' => $adminReceiving->id] + $copy]));
 
         self::assertSame(1, $this->keys->handOver($this->admin, [$copy]));
         $this->keys->reset();

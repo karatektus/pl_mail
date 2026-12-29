@@ -101,7 +101,7 @@ final class DuplicateFinder
             }
         }
 
-        usort($pairs, static fn (DuplicatePair $x, DuplicatePair $y) => $y->confidence <=> $x->confidence);
+        usort($pairs, static fn (DuplicatePair $x, DuplicatePair $y): int => $y->confidence <=> $x->confidence);
 
         return array_slice($pairs, 0, self::MAX_PAIRS);
     }

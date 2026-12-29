@@ -43,12 +43,12 @@ final readonly class InstanceSwitches
 
     public function setTeamFeatures(bool $on): void
     {
-        $this->write(static fn (InstanceFeatures $row) => $row->teamFeatures = $on);
+        $this->write(static fn (InstanceFeatures $row): bool => $row->teamFeatures = $on);
     }
 
     public function setDeveloperTools(bool $on): void
     {
-        $this->write(static fn (InstanceFeatures $row) => $row->developerTools = $on);
+        $this->write(static fn (InstanceFeatures $row): bool => $row->developerTools = $on);
     }
 
     /**

@@ -442,7 +442,7 @@ final class ReplyDraftBuilder
 
         $subject = htmlspecialchars($original->subject ?? '', ENT_QUOTES, 'UTF-8');
         $to      = implode(', ', array_map(
-            static fn (array $a) => htmlspecialchars(
+            static fn (array $a): string => htmlspecialchars(
                 '' !== ($a['name'] ?? '') ? $a['name'].' <'.$a['address'].'>' : ($a['address'] ?? ''),
                 ENT_QUOTES,
                 'UTF-8',

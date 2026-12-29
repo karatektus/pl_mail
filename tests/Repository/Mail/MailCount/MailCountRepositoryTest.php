@@ -26,6 +26,7 @@ use App\Service\Label\ThreadLabelSynchronizer;
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\QueryBuilder;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
@@ -117,12 +118,12 @@ final class MailCountRepositoryTest extends KernelTestCase
 
                 foreach ($this->tabs() as $key => $tab) {
                     self::assertSame(
-                        $this->listCount($level, fn (MailListQuery $lists) => $lists->inbox($level, $this->user, $tab, false, $accountIds)),
+                        $this->listCount($level, fn (MailListQuery $lists): QueryBuilder => $lists->inbox($level, $this->user, $tab, false, $accountIds)),
                         $strip['threads'][$key] ?? 0,
                         sprintf('%s total of tab %s', $level->name, $key),
                     );
                     self::assertSame(
-                        $this->listCount($level, fn (MailListQuery $lists) => $lists->inbox($level, $this->user, $tab, true, $accountIds)),
+                        $this->listCount($level, fn (MailListQuery $lists): QueryBuilder => $lists->inbox($level, $this->user, $tab, true, $accountIds)),
                         $strip['unread'][$key] ?? 0,
                         sprintf('%s unread of tab %s', $level->name, $key),
                     );
@@ -133,7 +134,7 @@ final class MailCountRepositoryTest extends KernelTestCase
 
             foreach ($this->tabs() as $key => $tab) {
                 self::assertSame(
-                    $this->listCount($level, fn (MailListQuery $lists) => $lists->accountInbox($level, $this->account, $tab, true)),
+                    $this->listCount($level, fn (MailListQuery $lists): QueryBuilder => $lists->accountInbox($level, $this->account, $tab, true)),
                     $accountStrip['unread'][$key] ?? 0,
                     sprintf('%s unread of the account tab %s', $level->name, $key),
                 );
@@ -305,7 +306,7 @@ final class MailCountRepositoryTest extends KernelTestCase
             foreach ([null, [(int) $this->account->id], []] as $accountIds) {
                 foreach ([null, ...array_values($this->tabs())] as $tab) {
                     self::assertSame(
-                        $this->listCount($level, fn (MailListQuery $lists) => $lists->inbox($level, $user, $tab, $unread, $accountIds)),
+                        $this->listCount($level, fn (MailListQuery $lists): QueryBuilder => $lists->inbox($level, $user, $tab, $unread, $accountIds)),
                         $repository->countForUnifiedInbox($user, $tab, $unread, $accountIds),
                         sprintf('unified inbox, tab %s, %s', null === $tab ? 'all' : $tab->value, $what),
                     );
@@ -315,14 +316,14 @@ final class MailCountRepositoryTest extends KernelTestCase
             foreach ([$this->account, $this->second, $this->hidden, $this->switchedOff] as $account) {
                 foreach ([null, ...array_values($this->tabs())] as $tab) {
                     self::assertSame(
-                        $this->listCount($level, fn (MailListQuery $lists) => $lists->accountInbox($level, $account, $tab, $unread)),
+                        $this->listCount($level, fn (MailListQuery $lists): QueryBuilder => $lists->accountInbox($level, $account, $tab, $unread)),
                         $repository->countForAccountInbox($account, $tab, $unread),
                         sprintf('inbox of %s, tab %s, %s', $account->email, null === $tab ? 'all' : $tab->value, $what),
                     );
                 }
 
                 self::assertSame(
-                    $this->listCount($level, fn (MailListQuery $lists) => $lists->allMail($level, $account, $unread)),
+                    $this->listCount($level, fn (MailListQuery $lists): QueryBuilder => $lists->allMail($level, $account, $unread)),
                     $repository->countForAccountAllMail($account, $unread),
                     sprintf('All Mail of %s, %s', $account->email, $what),
                 );
@@ -334,7 +335,7 @@ final class MailCountRepositoryTest extends KernelTestCase
                 }
 
                 self::assertSame(
-                    $this->listCount($level, fn (MailListQuery $lists) => $lists->role($level, $user, $role, $unread)),
+                    $this->listCount($level, fn (MailListQuery $lists): QueryBuilder => $lists->role($level, $user, $role, $unread)),
                     $repository->countForRole($user, $role, $unread),
                     sprintf('role %s, %s', $role->value, $what),
                 );
@@ -343,7 +344,7 @@ final class MailCountRepositoryTest extends KernelTestCase
             foreach ([...array_values($this->roles), $this->receipts, $this->work, $this->secondInbox] as $label) {
                 foreach ([null, $this->account, $this->second] as $account) {
                     self::assertSame(
-                        $this->listCount($level, fn (MailListQuery $lists) => $lists->label($level, $label, $account, $unread)),
+                        $this->listCount($level, fn (MailListQuery $lists): QueryBuilder => $lists->label($level, $label, $account, $unread)),
                         $repository->countForLabel($label, $account, $unread),
                         sprintf('label %s under %s, %s', $label->name, null === $account ? 'every account' : $account->email, $what),
                     );
@@ -351,19 +352,19 @@ final class MailCountRepositoryTest extends KernelTestCase
             }
 
             self::assertSame(
-                $this->listCount($level, fn (MailListQuery $lists) => $lists->allMail($level, $user, $unread)),
+                $this->listCount($level, fn (MailListQuery $lists): QueryBuilder => $lists->allMail($level, $user, $unread)),
                 $repository->countForUnifiedAllMail($user, $unread),
                 'unified All Mail, ' . $what,
             );
             self::assertSame(
-                $this->listCount($level, fn (MailListQuery $lists) => $lists->starred($level, $user, $unread)),
+                $this->listCount($level, fn (MailListQuery $lists): QueryBuilder => $lists->starred($level, $user, $unread)),
                 $repository->countForStarred($user, $unread),
                 'Starred, ' . $what,
             );
         }
 
         self::assertSame(
-            $this->listCount($level, fn (MailListQuery $lists) => $lists->unread($level, $user)),
+            $this->listCount($level, fn (MailListQuery $lists): QueryBuilder => $lists->unread($level, $user)),
             $repository->countForUnread($user),
             'the Unread view',
         );
@@ -372,12 +373,12 @@ final class MailCountRepositoryTest extends KernelTestCase
         $scoped = $repository->withScope([(int) $this->second->id]);
 
         self::assertSame(
-            $this->listCount($level, fn (MailListQuery $lists) => $lists->role($level, $user, LabelRole::Inbox, false), [(int) $this->second->id]),
+            $this->listCount($level, fn (MailListQuery $lists): QueryBuilder => $lists->role($level, $user, LabelRole::Inbox, false), [(int) $this->second->id]),
             $scoped->countForRole($user, LabelRole::Inbox),
             'Inbox in a workspace',
         );
         self::assertSame(
-            $this->listCount($level, fn (MailListQuery $lists) => $lists->label($level, $this->receipts, null, false), [(int) $this->second->id]),
+            $this->listCount($level, fn (MailListQuery $lists): QueryBuilder => $lists->label($level, $this->receipts, null, false), [(int) $this->second->id]),
             $scoped->countForLabel($this->receipts),
             'a label in a workspace',
         );

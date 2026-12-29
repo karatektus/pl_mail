@@ -30,7 +30,7 @@ final class RtfReaderTest extends TestCase
 
         $bold = array_values(array_filter($blocks[0]->runs, static fn ($r) => $r->bold));
         self::assertSame('München', $bold[0]->text);
-        $red = array_values(array_filter($blocks[0]->runs, static fn ($r) => null !== $r->color));
+        $red = array_values(array_filter($blocks[0]->runs, static fn ($r): bool => null !== $r->color));
         self::assertSame(['rot', '#c00000'], [$red[0]->text, $red[0]->color]);
 
         // \u8364 is the euro sign; the "?" after it is the stand-in for old

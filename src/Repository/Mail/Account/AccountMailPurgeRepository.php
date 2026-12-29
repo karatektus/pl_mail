@@ -130,7 +130,7 @@ final readonly class AccountMailPurgeRepository
      */
     public function deleteThreadsAtomically(array $threadIds): void
     {
-        $this->connection->transactional(fn () => $this->deleteThreads($threadIds));
+        $this->connection->transactional(fn (): int => $this->deleteThreads($threadIds));
     }
 
     /**

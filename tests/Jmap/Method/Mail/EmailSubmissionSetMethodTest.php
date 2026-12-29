@@ -608,7 +608,7 @@ final class EmailSubmissionSetMethodTest extends JmapTestCase
 
         $envelopes = array_values(array_filter(
             array_map(static fn ($envelope) => $envelope->getMessage(), $this->transport->getSent()),
-            static fn ($message) => $message instanceof SendMessageMessage,
+            static fn ($message): bool => $message instanceof SendMessageMessage,
         ));
 
         self::assertCount(2, $envelopes);

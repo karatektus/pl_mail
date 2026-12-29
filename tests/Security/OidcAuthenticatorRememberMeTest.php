@@ -71,7 +71,7 @@ final class OidcAuthenticatorRememberMeTest extends TestCase
     public function testTheSameCheckLeavesAnOrdinaryBadgeOffWhenNothingAsksForIt(): void
     {
         $passport = new SelfValidatingPassport(
-            new UserBadge('someone', static fn () => new InMemoryUser('someone', null)),
+            new UserBadge('someone', static fn (): InMemoryUser => new InMemoryUser('someone', null)),
             [new RememberMeBadge()],
         );
 

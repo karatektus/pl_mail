@@ -38,7 +38,7 @@ final readonly class OidcConfigWriter
 
     public function save(OidcConfig $config, FormInterface $form): void
     {
-        $this->secrets->applySecret($form, static fn (?string $secret) => $config->clientSecret = $secret, $config->clientSecret);
+        $this->secrets->applySecret($form, static fn (?string $secret): ?string => $config->clientSecret = $secret, $config->clientSecret);
 
         // An empty box is "not set", stored as null — one state rather than
         // two, so isComplete() and the environment fallback have one thing to
