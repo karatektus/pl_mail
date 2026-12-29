@@ -54,6 +54,7 @@ final class TranslationLanguageTest extends TestCase
         self::assertSame(TranslationLanguage::Korean, TranslationLanguage::forInterface('ko'));
         self::assertSame(TranslationLanguage::Dutch, TranslationLanguage::forInterface('nl'));
         self::assertSame(TranslationLanguage::Portuguese, TranslationLanguage::forInterface('pt_PT'));
+        self::assertSame(TranslationLanguage::Portuguese, TranslationLanguage::forInterface('pt_BR'));
         self::assertSame(TranslationLanguage::Russian, TranslationLanguage::forInterface('ru'));
         self::assertSame(TranslationLanguage::English, TranslationLanguage::forInterface('en_PI'));
         self::assertSame(TranslationLanguage::English, TranslationLanguage::forInterface(null));

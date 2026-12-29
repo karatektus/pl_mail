@@ -1,4 +1,4 @@
-<!-- translated-from: features/appearance.md sha1:d19bc3377b64ff24326fa0b5ef78317d264c9220 -->
+<!-- translated-from: features/appearance.md sha1:95edaf289ae7677a31c87ef5db70de9f0635cba2 -->
 
 # Darstellung
 
@@ -384,9 +384,9 @@ nichts umgeschrieben.
 
 plMail liefert **English**, **Deutsch**, **Français**, **简体中文** (vereinfachtes Chinesisch),
 **日本語** (Japanisch), **한국어** (Koreanisch), **Nederlands** (Niederländisch), **Português
-(Portugal)** (europäisches Portugiesisch), **Русский** (Russisch) und **Pirate English** mit. Eine
-Änderung lädt die Seite neu, statt sie nachzubessern, denn jede Zeichenkette auf dem Bildschirm muss
-neu gerendert werden.
+(Portugal)** (europäisches Portugiesisch), **Português (Brasil)** (brasilianisches Portugiesisch),
+**Русский** (Russisch) und **Pirate English** mit. Eine Änderung lädt die Seite neu, statt sie
+nachzubessern, denn jede Zeichenkette auf dem Bildschirm muss neu gerendert werden.
 
 Derselbe Abschnitt trägt die **Zeitzone**, die über die Uhrzeiten und Daten entscheidet, die
 dir angezeigt werden. Auch sie schreibt nichts um — derselbe Zeitpunkt wird schlicht auf deiner

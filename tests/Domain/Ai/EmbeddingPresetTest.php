@@ -39,7 +39,7 @@ final class EmbeddingPresetTest extends KernelTestCase
         $translator = self::getContainer()->get(TranslatorInterface::class);
 
         foreach (EmbeddingPreset::ordered() as $preset) {
-            foreach (['en', 'de', 'fr', 'zh_CN', 'ja', 'ko', 'nl', 'pt_PT', 'ru', 'en_PI'] as $locale) {
+            foreach (['en', 'de', 'fr', 'zh_CN', 'ja', 'ko', 'nl', 'pt_PT', 'pt_BR', 'ru', 'en_PI'] as $locale) {
                 $key  = $preset->summaryKey();
                 $text = $translator->trans($key, [], 'messages', $locale);
 

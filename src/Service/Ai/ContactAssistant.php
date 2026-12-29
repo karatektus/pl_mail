@@ -346,7 +346,7 @@ final readonly class ContactAssistant
             'ja'    => 'Japanese',
             'ko'    => 'Korean',
             'nl'    => 'Dutch',
-            'pt'    => 'European Portuguese',
+            'pt'    => 'pt_BR' === $locale ? 'Brazilian Portuguese' : 'European Portuguese',
             'ru'    => 'Russian',
             default => 'English',
         };
