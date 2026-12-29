@@ -317,8 +317,10 @@ class MailCountRepository implements ResetInterface
     // ── JMAP ─────────────────────────────────────────────────────────────
 
     /**
-     * Mail per label of one account, the bin included, for the four counts
-     * RFC 8621 puts on a Mailbox.
+     * Mail per label of one account, for the four counts RFC 8621 puts on a
+     * Mailbox: what Email/query lists in it. Every label but the bin's own
+     * leaves out what is in the bin (#1329), as its web list and its
+     * EmailMapper mailboxIds do.
      *
      * @param list<int>|null $labelIds null = every label
      *
@@ -331,9 +333,12 @@ class MailCountRepository implements ResetInterface
         }
 
         $counts = [];
+        $rows   = $this->rowsOfLabels([$accountId], $labelIds);
+        $bins   = $this->trashLabelIds(array_map(static fn (array $row): int => (int) $row['label_id'], $rows));
 
-        foreach ($this->rowsOfLabels([$accountId], $labelIds) as $row) {
-            $total = self::value($row, $level, false, false);
+        foreach ($rows as $row) {
+            $live  = false === isset($bins[(int) $row['label_id']]);
+            $total = self::value($row, $level, false, $live);
 
             // A row holds both levels: emails of a label that are in no
             // conversation yet leave its conversation numbers at zero, which
@@ -344,11 +349,33 @@ class MailCountRepository implements ResetInterface
 
             $counts[(int) $row['label_id']] = [
                 'total'  => $total,
-                'unread' => self::value($row, $level, true, false),
+                'unread' => self::value($row, $level, true, $live),
             ];
         }
 
         return $counts;
+    }
+
+    /**
+     * Which of these labels are a bin.
+     *
+     * @param list<int> $labelIds
+     *
+     * @return array<int, true> label id => true
+     */
+    private function trashLabelIds(array $labelIds): array
+    {
+        if ([] === $labelIds) {
+            return [];
+        }
+
+        $ids = $this->connection()->fetchFirstColumn(
+            'SELECT id FROM label WHERE role = :trash AND id IN (:labels)',
+            ['trash' => LabelRole::Trash->value, 'labels' => array_values(array_unique($labelIds))],
+            ['labels' => ArrayParameterType::INTEGER],
+        );
+
+        return array_fill_keys(array_map(intval(...), $ids), true);
     }
 
     // ── repair ───────────────────────────────────────────────────────────
