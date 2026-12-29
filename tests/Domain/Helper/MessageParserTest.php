@@ -250,6 +250,84 @@ final class MessageParserTest extends TestCase
         self::assertSame('مرحبا بكم', trim($message->textBody));
     }
 
+    /**
+     * Older Chinese mail clients (QQ/Tencent, Coremail) sometimes write raw
+     * GBK/GB2312 bytes directly into Subject and From without RFC 2047 while
+     * declaring `charset="gb2312"` on the body. Without falling back to the
+     * body's declared legacy multi-byte charset, zbateson reads them as
+     * ISO-8859-1 mojibake.
+     */
+    public function testRawLegacyChineseHeadersUseTheBodyCharset(): void
+    {
+        $rawSubject = mb_convert_encoding('好友生日提醒服务', 'GB18030', 'UTF-8');
+        $rawName    = mb_convert_encoding('QQ邮箱管理员', 'GB18030', 'UTF-8');
+        $rawBody    = mb_convert_encoding('<p>你好</p>', 'GB18030', 'UTF-8');
+
+        $message = MessageParser::parse(
+            "From: \"{$rawName}\" <admin@example.test>\r\n"
+            . "To: reader@example.test\r\n"
+            . "Subject: {$rawSubject}\r\n"
+            . "MIME-Version: 1.0\r\n"
+            . "Content-Type: text/html; charset=\"gb2312\"\r\n"
+            . "Content-Transfer-Encoding: 8bit\r\n\r\n"
+            . $rawBody . "\r\n",
+        );
+
+        self::assertSame('好友生日提醒服务', $message->subject);
+        self::assertSame('好友生日提醒服务', $message->headers['Subject']);
+        self::assertSame('QQ邮箱管理员', $message->from?->name);
+        self::assertSame('<p>你好</p>', trim($message->htmlBody));
+    }
+
+    /**
+     * Valid raw UTF-8 headers and raw Latin-1 headers on single-byte messages
+     * must stay unchanged — the legacy fallback only applies when the body
+     * explicitly declares a multi-byte CJK charset and the header bytes are
+     * not valid UTF-8.
+     */
+    public function testRawLatin1AndUtf8HeadersAreLeftAlone(): void
+    {
+        $latin1Message = MessageParser::parse(
+            "From: \"J\xF6rg\" <joerg@example.test>\r\n"
+            . "Subject: Gr\xFC\xDFe\r\n"
+            . "Content-Type: text/plain; charset=ISO-8859-1\r\n"
+            . "Content-Transfer-Encoding: 8bit\r\n\r\n"
+            . "Hallo\r\n",
+        );
+
+        self::assertSame('Grüße', $latin1Message->subject);
+        self::assertSame('Jörg', $latin1Message->from?->name);
+
+        $utf8InGbkMessage = MessageParser::parse(
+            "From: \"微信团队\" <team@example.test>\r\n"
+            . "Subject: 找回微信密码\r\n"
+            . "Content-Type: text/html; charset=\"gb2312\"\r\n"
+            . "Content-Transfer-Encoding: 8bit\r\n\r\n"
+            . "<p>ok</p>\r\n",
+        );
+
+        self::assertSame('找回微信密码', $utf8InGbkMessage->subject);
+        self::assertSame('微信团队', $utf8InGbkMessage->from?->name);
+    }
+
+    /**
+     * RFC 2047 encoded words are left to the normal decoder even when the body
+     * declares gb2312.
+     */
+    public function testEncodedWordHeadersAreNotReinterpretedAsRawBytes(): void
+    {
+        $message = MessageParser::parse(
+            "From: =?UTF-8?B?5b6u5L+h5Zui6Zif?= <team@example.test>\r\n"
+            . "Subject: =?UTF-8?B?5rWL6K+V?=\r\n"
+            . "Content-Type: text/html; charset=\"gb2312\"\r\n"
+            . "Content-Transfer-Encoding: 8bit\r\n\r\n"
+            . "<p>ok</p>\r\n",
+        );
+
+        self::assertSame('测试', $message->subject);
+        self::assertSame('微信团队', AddressHelper::name($message->from->name ?? ''));
+    }
+
     private function onlyAttachment(string $partHeaders, string $body = 'JVBERi0xLjcNCg=='): ParsedPart
     {
         $message = MessageParser::parse(
