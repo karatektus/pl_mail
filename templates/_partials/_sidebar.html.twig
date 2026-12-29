@@ -122,7 +122,7 @@ tree in one read.
         {{ macros.label_dot(label.color) }}
     {% else %}
         {% set _where = 'sidebar.labels.folder_on'|trans({ '%accounts%': _folderOn|map(a => a.label)|join(', ') }) %}
-        <i class="fa-solid fa-folder w-2.5 text-[10px] text-center shrink-0
+        <i class="sym sym-folder w-2.5 text-[10px] text-center shrink-0
             {{ {
             'gray':   'text-ink-faint',
             'red':    'text-red-500',
@@ -212,7 +212,7 @@ account inside ThreadStatusUpdater.
                transition-opacity cursor-pointer"
         aria-label="{{ 'settings.labels.edit'|trans({ '%name%': label|label_name }) }}"
     >
-        <i class="fa-solid fa-pen text-[9px]" aria-hidden="true"></i>
+        <i class="sym sym-edit text-[9px]" aria-hidden="true"></i>
     </button>
 {% endmacro %}
 
@@ -250,7 +250,7 @@ account inside ThreadStatusUpdater.
                      aria-expanded="{{ sidebarCounts.isCollapsed(_treeKey) ? 'false' : 'true' }}"
                      data-ui--sidebar-target="collapseSummary"
                      style="--label-depth: {{ depth * 14 }}px">
-                <i class="fa-solid fa-chevron-right text-[9px] text-ink-faint w-3
+                <i class="sym sym-chevron-right text-[9px] text-ink-faint w-3
                           transition-transform group-open/tree:rotate-90" aria-hidden="true"></i>
                 {{ macros.label_mark(label) }}
                 <a href="{{ _href }}"
@@ -407,7 +407,7 @@ the row.
             <a class="flex-1 min-w-0 flex items-center gap-2" data-nav-tier="row" href="{{ _href }}"
                {{ macros.list_frame() }} data-ui--sidebar-target="link" data-action="{{ drawerClose }}" title="{{ _title }}">
                 <span class="flex min-w-0 items-center gap-2">
-                    <i class="fa-solid fa-inbox w-4" aria-hidden="true"></i>
+                    <i class="sym sym-inbox w-4" aria-hidden="true"></i>
                     <span class="rail-hide truncate">{{ _title }}</span>
                     {{ macros.role_dot(_role) }}
                 </span>
@@ -420,15 +420,15 @@ the row.
         {% endfor %}
     {% else %}
     {% set _t = {
-        inbox:   { shape: 'pill', icon: 'fa-inbox',       dot: 'role',    badge: 'unread', href: true },
-        unread:  { shape: 'link', icon: 'fa-envelope',    badge: 'unread', mark: 'data-dnd-unread', count: 'unread' },
-        starred: { shape: 'pill', icon: 'fa-star',        dot: 'starred', badge: 'unread', href: true, mark: 'data-dnd-star', count: 'starred' },
-        sent:    { shape: 'link', icon: 'fa-paper-plane', dot: 'role',    badge: 'unread' },
-        drafts:  { shape: 'link', icon: 'fa-file-lines',  dot: 'role',    badge: 'total', unsent: true },
-        snoozed: { shape: 'pill', icon: 'fa-clock',       dot: 'role',    badge: 'unread', href: true },
-        archive: { shape: 'pill', icon: 'fa-box-archive', dot: 'role',    badge: 'unread', href: true },
-        spam:    { shape: 'pill', icon: 'fa-ban',         dot: 'role',    badge: 'unread', href: true, quiet: true },
-        trash:   { shape: 'link', icon: 'fa-trash',       dot: 'role',    badge: 'total' },
+        inbox:   { shape: 'pill', icon: 'sym-inbox',       dot: 'role',    badge: 'unread', href: true },
+        unread:  { shape: 'link', icon: 'sym-mail',    badge: 'unread', mark: 'data-dnd-unread', count: 'unread' },
+        starred: { shape: 'pill', icon: 'sym-star',        dot: 'starred', badge: 'unread', href: true, mark: 'data-dnd-star', count: 'starred' },
+        sent:    { shape: 'link', icon: 'sym-send', dot: 'role',    badge: 'unread' },
+        drafts:  { shape: 'link', icon: 'sym-text-file',  dot: 'role',    badge: 'total', unsent: true },
+        snoozed: { shape: 'pill', icon: 'sym-time',       dot: 'role',    badge: 'unread', href: true },
+        archive: { shape: 'pill', icon: 'sym-archive', dot: 'role',    badge: 'unread', href: true },
+        spam:    { shape: 'pill', icon: 'sym-block',         dot: 'role',    badge: 'unread', href: true, quiet: true },
+        trash:   { shape: 'link', icon: 'sym-delete',       dot: 'role',    badge: 'total' },
     }[row.value] %}
 
     {% set _role  = row.role %}
@@ -465,7 +465,7 @@ the row.
 
     {% set _inner %}
         <span class="flex items-center gap-2">
-            <i class="fa-solid {{ _t.icon }} w-4" aria-hidden="true"></i>
+            <i class="sym {{ _t.icon }} w-4" aria-hidden="true"></i>
             <span class="rail-hide">{{ _title }}</span>
             {{ _dot }}
         </span>
@@ -545,7 +545,7 @@ account's Inbox, and that is in whichever unified inbox the account is.
            title="{{ _title }}"
         >
             <span class="flex min-w-0 items-center gap-2">
-                <i class="fa-solid {{ inbox.iconCase.cssClass }} w-4" aria-hidden="true"></i>
+                <i class="sym {{ inbox.iconCase.cssClass }} w-4" aria-hidden="true"></i>
                 <span class="rail-hide truncate">{{ _title }}</span>
                 {{ shared.new_dot(newMail.forInbox(inbox), 'new:inbox:' ~ inbox.id, _title) }}
             </span>
@@ -696,7 +696,7 @@ controller instead — the scroll position and which trees are open.
            data-action="{{ _drawerClose }}"
            title="{{ 'sidebar.compose'|trans }}"
            class="compose-link w-full flex items-center justify-center gap-2 bg-accent hover:bg-accent-strong text-accent-ink text-sm font-medium rounded-lg px-3 py-row transition-colors">
-            <i class="fa-solid fa-plus w-4 h-4" aria-hidden="true"></i>
+            <i class="sym sym-add w-4 h-4" aria-hidden="true"></i>
             <span class="rail-hide">{{ 'sidebar.compose'|trans }}</span>
         </a>
     </div>
@@ -746,7 +746,7 @@ controller instead — the scroll position and which trees are open.
            title="{{ 'sidebar.nav.all_mail'|trans }}"
         >
             <span class="flex items-center gap-2">
-                <i class="fa-solid fa-layer-group w-4" aria-hidden="true"></i>
+                <i class="sym sym-all-mail w-4" aria-hidden="true"></i>
                 <span class="rail-hide">{{ 'sidebar.nav.all_mail'|trans }}</span>
             </span>
         </a>
@@ -767,7 +767,7 @@ controller instead — the scroll position and which trees are open.
                title="{{ 'sidebar.nav.calendar'|trans }}"
             >
                 <span class="flex items-center gap-2">
-                    <i class="fa-regular fa-calendar w-4" aria-hidden="true"></i>
+                    <i class="sym sym-calendar w-4" aria-hidden="true"></i>
                     <span class="rail-hide">{{ 'sidebar.nav.calendar'|trans }}</span>
                 </span>
             </a>
@@ -804,7 +804,7 @@ controller instead — the scroll position and which trees are open.
                    set the open-state transform — the chevron had an animation
                    and no destination. group-open is the same recipe the label
                    tree uses. #}
-                <i class="fa-solid fa-chevron-right w-4 text-xs transition-transform group-open/more:rotate-90" aria-hidden="true"></i>
+                <i class="sym sym-chevron-right w-4 text-xs transition-transform group-open/more:rotate-90" aria-hidden="true"></i>
                 <span>{{ 'sidebar.nav.more'|trans }}</span>
             </summary>
             {% for _row in _more %}
@@ -831,7 +831,7 @@ controller instead — the scroll position and which trees are open.
            title="{{ 'contacts.nav'|trans }}"
         >
             <span class="flex items-center gap-2">
-                <i class="fa-solid fa-address-book w-4" aria-hidden="true"></i>
+                <i class="sym sym-contacts w-4" aria-hidden="true"></i>
                 <span class="rail-hide">{{ 'contacts.nav'|trans }}</span>
             </span>
         </a>
@@ -844,7 +844,7 @@ controller instead — the scroll position and which trees are open.
            title="{{ 'tasks.title'|trans }}"
         >
             <span class="flex items-center gap-2">
-                <i class="fa-solid fa-list-check w-4" aria-hidden="true"></i>
+                <i class="sym sym-tasks w-4" aria-hidden="true"></i>
                 <span class="rail-hide">{{ 'tasks.title'|trans }}</span>
             </span>
         </a>
@@ -921,7 +921,7 @@ controller instead — the scroll position and which trees are open.
                     class="{{ section_action_class }}"
                     aria-label="{{ 'sidebar.labels.add'|trans }}"
                 >
-                    <i class="fa-solid fa-plus text-[11px]" aria-hidden="true"></i>
+                    <i class="sym sym-add text-[11px]" aria-hidden="true"></i>
                 </button>
                 {% endif %}
                 {% endblock %}
@@ -982,7 +982,7 @@ controller instead — the scroll position and which trees are open.
                         class="{{ section_action_class }}"
                         aria-label="{{ 'sidebar.accounts.expand_all'|trans }}"
                         title="{{ 'sidebar.accounts.expand_all'|trans }}">
-                    <i data-settings--accounts-expand-all-target="icon" class="fa-solid fa-angles-down text-[11px]" aria-hidden="true"></i>
+                    <i data-settings--accounts-expand-all-target="icon" class="sym sym-expand-all text-[11px]" aria-hidden="true"></i>
                 </button>
                 {% if mailbox_adding_allowed() %}
                 <button
@@ -993,7 +993,7 @@ controller instead — the scroll position and which trees are open.
                     class="{{ section_action_class }}"
                     aria-label="{{ 'sidebar.accounts.add'|trans }}"
                 >
-                    <i class="fa-solid fa-plus text-[11px]" aria-hidden="true"></i>
+                    <i class="sym sym-add text-[11px]" aria-hidden="true"></i>
                 </button>
                 {% endif %}
                 {% endblock %}

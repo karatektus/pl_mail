@@ -67,15 +67,15 @@ enum AccountService: string
         };
     }
 
-    /** FontAwesome glyph beside the switch, the one each area uses in the sidebar. */
+    /** Icon beside the switch, the one each area uses in the sidebar. */
     public function icon(): string
     {
         return match ($this) {
-            self::Mail     => 'fa-solid fa-inbox',
-            self::Send     => 'fa-solid fa-paper-plane',
-            self::Calendar => 'fa-solid fa-calendar-days',
-            self::Contacts => 'fa-solid fa-address-book',
-            self::Tasks    => 'fa-solid fa-list-check',
+            self::Mail     => 'sym sym-inbox',
+            self::Send     => 'sym sym-send',
+            self::Calendar => 'sym sym-calendar-month',
+            self::Contacts => 'sym sym-contacts',
+            self::Tasks    => 'sym sym-tasks',
         };
     }
 

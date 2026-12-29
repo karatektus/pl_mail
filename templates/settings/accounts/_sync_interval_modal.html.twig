@@ -30,7 +30,7 @@ Accepts:
                                 class="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-left hover:bg-hover transition-colors cursor-pointer
                                        {{ chosen ? 'text-accent font-medium' : 'text-ink' }}">
                             <span class="flex-1">{{ 'settings.accounts.sync_interval.every'|trans({ '%minutes%': minutes }) }}</span>
-                            <i class="fa-solid fa-check text-xs {{ chosen ? '' : 'invisible' }}" aria-hidden="true"></i>
+                            <i class="sym sym-check text-xs {{ chosen ? '' : 'invisible' }}" aria-hidden="true"></i>
                         </button>
                     {% endfor %}
                 </div>

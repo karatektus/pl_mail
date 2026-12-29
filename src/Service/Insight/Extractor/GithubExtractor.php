@@ -46,13 +46,13 @@ final readonly class GithubExtractor implements InsightExtractorInterface
     }
 
     /**
-     * The brands set, because it is already loaded — the account form wears
-     * fa-brands fa-google and fa-brands fa-microsoft today, so fa-github
-     * costs nothing extra and looks like GitHub rather than like "some code".
+     * The GitHub mark, a logo from assets/icons/brands/ like the Google and
+     * Microsoft ones the account form wears, so the card looks like GitHub
+     * rather than like "some code".
      */
     public function icon(): string
     {
-        return 'fa-brands fa-github';
+        return 'sym sym-github';
     }
 
     public function priority(): int

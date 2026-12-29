@@ -27,7 +27,7 @@ that saving probes the connection.
         {% block before_fields %}
             {% if not isNew and not integration.isHealthy %}
                 <div role="alert" class="flex items-start gap-2.5 rounded-lg alert-danger px-3.5 py-3 text-sm text-danger">
-                    <i class="fa-solid fa-circle-exclamation mt-0.5 shrink-0" aria-hidden="true"></i>
+                    <i class="sym sym-error mt-0.5 shrink-0" aria-hidden="true"></i>
                     <p class="leading-snug">{{ integration.lastError }}</p>
                 </div>
             {% endif %}
@@ -48,7 +48,7 @@ that saving probes the connection.
                the form omits it and the controller ignores a submitted value. #}
             {% if config is not null and config.baseUrl and provider.needsBaseUrl %}
                 <p class="text-xs text-ink-faint">
-                    <i class="fa-solid fa-lock mr-1" aria-hidden="true"></i>
+                    <i class="sym sym-lock mr-1" aria-hidden="true"></i>
                     {{ 'settings.integrations.field.base_url_fixed'|trans({ '%url%': config.baseUrl }) }}
                 </p>
             {% endif %}
@@ -62,7 +62,7 @@ that saving probes the connection.
             {% if permissionKey|trans != permissionKey %}
                 <div class="rounded-lg border border-line bg-sunken px-3.5 py-3 space-y-1.5">
                     <p class="text-xs font-semibold text-ink">
-                        <i class="fa-solid fa-key mr-1 text-[10px]" aria-hidden="true"></i>
+                        <i class="sym sym-key mr-1 text-[10px]" aria-hidden="true"></i>
                         {{ 'settings.integrations.field.permissions_heading'|trans }}
                     </p>
                     <ul class="space-y-1">
@@ -82,7 +82,7 @@ that saving probes the connection.
             {% endif %}
 
             <p class="text-xs text-ink-faint">
-                <i class="fa-solid fa-circle-info mr-1" aria-hidden="true"></i>
+                <i class="sym sym-info mr-1" aria-hidden="true"></i>
                 {{ 'settings.integrations.save_tests'|trans }}
             </p>
         {% endblock %}

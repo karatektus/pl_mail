@@ -1,4 +1,4 @@
-<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:a52c8ef25ae74f448cca27ec52594ea947351e2f -->
+<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:97597351802edd7de41d8ae2cfc85485c1f8da3e -->
 # Einen Client für plMail bauen
 
 Alles, was eine Entwicklerin (oder ein Agent) braucht, um einen *neuen* plMail-Client zu schreiben
@@ -302,7 +302,9 @@ Posteingang tragen kann), und an jedem Konto; jedes Konto antwortet mit derselbe
   Seitenleiste. Ein UnifiedInbox ist `{ id, name, icon, sortOrder, isOther, accountIds }`. `name`
   ist null bei einem Posteingang, dem die Nutzerin keinen Namen gegeben hat: Nenn ihn
   „Posteingang“, bei Sonstige „Sonstige“, in deiner eigenen Sprache. `icon` ist ein
-  Font-Awesome-Solid-Name aus den `icons` der Capability; bilde ihn auf deine eigenen Symbole ab.
+  Name aus den `icons` der Capability (`inbox`, `briefcase`, `piggy-bank`, …); bilde ihn auf deine
+  eigenen Symbole ab. Die Namen stammen aus Font Awesome und bleiben, wie sie sind, obwohl die
+  Web-App inzwischen Material Symbols zeichnet.
   `accountIds` sind die Konten, deren Posteingang er listet, **eine Liste**, und ein Konto kann in
   mehreren Posteingängen sein (Kontogruppen, #783) — außer in Sonstige, das nur die Konten enthält,
   die in keinem der anderen sind.

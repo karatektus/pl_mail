@@ -61,7 +61,7 @@ Variables:
                   {% if isFolder %}data-label-chip-folder title="{{ 'thread_row.folder'|trans({ '%label%': chipLabel|label_name }) }}"{% else %}title="{{ chipLabel|label_name }}"{% endif %}
                   class="inline-flex items-center gap-1 px-2 py-px rounded-full border
                          text-[11px] leading-[1.35] max-w-28 {{ tone }}">
-                {% if isFolder %}<i class="fa-solid fa-folder text-[9px] opacity-70" aria-hidden="true"></i>{% endif %}
+                {% if isFolder %}<i class="sym sym-folder text-[9px] opacity-70" aria-hidden="true"></i>{% endif %}
                 <span class="truncate">{{ chipLabel.name }}</span>
                 {% if removable and not isFolder %}
                     <button type="button"
@@ -69,7 +69,7 @@ Variables:
                             data-label-id="{{ chipLabel.id }}"
                             aria-label="{{ 'thread_row.remove_label'|trans({ '%label%': chipLabel|label_name }) }}"
                             class="-mr-1 w-3.5 h-3.5 flex items-center justify-center rounded-full opacity-60 hover:opacity-100 hover:bg-hover cursor-pointer">
-                        <i class="fa-solid fa-xmark text-[9px]" aria-hidden="true"></i>
+                        <i class="sym sym-close text-[9px]" aria-hidden="true"></i>
                     </button>
                 {% endif %}
             </span>

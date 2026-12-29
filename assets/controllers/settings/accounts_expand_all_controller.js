@@ -81,8 +81,8 @@ export default class extends Controller {
         this.element.setAttribute("title", label);
 
         if (this.hasIconTarget) {
-            this.iconTarget.classList.toggle("fa-angles-down", false === open);
-            this.iconTarget.classList.toggle("fa-angles-up", open);
+            this.iconTarget.classList.toggle("sym-expand-all", false === open);
+            this.iconTarget.classList.toggle("sym-collapse-all", open);
         }
     }
 }

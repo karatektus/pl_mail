@@ -27,7 +27,7 @@ Variables:
 
             {% if error is not null %}
                 <div role="alert" class="flex items-start gap-2.5 rounded-lg alert-danger px-3.5 py-3 text-sm text-danger">
-                    <i class="fa-solid fa-circle-exclamation mt-0.5 shrink-0" aria-hidden="true"></i>
+                    <i class="sym sym-error mt-0.5 shrink-0" aria-hidden="true"></i>
                     <p class="leading-snug">{{ error }}</p>
                 </div>
             {% endif %}
@@ -35,7 +35,7 @@ Variables:
 
         {% block after_fields %}
             <p class="text-xs text-ink-faint">
-                <i class="fa-solid fa-circle-info mr-1" aria-hidden="true"></i>
+                <i class="sym sym-info mr-1" aria-hidden="true"></i>
                 {{ 'settings.integrations.save_tests'|trans }}
             </p>
         {% endblock %}

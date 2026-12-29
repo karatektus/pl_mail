@@ -110,7 +110,7 @@ on an empty string, and clearing the location is a thing a user may mean.
              data-calendar--event-form-target="summary"
              class="rounded-lg alert-danger px-3.5 py-3 text-sm text-danger
                     {{ errors is empty ? 'hidden' : 'flex' }} items-start gap-2.5">
-            <i class="fa-solid fa-circle-exclamation mt-0.5 shrink-0" aria-hidden="true"></i>
+            <i class="sym sym-error mt-0.5 shrink-0" aria-hidden="true"></i>
             {# What the red panel says to a sighted reader by being red. Outside
                summaryList on purpose: the controller rebuilds that element's
                children on every attempt, and this line is not one of them. #}
@@ -309,7 +309,7 @@ on an empty string, and clearing the location is a thing a user may mean.
                                local one never reaches the phone the user is
                                ticking it for. #}
                             {% if copy.calendar.isSynced %}
-                                <i class="fa-solid fa-rotate text-[9px] shrink-0"
+                                <i class="sym sym-refresh text-[9px] shrink-0"
                                    title="{{ 'calendar.event.copies.mirrored'|trans }}"
                                    aria-label="{{ 'calendar.event.copies.mirrored'|trans }}"></i>
                             {% endif %}
@@ -323,13 +323,13 @@ on an empty string, and clearing the location is a thing a user may mean.
                                and writing both would put the meeting on that
                                provider calendar twice. #}
                             {% if copy.isRemoteDuplicate %}
-                                <i class="fa-solid fa-clone text-[9px] shrink-0"
+                                <i class="sym sym-duplicate text-[9px] shrink-0"
                                    title="{{ 'calendar.event.copies.same_remote'|trans }}"
                                    aria-label="{{ 'calendar.event.copies.same_remote'|trans }}"></i>
                             {% endif %}
 
                             {% if copy.calendar.isReadOnly %}
-                                <i class="fa-solid fa-lock text-[9px] shrink-0"
+                                <i class="sym sym-lock text-[9px] shrink-0"
                                    title="{{ 'calendar.event.copies.read_only'|trans }}"
                                    aria-label="{{ 'calendar.event.copies.read_only'|trans }}"></i>
                             {% endif %}
@@ -348,7 +348,7 @@ on an empty string, and clearing the location is a thing a user may mean.
                                would be refused, hidden means it would be
                                accepted and unseen. #}
                             {% if copy.isHidden %}
-                                <i class="fa-solid fa-eye-slash text-[9px] shrink-0"
+                                <i class="sym sym-hide text-[9px] shrink-0"
                                    title="{{ 'calendar.event.copies.hidden'|trans }}"
                                    aria-label="{{ 'calendar.event.copies.hidden'|trans }}"></i>
                             {% endif %}

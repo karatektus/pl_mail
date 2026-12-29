@@ -82,7 +82,7 @@ final class SettingsNavigation
      * disposal).
      */
     private const array TABLE = [
-        'account' => ['fa-solid fa-user', [
+        'account' => ['sym sym-person', [
             'profile' => [
                 ['card-profile', 'settings.profile.heading', 'settings.search.keywords.profile'],
                 ['card-libravatar', 'settings.libravatar.heading', 'settings.search.keywords.libravatar'],
@@ -106,7 +106,7 @@ final class SettingsNavigation
                 ['card-wkd', 'encryption.wkd.heading', 'settings.search.keywords.wkd'],
             ],
         ]],
-        'general' => ['fa-solid fa-sliders', [
+        'general' => ['sym sym-preferences', [
             'region' => [
                 ['card-language', 'settings.language.heading', 'settings.search.keywords.language'],
                 ['card-timezone', 'settings.timezone.heading', null],
@@ -137,7 +137,7 @@ final class SettingsNavigation
                 ['card-whats-new', 'settings.whats_new.heading', 'settings.search.keywords.whats_new'],
             ],
         ]],
-        'mail_accounts' => ['fa-solid fa-at', [
+        'mail_accounts' => ['sym sym-email-address', [
             'accounts' => [
                 ['card-accounts', 'settings.accounts.heading', 'settings.search.keywords.accounts'],
                 ['card-shared-mailboxes', 'settings.shared_mailboxes.heading', 'settings.search.keywords.shared_mailboxes'],
@@ -149,7 +149,7 @@ final class SettingsNavigation
                 ['card-health', 'settings.health.heading', null],
             ],
         ]],
-        'inbox' => ['fa-solid fa-inbox', [
+        'inbox' => ['sym sym-inbox', [
             'inboxes' => [
                 ['card-unified-inboxes', 'settings.unified_inboxes.heading', null],
             ],
@@ -180,14 +180,14 @@ final class SettingsNavigation
         // Everything about searching mail in one place (#783): where it starts,
         // and whether it also finds what was meant (AiFeature::Search, whose
         // switch the Assistant card has as well).
-        'search' => ['fa-solid fa-magnifying-glass', [
+        'search' => ['sym sym-search', [
             // Not "search": /settings/search is the settings search itself.
             'mail-search' => [
                 ['card-search-scope', 'settings.search_scope.heading', 'settings.search.keywords.search_scope'],
                 ['card-search-meaning', 'settings.search_meaning.heading', 'settings.search.keywords.search_meaning'],
             ],
         ]],
-        'reading_writing' => ['fa-solid fa-pen', [
+        'reading_writing' => ['sym sym-edit', [
             'reading' => [
                 ['card-auto-advance', 'settings.auto_advance.heading', 'settings.search.keywords.auto_advance'],
                 ['card-reactions', 'settings.reactions.heading', 'settings.search.keywords.reactions'],
@@ -208,7 +208,7 @@ final class SettingsNavigation
                 ['card-templates', 'settings.templates.heading', 'settings.search.keywords.templates'],
             ],
         ]],
-        'calendar_contacts' => ['fa-regular fa-calendar', [
+        'calendar_contacts' => ['sym sym-calendar', [
             'calendars' => [
                 ['card-calendars', 'settings.calendars.heading', 'settings.search.keywords.calendars'],
             ],
@@ -219,7 +219,7 @@ final class SettingsNavigation
                 ['card-contacts', 'settings.contacts.heading', 'settings.search.keywords.contacts'],
             ],
         ]],
-        'assistant' => ['fa-solid fa-wand-magic-sparkles', [
+        'assistant' => ['sym sym-ai', [
             'ai' => [
                 ['card-ai-features', 'settings.ai.features.heading', 'settings.search.keywords.ai'],
                 ['card-ai-notes', 'settings.ai.notes.heading', null],
@@ -229,7 +229,7 @@ final class SettingsNavigation
                 ['card-insights', 'settings.insights.heading', 'settings.search.keywords.insights'],
             ],
         ]],
-        'integrations' => ['fa-solid fa-plug', [
+        'integrations' => ['sym sym-integration', [
             'integrations' => [
                 ['card-integrations', 'settings.integrations.heading', 'settings.search.keywords.integrations'],
             ],

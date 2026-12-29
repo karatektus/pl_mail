@@ -24,7 +24,7 @@ form, and HTML has no nested forms.
 
                 {% if connected[provider.value]|default(false) %}
                     <span class="inline-flex items-center gap-1.5 text-xs text-ink-faint">
-                        <i class="fa-solid fa-check text-success" aria-hidden="true"></i>
+                        <i class="sym sym-check text-success" aria-hidden="true"></i>
                         {{ 'onboarding.integrations.connected'|trans }}
                     </span>
                 {% elseif provider.authKind.value == 'oauth2' %}

@@ -43,7 +43,7 @@ deliberately not stored.
     <section class="@container {{ chrome.shell() }}">
 
         <div class="flex flex-wrap items-center gap-3 {{ chrome.band() }}">
-            <i class="fa-solid fa-paper-plane text-xs text-ink-faint" aria-hidden="true"></i>
+            <i class="sym sym-send text-xs text-ink-faint" aria-hidden="true"></i>
             <h2 class="text-sm font-semibold text-ink">{{ 'admin.push.deliveries.heading'|trans }}</h2>
             <span class="text-xs text-ink-faint">{{ total }} {{ 'admin.push.deliveries.attempts'|trans }}</span>
 
@@ -84,7 +84,7 @@ deliberately not stored.
                 </select>
                 <button type="submit"
                         class="inline-flex items-center gap-1.5 px-2.5 h-8 rounded-lg text-xs font-medium btn-quiet transition-colors cursor-pointer">
-                    <i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
+                    <i class="sym sym-refresh" aria-hidden="true"></i>
                     {{ 'admin.push.deliveries.refresh'|trans }}
                 </button>
             </form>

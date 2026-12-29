@@ -14,14 +14,14 @@ conversation, `draftMessage` its newest draft.
     {% if starter %}
         <span data-row-draft-by="{{ starter.id }}" class="{{ chip }} bg-sunken text-ink-soft"
               title="{{ 'shared_team.draft_started_by'|trans({'%name%': starter is same as(app.user) ? 'shared_team.you'|trans : starter.name}) }}">
-            <i class="fa-regular fa-pen-to-square" aria-hidden="true"></i>
+            <i class="sym sym-edit" aria-hidden="true"></i>
             {{ 'shared_team.draft_chip'|trans({'%name%': starter is same as(app.user) ? 'shared_team.you'|trans : (starter.nameFirst ?: starter.name)}) }}
         </span>
     {% endif %}
     {% set answerer = team_member(row.answeredById) %}
     {% if answerer %}
         <span data-row-answered-by="{{ answerer.id }}" class="{{ chip }} bg-accent/10 text-accent">
-            <i class="fa-solid fa-reply" aria-hidden="true"></i>
+            <i class="sym sym-reply" aria-hidden="true"></i>
             {{ 'shared_team.answered_chip'|trans({'%name%': answerer is same as(app.user) ? 'shared_team.you'|trans : (answerer.nameFirst ?: answerer.name)}) }}
         </span>
     {% endif %}

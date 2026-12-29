@@ -20,7 +20,7 @@ field to fill in.
         {% block before_fields %}
             {% if not provider.isImplemented %}
                 <div role="status" class="flex items-start gap-2.5 rounded-lg bg-amber-500/10 px-3.5 py-3 text-sm text-amber-500">
-                    <i class="fa-solid fa-hammer mt-0.5 shrink-0" aria-hidden="true"></i>
+                    <i class="sym sym-build mt-0.5 shrink-0" aria-hidden="true"></i>
                     <p class="leading-snug">{{ 'admin.integrations.unimplemented_notice'|trans }}</p>
                 </div>
             {% endif %}
@@ -32,7 +32,7 @@ field to fill in.
             {% if connected > 0 %}
                 <div role="status" data-caldav-connected-warning
                      class="flex items-start gap-2.5 rounded-lg bg-amber-500/10 px-3.5 py-3 text-sm text-amber-500">
-                    <i class="fa-solid fa-triangle-exclamation mt-0.5 shrink-0" aria-hidden="true"></i>
+                    <i class="sym sym-warning mt-0.5 shrink-0" aria-hidden="true"></i>
                     <p class="leading-snug">{{ 'admin.integrations.calendar.connected_warning'|trans({'%count%': connected}) }}</p>
                 </div>
             {% endif %}
@@ -58,7 +58,7 @@ field to fill in.
                                 class="shrink-0 h-9 w-9 flex items-center justify-center rounded-lg text-ink-soft
                                        bg-field border border-field-border hover:bg-hover transition-colors"
                                 aria-label="{{ 'admin.integrations.copy_redirect_uri'|trans }}">
-                            <i class="fa-solid fa-copy text-xs" aria-hidden="true"></i>
+                            <i class="sym sym-copy text-xs" aria-hidden="true"></i>
                         </button>
                     </div>
                     <p class="text-xs text-ink-faint">{{ 'admin.integrations.field.redirect_uri_help'|trans }}</p>

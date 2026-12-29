@@ -14,7 +14,7 @@ Variables:
                 <span class="flex-1 min-w-0 truncate text-xs text-ink">
                     {{ book.name }}
                     {% if book.isReadOnly %}
-                        <i class="fa-solid fa-lock ml-1 text-[9px] text-ink-faint"
+                        <i class="sym sym-lock ml-1 text-[9px] text-ink-faint"
                            title="{{ 'settings.contacts.read_only'|trans }}"
                            aria-label="{{ 'settings.contacts.read_only'|trans }}"></i>
                     {% endif %}
@@ -39,7 +39,7 @@ Variables:
                         aria-label="{{ 'settings.contacts.sync_now'|trans({ '%name%': book.name }) }}"
                         title="{{ 'settings.contacts.sync_now'|trans({ '%name%': book.name }) }}"
                     >
-                        <i class="fa-solid fa-rotate text-xs" aria-hidden="true"></i>
+                        <i class="sym sym-refresh text-xs" aria-hidden="true"></i>
                     </button>
                 </form>
             </li>

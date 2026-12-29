@@ -214,16 +214,16 @@ enum DocumentFormat: string
         };
     }
 
-    /** The Font Awesome glyph for the viewer's toolbar and the chip. */
+    /** The icon concept for the viewer's toolbar and the chip. */
     public function icon(): string
     {
         return match ($this) {
-            self::Docx, self::Odt, self::Rtf => 'fa-file-word',
-            self::Xlsx, self::Ods            => 'fa-file-excel',
-            self::Csv                        => 'fa-file-csv',
-            self::Text                       => 'fa-file-lines',
-            self::Pptx, self::Odp            => 'fa-file-powerpoint',
-            self::Zip, self::Tar, self::Rar  => 'fa-file-zipper',
+            self::Docx, self::Odt, self::Rtf => 'sym-document',
+            self::Xlsx, self::Ods            => 'sym-spreadsheet',
+            self::Csv                        => 'sym-csv-file',
+            self::Text                       => 'sym-text-file',
+            self::Pptx, self::Odp            => 'sym-presentation',
+            self::Zip, self::Tar, self::Rar  => 'sym-archive-file',
         };
     }
 

@@ -164,11 +164,11 @@ test.describe("message header clipboard", () => {
 
         // The visible confirmation: the copy glyph becomes a check mark, and
         // the screen-reader label says so.
-        await expect(copyFrom.locator("i")).toHaveClass(/fa-check/);
+        await expect(copyFrom.locator("i")).toHaveClass(/sym-check/);
         await expect(copyFrom).toContainText("Copied");
 
         // …and puts itself back.
-        await expect(copyFrom.locator("i")).toHaveClass(/fa-copy/, { timeout: 5_000 });
+        await expect(copyFrom.locator("i")).toHaveClass(/sym-copy/, { timeout: 5_000 });
     });
 
     test("copies the whole header block", async ({ page }) => {

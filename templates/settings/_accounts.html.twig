@@ -38,7 +38,7 @@
                 data-controller="settings--account-removal"
                 data-settings--account-removal-url-value="{{ path('app_account_lists') }}">
                 <span class="w-8 h-8 flex items-center justify-center shrink-0 text-ink-faint">
-                    <i class="fa-solid fa-arrows-rotate fa-spin text-xs" aria-hidden="true"></i>
+                    <i class="sym sym-refresh sym-spin text-xs" aria-hidden="true"></i>
                 </span>
                 <div class="min-w-0 flex-1">
                     <p class="truncate text-sm font-medium text-ink">{{ account.displayAddress }}</p>
@@ -75,19 +75,19 @@
                             class="w-5 h-4 flex items-center justify-center rounded text-ink-faint hover:text-ink hover:bg-hover transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
                             {{ loop.first ? 'disabled' : '' }}
                             aria-label="{{ 'settings.accounts.move_up'|trans({ '%account%': account.displayAddress }) }}">
-                        <i class="fa-solid fa-chevron-up text-[9px]" aria-hidden="true"></i>
+                        <i class="sym sym-chevron-up text-[9px]" aria-hidden="true"></i>
                     </button>
 
                     <span class="account-drag-handle w-5 h-4 flex items-center justify-center text-ink-faint hover:text-ink-muted cursor-grab active:cursor-grabbing touch-none"
                           title="{{ 'settings.accounts.reorder'|trans }}" aria-hidden="true">
-                        <i class="fa-solid fa-grip-vertical text-[10px]"></i>
+                        <i class="sym sym-drag text-[10px]"></i>
                     </span>
 
                     <button type="button" data-action="settings--account-order#move" data-direction="down"
                             class="w-5 h-4 flex items-center justify-center rounded text-ink-faint hover:text-ink hover:bg-hover transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
                             {{ loop.last ? 'disabled' : '' }}
                             aria-label="{{ 'settings.accounts.move_down'|trans({ '%account%': account.displayAddress }) }}">
-                        <i class="fa-solid fa-chevron-down text-[9px]" aria-hidden="true"></i>
+                        <i class="sym sym-chevron-down text-[9px]" aria-hidden="true"></i>
                     </button>
                 </div>
 
@@ -157,7 +157,7 @@
                                                          peer-checked:ring-2 peer-checked:ring-ink peer-checked:ring-offset-2 peer-checked:ring-offset-surface
                                                          peer-focus-visible:ring-2 peer-focus-visible:ring-accent peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-surface
                                                          [&>i]:invisible peer-checked:[&>i]:visible">
-                                                <i class="fa-solid fa-check text-[11px] text-white dark:text-black" aria-hidden="true"></i>
+                                                <i class="sym sym-check text-[11px] text-white dark:text-black" aria-hidden="true"></i>
                                             </span>
                                         </label>
                                     {% endfor %}
@@ -177,7 +177,7 @@
                                                      peer-focus-visible:ring-2 peer-focus-visible:ring-accent peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-surface"
                                               style="background: {{ custom ?? 'conic-gradient(#ef4444, #eab308, #22c55e, #06b6d4, #3b82f6, #a855f7, #ef4444)' }}">
                                             <i data-settings--account-colour-target="customIcon"
-                                               class="fa-solid {{ custom is null ? 'fa-plus text-white' : 'fa-check' }} text-[11px]"
+                                               class="sym {{ custom is null ? 'sym-add text-white' : 'sym-check' }} text-[11px]"
                                                aria-hidden="true"></i>
                                         </span>
                                     </label>
@@ -227,10 +227,10 @@
                                             <span class="w-14 text-ink-muted">{{ ('settings.accounts.colour.contrast_' ~ mode)|trans }}</span>
                                             <span data-ratio class="w-12 font-mono tabular-nums text-ink"></span>
                                             <span data-ok hidden class="flex items-center gap-1 text-success">
-                                                <i class="fa-solid fa-check text-[10px]" aria-hidden="true"></i>{{ 'settings.accounts.colour.contrast_ok'|trans }}
+                                                <i class="sym sym-check text-[10px]" aria-hidden="true"></i>{{ 'settings.accounts.colour.contrast_ok'|trans }}
                                             </span>
                                             <span data-low hidden class="flex items-center gap-1 text-warning">
-                                                <i class="fa-solid fa-triangle-exclamation text-[10px]" aria-hidden="true"></i>{{ 'settings.accounts.colour.contrast_low'|trans }}
+                                                <i class="sym sym-warning text-[10px]" aria-hidden="true"></i>{{ 'settings.accounts.colour.contrast_low'|trans }}
                                             </span>
                                         </div>
                                     {% endfor %}
@@ -266,14 +266,14 @@
                         {% if managed %}
                             <span class="shrink-0 inline-flex items-center gap-1 rounded-full bg-zinc-500/10 px-2 py-0.5 text-[11px] font-medium text-ink-muted"
                                   title="{{ 'settings.accounts.managed_explained'|trans }}" data-account-managed>
-                                <i class="fa-solid fa-building text-[9px]" aria-hidden="true"></i>
+                                <i class="sym sym-organisation text-[9px]" aria-hidden="true"></i>
                                 {{ 'settings.accounts.managed'|trans }}
                             </span>
                         {% endif %}
                         {% if account.hidden %}
                             <span class="shrink-0 inline-flex items-center gap-1 rounded-full bg-zinc-500/10 px-2 py-0.5 text-[11px] font-medium text-ink-muted"
                                   title="{{ 'settings.accounts.hidden_explained'|trans }}" data-account-hidden-badge>
-                                <i class="fa-regular fa-eye-slash text-[9px]" aria-hidden="true"></i>
+                                <i class="sym sym-hide text-[9px]" aria-hidden="true"></i>
                                 {{ 'settings.accounts.hidden'|trans }}
                             </span>
                         {% endif %}
@@ -317,7 +317,7 @@
                         aria-label="{{ servicesLabel }}"
                         title="{{ anyOn ? 'settings.accounts.status.active'|trans : 'settings.accounts.status.disabled'|trans }} — {{ servicesLabel }}"
                     >
-                        <i class="fa-solid {{ anyOn ? 'fa-toggle-on text-success' : 'fa-toggle-off' }} text-base" aria-hidden="true"></i>
+                        <i class="sym {{ anyOn ? 'sym-toggle-on text-success' : 'sym-toggle-off' }} text-base" aria-hidden="true"></i>
                     </button>
 
                     {# Hide or show again (#988), offered where removing is
@@ -333,7 +333,7 @@
                                 class="w-8 h-8 flex items-center justify-center rounded-lg text-ink-faint hover:text-ink hover:bg-hover transition-colors cursor-pointer"
                                 aria-label="{{ hideLabel }}" title="{{ hideLabel }}" data-account-hide
                             >
-                                <i class="fa-regular {{ account.hidden ? 'fa-eye' : 'fa-eye-slash' }} text-xs" aria-hidden="true"></i>
+                                <i class="sym {{ account.hidden ? 'sym-show' : 'sym-hide' }} text-xs" aria-hidden="true"></i>
                             </button>
                         </form>
                     {% endif %}

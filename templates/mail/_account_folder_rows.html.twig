@@ -67,7 +67,7 @@
                     data-ui--modal-src-value="{{ path('app_label_new', { account: account.id }) }}"
                     data-account-label-new
                     class="flex-1 min-w-0 flex items-center gap-1.5 text-left text-ink-faint hover:text-ink cursor-pointer">
-                <i class="fa-solid fa-plus text-[9px]" aria-hidden="true"></i>
+                <i class="sym sym-add text-[9px]" aria-hidden="true"></i>
                 <span class="truncate">{{ 'sidebar.accounts.new_label'|trans }}</span>
             </button>
             {% endif %}
@@ -89,7 +89,7 @@
                     data-ui--modal-size-value="narrow"
                     data-folder-tree-new
                     class="flex-1 min-w-0 flex items-center gap-1.5 text-left text-ink-faint hover:text-ink cursor-pointer">
-                <i class="fa-solid fa-plus text-[9px]" aria-hidden="true"></i>
+                <i class="sym sym-new-folder text-[9px]" aria-hidden="true"></i>
                 <span class="truncate">{{ 'settings.accounts.folders.new.button'|trans }}</span>
             </button>
         </div>
@@ -181,7 +181,7 @@
              {% endif %}
              style="--label-depth: {{ collapseKey is null ? 12 + depth * 14 : depth * 14 }}px">
             {% if collapseKey is not null %}
-                <i class="fa-solid fa-chevron-right text-[9px] text-ink-faint w-3 shrink-0
+                <i class="sym sym-chevron-right text-[9px] text-ink-faint w-3 shrink-0
                           transition-transform group-open/tree:rotate-90" aria-hidden="true"></i>
             {% endif %}
             {% if not _place %}
@@ -242,7 +242,7 @@
             {% set _others = label.isSystem ? [] : sidebarCounts.accountsOf(label)|filter(a => a.id != account.id) %}
             {% if _others is not empty %}
                 {% set _sharedWith = 'sidebar.labels.shared_with'|trans({ '%accounts%': _others|map(a => a.label)|join(', ') }) %}
-                <i class="fa-solid fa-link shrink-0 w-4 text-center text-[9px] text-ink-faint"
+                <i class="sym sym-link shrink-0 w-4 text-center text-[9px] text-ink-faint"
                    data-label-shared
                    role="img"
                    title="{{ _sharedWith }}"
@@ -270,7 +270,7 @@
                                [@media(hover:none)]:hidden"
                         aria-label="{{ 'settings.accounts.folders.rename.button'|trans({ '%folder%': _folder.name }) }}"
                         title="{{ 'settings.accounts.folders.rename.button'|trans({ '%folder%': _folder.name }) }}">
-                    <i class="fa-solid fa-pen text-[9px]" aria-hidden="true"></i>
+                    <i class="sym sym-edit text-[9px]" aria-hidden="true"></i>
                 </button>
             {% elseif not label.isSystem and (account.ownsLabels ? mailbox_rights(account).mayOrganize : (mailbox_rights(account).owner and account.usr.labelsByAccount)) %}
                 {# Listed by account (#690), every other label of the account
@@ -289,7 +289,7 @@
                                [@media(hover:none)]:hidden"
                         aria-label="{{ 'settings.labels.edit'|trans({ '%name%': label|label_name }) }}"
                         title="{{ 'settings.labels.edit'|trans({ '%name%': label|label_name }) }}">
-                    <i class="fa-solid fa-pen text-[9px]" aria-hidden="true"></i>
+                    <i class="sym sym-edit text-[9px]" aria-hidden="true"></i>
                 </button>
             {% endif %}
         </{{ _tag }}>

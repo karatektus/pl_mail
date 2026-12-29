@@ -193,7 +193,7 @@ final class TicketExtractorTest extends TestCase
     public function testItsRegistryIdentity(): void
     {
         self::assertSame('ticket', TicketExtractor::key());
-        self::assertSame('fa-solid fa-ticket', $this->extractor->icon());
+        self::assertSame('sym sym-ticket', $this->extractor->icon());
         self::assertSame(80, $this->extractor->priority());
     }
 

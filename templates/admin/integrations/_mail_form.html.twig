@@ -35,7 +35,7 @@ prose and the copyable redirect URI, neither of which is a field.
                             class="shrink-0 h-9 w-9 flex items-center justify-center rounded-lg text-ink-soft
                                    bg-field border border-field-border hover:bg-hover transition-colors"
                             aria-label="{{ 'admin.integrations.copy_redirect_uri'|trans }}">
-                        <i class="fa-solid fa-copy text-xs" aria-hidden="true"></i>
+                        <i class="sym sym-copy text-xs" aria-hidden="true"></i>
                     </button>
                 </div>
                 <p class="text-xs text-ink-faint">{{ 'admin.integrations.field.redirect_uri_help'|trans }}</p>
@@ -49,7 +49,7 @@ prose and the copyable redirect URI, neither of which is a field.
                where an administrator is when the question occurs to them. #}
             <div class="rounded-lg border border-line bg-sunken px-3 py-2.5">
                 <p class="text-xs font-medium text-ink-soft">
-                    <i class="fa-regular fa-calendar mr-1" aria-hidden="true"></i>
+                    <i class="sym sym-calendar mr-1" aria-hidden="true"></i>
                     {{ 'admin.integrations.mail.calendar_heading'|trans }}
                 </p>
                 <p class="text-xs text-ink-faint mt-1 leading-relaxed">
@@ -61,7 +61,7 @@ prose and the copyable redirect URI, neither of which is a field.
                and Outlook address books. #}
             <div class="rounded-lg border border-line bg-sunken px-3 py-2.5">
                 <p class="text-xs font-medium text-ink-soft">
-                    <i class="fa-regular fa-address-book mr-1" aria-hidden="true"></i>
+                    <i class="sym sym-contacts mr-1" aria-hidden="true"></i>
                     {{ 'admin.integrations.mail.contacts_heading'|trans }}
                 </p>
                 <p class="text-xs text-ink-faint mt-1 leading-relaxed">
@@ -74,7 +74,7 @@ prose and the copyable redirect URI, neither of which is a field.
             {% if 'microsoft' == provider.value %}
                 <div class="rounded-lg border border-line bg-sunken px-3 py-2.5" data-admin-tasks-scope>
                     <p class="text-xs font-medium text-ink-soft">
-                        <i class="fa-solid fa-list-check mr-1" aria-hidden="true"></i>
+                        <i class="sym sym-tasks mr-1" aria-hidden="true"></i>
                         {{ 'admin.integrations.mail.tasks_heading'|trans }}
                     </p>
                     <p class="text-xs text-ink-faint mt-1 leading-relaxed">
@@ -91,7 +91,7 @@ prose and the copyable redirect URI, neither of which is a field.
             {% if 'microsoft' == provider.value %}
                 <div class="rounded-lg border border-warning/40 bg-warning/10 px-3 py-2.5" role="note" data-admin-consent-warning>
                     <p class="text-xs font-medium text-ink-soft">
-                        <i class="fa-solid fa-triangle-exclamation text-warning mr-1" aria-hidden="true"></i>
+                        <i class="sym sym-warning text-warning mr-1" aria-hidden="true"></i>
                         {{ 'admin.integrations.mail.consent_heading'|trans }}
                     </p>
                     <p class="text-xs text-ink-muted mt-1 leading-relaxed">
@@ -101,7 +101,7 @@ prose and the copyable redirect URI, neither of which is a field.
             {% endif %}
 
             <p class="text-xs text-ink-faint">
-                <i class="fa-solid fa-circle-info mr-1" aria-hidden="true"></i>
+                <i class="sym sym-info mr-1" aria-hidden="true"></i>
                 {{ 'admin.integrations.mail.env_note'|trans }}
             </p>
         {% endblock %}

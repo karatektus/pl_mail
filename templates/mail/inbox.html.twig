@@ -28,7 +28,6 @@
     {% import '_partials/_new_dot.html.twig' as newMarkers %}
 
     {# The glyphs live in a partial the account page's strip draws from too. #}
-    {% import '_partials/_category_tab_glyphs.html.twig' as glyphs %}
     {% import '_partials/_tab_unread_count.html.twig' as tabLinks %}
 
     {# Gmail's category colours for the "N new" pills — identity colour, not
@@ -198,17 +197,13 @@
                     {% if isActive %}data-ui--scroll-active-target="current"{% endif %}
                     class="relative flex items-center gap-2.5 px-3 @xl:px-5 py-1.5 min-h-14 font-medium border-b-2 -mb-px transition-colors shrink-0 {{ isActive ? 'text-accent border-accent' : 'text-ink-muted hover:text-gray-700 border-transparent hover:border-gray-300' }}"
                 >
-                    {% if isActive %}
-                        <svg class="w-5 h-5 shrink-0{{ unreadHere > 0 ? ' ' ~ iconTone : '' }}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"
-                             {% if tintable %}data-tab-icon data-count-key="category:{{ tabCase.value }}" data-tone-class="{{ iconTone }}"{% endif %}>
-                            <path fill-rule="evenodd" clip-rule="evenodd" d="{{ glyphs.solid(tabCase.isCustom ? 'custom' : tabCase.value) }}"/>
-                        </svg>
-                    {% else %}
-                        <svg class="w-5 h-5 shrink-0{{ unreadHere > 0 ? ' ' ~ iconTone : '' }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"
-                             {% if tintable %}data-tab-icon data-count-key="category:{{ tabCase.value }}" data-tone-class="{{ iconTone }}"{% endif %}>
-                            <path stroke-linecap="round" stroke-linejoin="round" d="{{ glyphs.outline(tabCase.isCustom ? 'custom' : tabCase.value) }}"/>
-                        </svg>
-                    {% endif %}
+                    {# Outline at rest, filled for the tab you are on: the filled
+                       shape is the "you are here" the underline also says.
+                       Sized by a property rather than a `text-` class, because
+                       a `text-` class on this element is how the unread tint
+                       below, and the tests of it, tell a tinted tab. #}
+                    <i class="sym sym-category-{{ tabCase.isCustom ? 'custom' : tabCase.value }} [font-size:17px] shrink-0{{ isActive ? ' sym-fill' }}{{ unreadHere > 0 ? ' ' ~ iconTone : '' }}" aria-hidden="true"
+                       {% if tintable %}data-tab-icon data-count-key="category:{{ tabCase.value }}" data-tone-class="{{ iconTone }}"{% endif %}></i>
 
                     <span class="flex flex-col justify-center min-w-0">
                         <span class="flex items-center whitespace-nowrap">
@@ -233,7 +228,7 @@
                                             title="{{ 'tabs.shared.adopt'|trans({ '%name%': tabName }) }}"
                                             aria-label="{{ 'tabs.shared.adopt'|trans({ '%name%': tabName }) }}"
                                             class="h-5 w-5 inline-flex items-center justify-center rounded text-ink-faint hover:text-accent hover:bg-hover">
-                                        <i class="fa-solid fa-plus text-[10px]" aria-hidden="true"></i>
+                                        <i class="sym sym-add text-[10px]" aria-hidden="true"></i>
                                     </button>
                                 </form>
                             {% endif %}

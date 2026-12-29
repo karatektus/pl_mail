@@ -55,7 +55,7 @@ groups, no Always visible, no key), mayAdd, key
                     {% set name = row.usr ? row.usr.name : row.grp.name %}
                     <li class="px-4 py-3 space-y-2" data-mailbox-access-row="{{ row.usr ? 'user:' ~ row.usr.id : 'group:' ~ row.grp.id }}">
                         <div class="flex items-center gap-2">
-                            <i class="fa-solid {{ row.usr ? 'fa-user' : 'fa-user-group' }} w-4 text-center text-ink-faint" aria-hidden="true"></i>
+                            <i class="sym {{ row.usr ? 'sym-person' : 'sym-team' }} w-4 text-center text-ink-faint" aria-hidden="true"></i>
                             <span class="flex-1 min-w-0 truncate text-sm font-medium text-ink">{{ name }}{% if row.usr %} <span class="font-normal text-xs text-ink-faint">{{ row.usr.email }}</span>{% endif %}</span>
                             <form method="post" action="{{ path(routes ~ 'access_remove', { id: row.id }) }}"
                                   data-turbo-frame="modal" data-ui--modal-keep-open>
@@ -65,7 +65,7 @@ groups, no Always visible, no key), mayAdd, key
                                         aria-label="{{ 'admin.mailboxes.access.remove'|trans({ '%name%': name }) }}"
                                         title="{{ 'admin.mailboxes.access.remove'|trans({ '%name%': name }) }}"
                                         data-mailbox-access-remove>
-                                    <i class="fa-solid fa-xmark text-sm" aria-hidden="true"></i>
+                                    <i class="sym sym-close text-sm" aria-hidden="true"></i>
                                 </button>
                             </form>
                         </div>
@@ -160,8 +160,8 @@ checkbox under the icon, because the row's form posts itself on change
         <input type="checkbox" name="{{ name }}" value="1" {{ on ? 'checked' : '' }} role="switch"
                data-action="change->ui--auto-submit#submit" class="peer sr-only">
         {# The spans carry the showing and hiding: on the icons themselves,
-           Font Awesome's own display wins over `hidden`. #}
-        <span class="peer-checked:hidden rounded peer-focus-visible:ring-2 peer-focus-visible:ring-accent" aria-hidden="true"><i class="fa-solid fa-toggle-off text-xl text-ink-faint"></i></span>
-        <span class="hidden peer-checked:inline rounded peer-focus-visible:ring-2 peer-focus-visible:ring-accent" aria-hidden="true"><i class="fa-solid fa-toggle-on text-xl text-success"></i></span>
+           .sym's own display wins over `hidden`. #}
+        <span class="peer-checked:hidden rounded peer-focus-visible:ring-2 peer-focus-visible:ring-accent" aria-hidden="true"><i class="sym sym-toggle-off text-xl text-ink-faint"></i></span>
+        <span class="hidden peer-checked:inline rounded peer-focus-visible:ring-2 peer-focus-visible:ring-accent" aria-hidden="true"><i class="sym sym-toggle-on text-xl text-success"></i></span>
     </label>
 {% endmacro %}

@@ -35,7 +35,7 @@ Accepts:
          data-controller="mail--snooze-note"
          class="-mt-3 mb-5 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-info/30 bg-info/10 px-3 py-2 text-sm text-info">
         <span class="inline-flex items-center gap-2 font-medium flex-[1_1_14rem]">
-            <i class="fa-solid fa-clock" aria-hidden="true"></i>
+            <i class="sym sym-snooze" aria-hidden="true"></i>
             <span>{{ 'snoozed.note'|trans({ '%when%': (until|intl_date(until|date('Y') == 'now'|date('Y') ? 'EEEdMMM' : 'EEEdMMMy')) ~ ', ' ~ until|date(clock.time) }) }}</span>
         </span>
         {% if mayChange %}

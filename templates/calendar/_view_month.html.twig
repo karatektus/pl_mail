@@ -79,7 +79,7 @@ neither.
                   opacity-0 day-open:opacity-100 focus:opacity-100 @max-[5.5rem]:hidden
                   hover:bg-hover transition-opacity
                   focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-        ><i class="fa-solid fa-plus" aria-hidden="true"></i></button>
+        ><i class="sym sym-add" aria-hidden="true"></i></button>
     {% endblock %}
 
     {% block cell_date %}
@@ -163,7 +163,7 @@ neither.
                    class="w-7 h-7 flex items-center justify-center rounded-lg shrink-0
                           bg-accent text-accent-ink hover:opacity-90 transition-opacity
                           focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1"
-                ><i class="fa-solid fa-plus text-xs" aria-hidden="true"></i></button>
+                ><i class="sym sym-add text-xs" aria-hidden="true"></i></button>
             </div>
             {% if dayEntries is empty %}
                 <p class="px-3 py-2 text-sm text-ink-faint">{{ 'calendar.empty_day'|trans }}</p>

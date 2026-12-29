@@ -41,7 +41,7 @@ list back, so nothing here navigates the page.
             {{ 'admin.insight_reports.problem.no_insight'|trans }}
         {%- else -%}
             {%- set pair = problem|split('>') -%}
-            {{ ('tabs.' ~ pair[0])|trans }}<i class="fa-solid fa-arrow-right text-[9px] text-ink-faint mx-1" aria-hidden="true"></i>{{ ('tabs.' ~ pair[1])|trans }}
+            {{ ('tabs.' ~ pair[0])|trans }}<i class="sym sym-next text-[9px] text-ink-faint mx-1" aria-hidden="true"></i>{{ ('tabs.' ~ pair[1])|trans }}
         {%- endif -%}
     {% endmacro %}
     {% import _self as report %}
@@ -65,7 +65,7 @@ list back, so nothing here navigates the page.
              data-ui--clipboard-target="source"></pre>
 
         <div class="flex flex-wrap items-center gap-3 {{ chrome.band() }}">
-            <i class="fa-solid fa-flag text-xs text-ink-faint" aria-hidden="true"></i>
+            <i class="sym sym-flag text-xs text-ink-faint" aria-hidden="true"></i>
             <h2 class="text-sm font-semibold text-ink">{{ 'admin.insight_reports.heading'|trans }}</h2>
             <span class="text-xs text-ink-faint">{{ 'admin.insight_reports.pending'|trans({ '%count%': pendingCount }) }}</span>
 
@@ -81,7 +81,7 @@ list back, so nothing here navigates the page.
                             class="inline-flex items-center gap-1.5 h-8 px-3 rounded-pane border border-line
                                    text-[11px] text-ink-muted hover:bg-hover cursor-pointer transition-colors
                                    disabled:opacity-40 disabled:cursor-not-allowed">
-                        <i data-ui--clipboard-target="icon" class="fa-solid fa-copy text-[10px]" aria-hidden="true"></i>
+                        <i data-ui--clipboard-target="icon" class="sym sym-copy text-[10px]" aria-hidden="true"></i>
                         <span data-ui--clipboard-target="label">{{ 'admin.insight_reports.copy'|trans }}</span>
                     </button>
 
@@ -92,7 +92,7 @@ list back, so nothing here navigates the page.
                             class="inline-flex items-center gap-1.5 h-8 px-3 rounded-pane border border-line
                                    text-[11px] text-ink-muted hover:bg-hover cursor-pointer transition-colors
                                    disabled:opacity-40 disabled:cursor-not-allowed">
-                        <i class="fa-solid fa-download text-[10px]" aria-hidden="true"></i>
+                        <i class="sym sym-download text-[10px]" aria-hidden="true"></i>
                         <span>{{ 'admin.insight_reports.download'|trans }}</span>
                     </button>
                 </div>
@@ -186,7 +186,7 @@ list back, so nothing here navigates the page.
                            fold on its way to being pressed. #}
                         <details class="min-w-0 flex-1 text-sm group">
                             <summary class="flex items-start gap-3 cursor-pointer list-none">
-                                <i class="fa-solid fa-chevron-right mt-1 shrink-0 text-[9px] text-ink-faint w-3
+                                <i class="sym sym-chevron-right mt-1 shrink-0 text-[9px] text-ink-faint w-3
                                           transition-transform group-open:rotate-90" aria-hidden="true"></i>
 
                                 <div class="min-w-0 flex-1">
@@ -248,7 +248,7 @@ list back, so nothing here navigates the page.
                                        fact a reader would otherwise guess at. #}
                                     {% if item.kind.value == 'insight' and item.source.note %}
                                         <p class="mt-1.5 text-xs text-ink-soft leading-relaxed">
-                                            <i class="fa-solid fa-quote-left mr-1 text-[9px] text-ink-faint" aria-hidden="true"></i>{{ item.source.note }}
+                                            <i class="sym sym-quote mr-1 text-[9px] text-ink-faint" aria-hidden="true"></i>{{ item.source.note }}
                                         </p>
                                     {% endif %}
                                 </div>
@@ -330,7 +330,7 @@ list back, so nothing here navigates the page.
                                     <input type="hidden" name="_token" value="{{ csrf_token('insight_report_handled_' ~ item.kind.value ~ '_' ~ item.id) }}">
                                     <button type="submit"
                                             class="inline-flex items-center gap-1.5 px-2.5 h-8 rounded-lg text-xs font-medium btn-quiet transition-colors cursor-pointer">
-                                        <i class="fa-solid fa-check" aria-hidden="true"></i>
+                                        <i class="sym sym-check" aria-hidden="true"></i>
                                         {{ 'admin.insight_reports.mark_handled'|trans }}
                                     </button>
                                 </form>
@@ -344,7 +344,7 @@ list back, so nothing here navigates the page.
                                 <button type="submit"
                                         aria-label="{{ 'admin.insight_reports.delete'|trans }}"
                                         class="inline-flex items-center gap-1.5 px-2.5 h-8 rounded-lg text-xs font-medium btn-quiet hover:text-danger hover:bg-danger-soft transition-colors cursor-pointer">
-                                    <i class="fa-solid fa-trash" aria-hidden="true"></i>
+                                    <i class="sym sym-delete" aria-hidden="true"></i>
                                 </button>
                             </form>
                         </div>
@@ -373,7 +373,7 @@ list back, so nothing here navigates the page.
                 <div class="min-w-0 flex-1">
                     <p class="text-xs text-ink-soft leading-relaxed">{{ 'admin.insight_reports.export.intro'|trans }}</p>
                     <p class="mt-0.5 text-[11px] text-ink-faint leading-relaxed">
-                        <i class="fa-solid fa-triangle-exclamation mr-1 text-warning" aria-hidden="true"></i>
+                        <i class="sym sym-warning mr-1 text-warning" aria-hidden="true"></i>
                         {{ 'admin.insight_reports.export.warning'|trans }}
                         {{ 'admin.insight_reports.export.not_handled'|trans }}
                     </p>
@@ -382,7 +382,7 @@ list back, so nothing here navigates the page.
                 <button type="submit" id="insight-reports-export"
                         class="shrink-0 inline-flex items-center gap-2 h-9 px-4 rounded-lg text-sm font-medium
                                text-accent-ink bg-accent hover:bg-accent-strong transition-colors cursor-pointer">
-                    <i class="fa-solid fa-file-arrow-down text-xs" aria-hidden="true"></i>
+                    <i class="sym sym-file-download text-xs" aria-hidden="true"></i>
                     {{ 'admin.insight_reports.export.submit'|trans }}
                 </button>
             </form>
@@ -407,7 +407,7 @@ list back, so nothing here navigates the page.
        unrecoverable half, which is the other card that has to say this. #}
     <div class="rounded-pane border border-danger/40 bg-pane-soft overflow-hidden">
         <div class="flex items-center gap-2.5 px-4 py-3.5 border-b border-danger/40 alert-danger">
-            <i class="fa-solid fa-broom text-xs text-danger" aria-hidden="true"></i>
+            <i class="sym sym-clean-up text-xs text-danger" aria-hidden="true"></i>
             <h2 class="text-sm font-semibold text-danger">{{ 'admin.insight_reports.clear_handled.heading'|trans }}</h2>
         </div>
 
@@ -423,7 +423,7 @@ list back, so nothing here navigates the page.
                 <button type="submit"
                         class="inline-flex items-center gap-1.5 px-3 h-9 rounded-lg text-xs font-medium
                                bg-danger-soft text-danger hover:bg-danger hover:text-white transition-colors cursor-pointer">
-                    <i class="fa-solid fa-trash" aria-hidden="true"></i>
+                    <i class="sym sym-delete" aria-hidden="true"></i>
                     {{ 'admin.insight_reports.clear_handled.button'|trans }}
                 </button>
             </form>

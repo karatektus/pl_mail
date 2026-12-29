@@ -118,11 +118,11 @@ chip added or a longer value moved every column on each save.
                                   {% if setting.usr %}title="{{ setting.usr.email }}"{% endif %}>
                                 <input type="hidden" name="_token" value="{{ csrf_token('admin-policy') }}">
                                 <input type="hidden" name="explain" value="{{ explainId }}">
-                                <i class="fa-solid {{ setting.group ? 'fa-user-group' : 'fa-user' }} text-[10px]" aria-hidden="true"></i>
+                                <i class="sym {{ setting.group ? 'sym-team' : 'sym-person' }} text-[10px]" aria-hidden="true"></i>
                                 <span>{{ ownerName }}: {{ key.valueLabelKey(setting.value)|trans({ '%count%': setting.value|default(0) }) }}</span>
                                 <button type="submit" class="h-4 w-4 flex items-center justify-center rounded-full hover:bg-hover"
                                         aria-label="{{ 'admin.policies.clear'|trans({ '%name%': ownerName }) }}">
-                                    <i class="fa-solid fa-xmark text-[10px]" aria-hidden="true"></i>
+                                    <i class="sym sym-close text-[10px]" aria-hidden="true"></i>
                                 </button>
                             </form>
                         {% endfor %}
@@ -135,7 +135,7 @@ chip added or a longer value moved every column on each save.
                                        border border-dashed border-field-border hover:bg-hover transition-colors"
                                 title="{{ 'admin.policies.override.add'|trans({ '%policy%': name }) }}"
                                 aria-label="{{ 'admin.policies.override.add'|trans({ '%policy%': name }) }}">
-                            <i class="fa-solid fa-plus text-[10px]" aria-hidden="true"></i>
+                            <i class="sym sym-add text-[10px]" aria-hidden="true"></i>
                         </button>
 
                         {% if effective %}
@@ -151,7 +151,7 @@ chip added or a longer value moved every column on each save.
     {% endfor %}
 
     <p class="px-4 text-xs text-ink-faint">
-        <i class="fa-solid fa-circle-info mr-1" aria-hidden="true"></i>
+        <i class="sym sym-info mr-1" aria-hidden="true"></i>
         {{ 'admin.policies.note'|trans }}
     </p>
 </turbo-frame>

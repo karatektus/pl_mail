@@ -36,7 +36,7 @@ own and reloads itself while a run is going; see BackfillAdminController.
     <section class="{{ chrome.shell() }}">
 
         <div class="flex items-center gap-2.5 {{ chrome.band() }}">
-            <i class="fa-solid fa-screwdriver-wrench text-xs text-ink-faint" aria-hidden="true"></i>
+            <i class="sym sym-tools text-xs text-ink-faint" aria-hidden="true"></i>
             <h2 class="text-sm font-semibold text-ink">{{ 'admin.backfills.heading'|trans }}</h2>
         </div>
 
@@ -119,7 +119,7 @@ own and reloads itself while a run is going; see BackfillAdminController.
                                the decision is already made. #}
                             {% if not selected.safeToRunAgain %}
                                 <p class="flex items-start gap-2 rounded-lg bg-warning-soft px-3.5 py-3 text-sm text-ink">
-                                    <i class="fa-solid fa-triangle-exclamation mt-0.5 text-warning" aria-hidden="true"></i>
+                                    <i class="sym sym-warning mt-0.5 text-warning" aria-hidden="true"></i>
                                     <span>{{ (selected.translationKey ~ '.repeat_warning')|trans }}</span>
                                 </p>
                             {% endif %}
@@ -153,7 +153,7 @@ own and reloads itself while a run is going; see BackfillAdminController.
                                 <p role="status" class="flex items-center gap-2 text-sm text-ink-soft"
                                    data-backfill-active
                                    data-url="{{ path('app_admin_backfills_panel', { task: selected.name, window: window }) }}">
-                                    <i class="fa-solid fa-circle-notch fa-spin text-ink-faint" aria-hidden="true"></i>
+                                    <i class="sym sym-loading sym-spin text-ink-faint" aria-hidden="true"></i>
                                     {{ (active.state.value == 'queued' ? 'admin.backfills.active.queued' : 'admin.backfills.active.running')|trans }}
                                 </p>
                             {% else %}
@@ -161,7 +161,7 @@ own and reloads itself while a run is going; see BackfillAdminController.
                                     <button type="submit"
                                             formaction="{{ path('app_admin_backfills_run', { task: selected.name }) }}"
                                             class="inline-flex items-center gap-1.5 px-3 h-9 rounded-lg text-sm font-medium bg-accent hover:bg-accent-strong text-accent-ink transition-colors cursor-pointer">
-                                        <i class="fa-solid fa-play text-[10px]" aria-hidden="true"></i>
+                                        <i class="sym sym-play text-[10px]" aria-hidden="true"></i>
                                         {{ 'admin.backfills.run'|trans({ '%task%': selected.name }) }}
                                     </button>
                                     {% if selected.countable %}

@@ -322,7 +322,7 @@ final class AiSettingsCardTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSame(['https://api.example.test/v1/models'], $asked->getArrayCopy());
-        self::assertSelectorExists('.fa-plug-circle-check', 'the model that was named is on the list');
+        self::assertSelectorExists('.sym-connected', 'the model that was named is on the list');
     }
 
     /**
@@ -356,13 +356,13 @@ final class AiSettingsCardTest extends WebTestCase
         $crawler = $this->client->request('POST', '/admin/ai/test', $form->getPhpValues());
 
         self::assertResponseIsSuccessful();
-        self::assertCount(1, $crawler->filter('.fa-plug-circle-check'));
-        self::assertCount(0, $crawler->filter('.fa-triangle-exclamation'));
+        self::assertCount(1, $crawler->filter('.sym-connected'));
+        self::assertCount(0, $crawler->filter('.sym-warning'));
 
         $form['ai_settings[chatModel]'] = 'gemini-9-flash';
 
         $crawler = $this->client->request('POST', '/admin/ai/test', $form->getPhpValues());
-        $warning = $crawler->filter('.fa-triangle-exclamation')->closest('div')->text();
+        $warning = $crawler->filter('.sym-warning')->closest('div')->text();
 
         self::assertStringContainsString('gemini-9-flash', $warning);
         self::assertStringNotContainsString('gemini-embedding-2', $warning);
@@ -507,8 +507,8 @@ final class AiSettingsCardTest extends WebTestCase
         self::assertContains('https://api.example.test/v1/models', $asked->getArrayCopy());
         self::assertContains('http://192.0.2.1:11434/api/tags', $asked->getArrayCopy());
 
-        self::assertCount(2, $crawler->filter('.fa-plug-circle-check'), 'each host holds the one model asked of it');
-        self::assertCount(0, $crawler->filter('.fa-triangle-exclamation'), 'and neither is blamed for the other\'s');
+        self::assertCount(2, $crawler->filter('.sym-connected'), 'each host holds the one model asked of it');
+        self::assertCount(0, $crawler->filter('.sym-warning'), 'and neither is blamed for the other\'s');
 
         $html = (string) $this->client->getResponse()->getContent();
 

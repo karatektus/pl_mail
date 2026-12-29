@@ -14,13 +14,13 @@
         <div class="w-full max-w-sm">
             <div class="flex flex-col items-center mb-8">
                 <div class="flex items-center gap-2 mb-2">
-                    <i class="fa-solid fa-envelope text-accent text-2xl" aria-hidden="true"></i>
+                    <i class="sym sym-mail text-accent text-2xl" aria-hidden="true"></i>
                     <span class="text-xl font-semibold text-ink">{{ 'app.name'|trans }}</span>
                 </div>
             </div>
 
             <div id="device-connect" class="bg-surface rounded-pane shadow-sm border border-line p-8 text-center">
-                <i class="fa-solid fa-mobile-screen text-accent text-3xl mb-4" aria-hidden="true"></i>
+                <i class="sym sym-smartphone text-accent text-3xl mb-4" aria-hidden="true"></i>
                 <h1 class="text-base font-semibold text-ink mb-2" data-testid="device-connect-question">
                     {% if name is not null %}
                         {{ 'device_connect.question_named'|trans({ '%device%': name }) }}
@@ -53,7 +53,7 @@
                     <button type="submit" data-testid="device-connect-confirm"
                             class="flex items-center justify-center gap-2 w-full bg-accent hover:bg-accent-strong
                                    text-accent-ink text-sm font-medium py-2 rounded-lg transition-colors cursor-pointer">
-                        <i class="fa-solid fa-link" aria-hidden="true"></i>
+                        <i class="sym sym-link" aria-hidden="true"></i>
                         {{ 'device_connect.confirm'|trans }}
                     </button>
                 </form>

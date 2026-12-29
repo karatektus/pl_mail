@@ -337,7 +337,7 @@ export default class extends Controller {
         indicator.style.transition = motionIsOff() ? "none" : "";
 
         if (this.hasIconTarget) {
-            this.iconTarget.classList.toggle("fa-spin", state === STATE.SYNCING);
+            this.iconTarget.classList.toggle("sym-spin", state === STATE.SYNCING);
         }
     }
 }

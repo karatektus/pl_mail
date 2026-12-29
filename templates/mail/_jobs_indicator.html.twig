@@ -91,7 +91,7 @@ the record and a missed nudge costs one stale render, never a wrong answer.
                 {# Turning only while something is actually running: a still
                    glyph for "here is what happened" and a moving one for
                    "still going" is the difference the eye reads first. #}
-                <i class="fa-solid {{ failed > 0 ? 'fa-triangle-exclamation' : (active > 0 ? 'fa-arrows-rotate fa-spin' : 'fa-list-check') }} text-xs"
+                <i class="sym {{ failed > 0 ? 'sym-warning' : (active > 0 ? 'sym-refresh sym-spin' : 'sym-tasks') }} text-xs"
                    aria-hidden="true"></i>
                 <span class="max-xl:hidden">{{ label }}</span>
             </button>

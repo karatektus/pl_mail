@@ -19,7 +19,7 @@ the height of the buttons beside it.
 EMBED, because the actions are forms and buttons the caller writes.
 
     {% embed '_partials/_notice_bar.html.twig' with {
-        icon:   'fa-regular fa-envelope-open',
+        icon:   'sym sym-mail-open',
         testid: 'receipt-bar',
         class:  'mt-3',
     } %}
@@ -28,7 +28,7 @@ EMBED, because the actions are forms and buttons the caller writes.
     {% endembed %}
 
 Params:
-    icon        Font Awesome classes for the leading icon
+    icon        icon classes for the leading icon (`sym sym-…`)
     testid      data-testid on the bar
     class       extra classes on the bar, usually its margin
     controller  optional Stimulus controller on the bar

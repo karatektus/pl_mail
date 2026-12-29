@@ -27,7 +27,7 @@ on their own keyboard.
    app.css, keyed on the shell's data-layout-editing). Changes show live; Save
    keeps them, Cancel puts back what was there when editing started. #}
 <div class="workspace-editbar" data-layout--workspace-target="editBar" hidden>
-    <i class="fa-solid fa-table-columns text-ink-muted" aria-hidden="true"></i>
+    <i class="sym sym-columns text-ink-muted" aria-hidden="true"></i>
     <strong class="whitespace-nowrap">{{ 'layout.edit.title'|trans }}</strong>
     <label class="sr-only" for="workspace-name">{{ 'layout.edit.name'|trans }}</label>
     <input id="workspace-name"
@@ -48,7 +48,7 @@ on their own keyboard.
             data-action="click->ui--modal#open"
             data-ui--modal-src-value="{{ path('app_layout_workspace_settings') }}"
             data-ui--modal-title-value="{{ 'layout.settings.title'|trans }}">
-        <i class="fa-solid fa-sliders text-xs" aria-hidden="true"></i>
+        <i class="sym sym-preferences text-xs" aria-hidden="true"></i>
         {{ 'layout.settings.open'|trans }}
     </button>
     <button type="button" class="{{ btnGhost }} hover:text-danger" data-layout--workspace-target="deleteButton"
@@ -70,7 +70,7 @@ on their own keyboard.
                 data-tray-kind="{{ kind.value }}"
                 data-action="pointerdown->layout--workspace#dragNew click->layout--workspace#addFromTray"
                 data-layout--workspace-kind-param="{{ kind.value }}">
-            <i class="fa-solid fa-grip-vertical text-ink-faint" aria-hidden="true"></i>
+            <i class="sym sym-drag text-ink-faint" aria-hidden="true"></i>
             <i class="{{ kind.icon }}" aria-hidden="true"></i>{{ kind.transKey|trans }}
         </button>
     {% endfor %}
@@ -94,10 +94,10 @@ on their own keyboard.
         {% for direction in ['row', 'col'] %}
             <div class="layout-menu-sub" data-split-direction="{{ direction }}">
                 <button type="button" role="menuitem" aria-haspopup="menu" class="layout-menu-item" data-action="layout--workspace#toggleSubmenu">
-                    <i class="fa-solid {{ direction == 'row' ? 'fa-table-columns' : 'fa-table-list' }} w-4 text-center text-ink-faint" aria-hidden="true"></i>
+                    <i class="sym {{ direction == 'row' ? 'sym-columns' : 'sym-rows' }} w-4 text-center text-ink-faint" aria-hidden="true"></i>
                     <span class="flex-1">{{ ('layout.menu.split_' ~ direction)|trans }}</span>
                     <kbd class="kbd" data-alt-key>⌥{{ direction == 'row' ? '\\' : '-' }}</kbd>
-                    <i class="fa-solid fa-chevron-right text-[10px] text-ink-faint" aria-hidden="true"></i>
+                    <i class="sym sym-chevron-right text-[10px] text-ink-faint" aria-hidden="true"></i>
                 </button>
                 <div class="layout-submenu popover" role="menu">
                     <p class="layout-menu-heading">{{ ('layout.menu.split_' ~ direction ~ '_heading')|trans }}</p>
@@ -118,9 +118,9 @@ on their own keyboard.
 
         <div class="layout-menu-sub">
             <button type="button" role="menuitem" aria-haspopup="menu" class="layout-menu-item" data-action="layout--workspace#toggleSubmenu">
-                <i class="fa-solid fa-right-left w-4 text-center text-ink-faint" aria-hidden="true"></i>
+                <i class="sym sym-swap w-4 text-center text-ink-faint" aria-hidden="true"></i>
                 <span class="flex-1">{{ 'layout.menu.show_instead'|trans }}</span>
-                <i class="fa-solid fa-chevron-right text-[10px] text-ink-faint" aria-hidden="true"></i>
+                <i class="sym sym-chevron-right text-[10px] text-ink-faint" aria-hidden="true"></i>
             </button>
             <div class="layout-submenu popover" role="menu">
                 <p class="layout-menu-heading">{{ 'layout.menu.show_instead_heading'|trans }}</p>
@@ -130,7 +130,7 @@ on their own keyboard.
                             data-layout--workspace-kind-param="{{ kind.value }}">
                         <i class="{{ kind.icon }} w-4 text-center text-ink-faint" aria-hidden="true"></i>
                         <span class="flex-1">{{ kind.transKey|trans }}</span>
-                        <i class="fa-solid fa-check text-xs layout-menu-check" aria-hidden="true"></i>
+                        <i class="sym sym-check text-xs layout-menu-check" aria-hidden="true"></i>
                     </button>
                 {% endfor %}
             </div>
@@ -138,10 +138,10 @@ on their own keyboard.
 
         <div class="layout-menu-sub" data-menu-move>
             <button type="button" role="menuitem" aria-haspopup="menu" class="layout-menu-item" data-action="layout--workspace#toggleSubmenu">
-                <i class="fa-solid fa-up-down-left-right w-4 text-center text-ink-faint" aria-hidden="true"></i>
+                <i class="sym sym-move w-4 text-center text-ink-faint" aria-hidden="true"></i>
                 <span class="flex-1">{{ 'layout.menu.move'|trans }}</span>
                 <kbd class="kbd" data-alt-key>⌥⇧ ←↑→↓</kbd>
-                <i class="fa-solid fa-chevron-right text-[10px] text-ink-faint" aria-hidden="true"></i>
+                <i class="sym sym-chevron-right text-[10px] text-ink-faint" aria-hidden="true"></i>
             </button>
             <div class="layout-submenu popover" role="menu">
                 {% for direction, arrow in { left: '←', up: '↑', right: '→', down: '↓' } %}
@@ -158,19 +158,19 @@ on their own keyboard.
         <hr class="layout-menu-rule">
 
         <button type="button" role="menuitem" class="layout-menu-item" data-menu-max data-action="layout--workspace#toggleMaxFromMenu">
-            <i class="fa-solid fa-up-right-and-down-left-from-center w-4 text-center text-ink-faint" aria-hidden="true"></i>
+            <i class="sym sym-full-view w-4 text-center text-ink-faint" aria-hidden="true"></i>
             <span class="flex-1" data-label-max>{{ 'layout.menu.full_width'|trans }}</span>
             <span class="flex-1" data-label-restore hidden>{{ 'layout.menu.restore'|trans }}</span>
             <kbd class="kbd" data-alt-key>⌥↩</kbd>
         </button>
         <button type="button" role="menuitem" class="layout-menu-item" data-menu-minimise data-action="layout--workspace#minimiseFromMenu">
-            <i class="fa-solid fa-window-minimize w-4 text-center text-ink-faint" aria-hidden="true"></i>
+            <i class="sym sym-minimize w-4 text-center text-ink-faint" aria-hidden="true"></i>
             <span class="flex-1" data-label-minimise>{{ 'layout.menu.minimise'|trans }}</span>
             <span class="flex-1" data-label-unminimise hidden>{{ 'layout.menu.unminimise'|trans }}</span>
             <kbd class="kbd" data-alt-key>⌥M</kbd>
         </button>
         <button type="button" role="menuitem" class="layout-menu-item" data-menu-hide data-action="layout--workspace#hideFromMenu">
-            <i class="fa-solid fa-eye-slash w-4 text-center text-ink-faint" aria-hidden="true"></i>
+            <i class="sym sym-hide w-4 text-center text-ink-faint" aria-hidden="true"></i>
             <span class="flex-1">{{ 'layout.menu.hide'|trans }}</span>
             <kbd class="kbd" data-alt-key>⌥H</kbd>
         </button>
@@ -178,21 +178,21 @@ on their own keyboard.
            the top bar (or a sidebar row) asks for it. Stored with the
            workspace, unlike Minimise and Hide, which are this device's. #}
         <button type="button" role="menuitemcheckbox" aria-checked="false" class="layout-menu-item" data-menu-demand data-action="layout--workspace#demandFromMenu">
-            <i class="fa-solid fa-toggle-on w-4 text-center text-ink-faint" aria-hidden="true"></i>
+            <i class="sym sym-toggle-on w-4 text-center text-ink-faint" aria-hidden="true"></i>
             <span class="flex-1">{{ 'layout.menu.on_demand'|trans }}</span>
-            <i class="fa-solid fa-check text-xs layout-menu-check" aria-hidden="true"></i>
+            <i class="sym sym-check text-xs layout-menu-check" aria-hidden="true"></i>
         </button>
         {# The pane a conversation opens over instead of the list (#997):
            offered on a calendar, the address book and the tasks. Stored with
            the workspace; choosing it takes a Message pane out. #}
         <button type="button" role="menuitemcheckbox" aria-checked="false" class="layout-menu-item" data-menu-message-in data-action="layout--workspace#messageInFromMenu" title="{{ 'layout.edit.message_in_help'|trans }}">
-            <i class="fa-regular fa-envelope-open w-4 text-center text-ink-faint" aria-hidden="true"></i>
+            <i class="sym sym-mail-open w-4 text-center text-ink-faint" aria-hidden="true"></i>
             <span class="flex-1">{{ 'layout.menu.message_in'|trans }}</span>
-            <i class="fa-solid fa-check text-xs layout-menu-check" aria-hidden="true"></i>
+            <i class="sym sym-check text-xs layout-menu-check" aria-hidden="true"></i>
         </button>
         <hr class="layout-menu-rule">
         <button type="button" role="menuitem" class="layout-menu-item" data-menu-close data-action="layout--workspace#closeFromMenu">
-            <i class="fa-solid fa-xmark w-4 text-center text-ink-faint" aria-hidden="true"></i>
+            <i class="sym sym-close w-4 text-center text-ink-faint" aria-hidden="true"></i>
             <span class="flex-1">{{ 'layout.menu.close'|trans }}</span>
             <kbd class="kbd" data-alt-key>⌥W</kbd>
         </button>
@@ -238,11 +238,11 @@ on their own keyboard.
         <hr class="layout-menu-rule">
         <div class="flex flex-wrap items-center gap-2">
             <button type="button" class="{{ btnSecondary }}" data-action="layout--workspace#edit">
-                <i class="fa-solid fa-pen text-xs" aria-hidden="true"></i>{{ 'layout.presets.edit'|trans }}
+                <i class="sym sym-edit text-xs" aria-hidden="true"></i>{{ 'layout.presets.edit'|trans }}
                 <kbd class="kbd" data-alt-key>⌥E</kbd>
             </button>
             <button type="button" class="{{ btnGhost }}" data-preset-new data-action="layout--workspace#newWorkspace">
-                <i class="fa-solid fa-plus text-xs" aria-hidden="true"></i>{{ 'layout.presets.new'|trans }}
+                <i class="sym sym-add text-xs" aria-hidden="true"></i>{{ 'layout.presets.new'|trans }}
             </button>
         </div>
     </div>
@@ -282,7 +282,7 @@ on their own keyboard.
         <div class="layout-edit-head">
             <button type="button" class="layout-grip" data-action="pointerdown->layout--workspace#dragPane"
                     aria-label="{{ 'layout.edit.grip'|trans }}" title="{{ 'layout.edit.grip'|trans }}">
-                <i class="fa-solid fa-grip-vertical" aria-hidden="true"></i>
+                <i class="sym sym-drag" aria-hidden="true"></i>
             </button>
             <select class="select-field h-8 text-sm layout-edit-kind" aria-label="{{ 'layout.edit.kind'|trans }}"
                     data-native-select
@@ -293,7 +293,7 @@ on their own keyboard.
             </select>
             <button type="button" class="icon-btn" data-action="layout--workspace#removePane"
                     aria-label="{{ 'layout.edit.remove'|trans }}" title="{{ 'layout.edit.remove'|trans }}">
-                <i class="fa-solid fa-xmark text-sm" aria-hidden="true"></i>
+                <i class="sym sym-close text-sm" aria-hidden="true"></i>
             </button>
         </div>
         <div class="layout-edit-body">
@@ -314,26 +314,26 @@ on their own keyboard.
         </div>
         <button type="button" class="layout-edge layout-edge-right" data-edge
                 data-action="layout--workspace#edgeSplit" data-layout--workspace-direction-param="row">
-            <i class="fa-solid fa-plus text-[10px]" aria-hidden="true"></i>{{ 'layout.edit.add_right'|trans }}
+            <i class="sym sym-add text-[10px]" aria-hidden="true"></i>{{ 'layout.edit.add_right'|trans }}
         </button>
         <button type="button" class="layout-edge layout-edge-below" data-edge
                 data-action="layout--workspace#edgeSplit" data-layout--workspace-direction-param="col">
-            <i class="fa-solid fa-plus text-[10px]" aria-hidden="true"></i>{{ 'layout.edit.add_below'|trans }}
+            <i class="sym sym-add text-[10px]" aria-hidden="true"></i>{{ 'layout.edit.add_below'|trans }}
         </button>
     </div>
 </template>
 
 {#
 One switch on a pane's card in edit mode: the app's toggle (a checkbox with
-role="switch" under the fa-toggle icons, as on an account's Mail and Send),
+role="switch" under the toggle icons, as on an account's Mail and Send),
 the checkbox still the thing clicked, changed and read. The icons are in
-spans because Font Awesome's own `display` outranks `hidden` on the icon.
+spans because the icon's own `display` outranks `hidden` on the icon.
 #}
 {% macro cardSwitch(inputAttr, action, label, help, rowAttr = null) %}
     <label class="layout-edit-switch" {{ rowAttr ?? '' }} title="{{ help|trans }}">
         <input type="checkbox" class="peer sr-only" role="switch" {{ inputAttr }} data-action="change->{{ action }}">
-        <span class="hidden peer-checked:inline-flex rounded peer-focus-visible:ring-2 peer-focus-visible:ring-accent" aria-hidden="true"><i class="fa-solid fa-toggle-on text-success text-base"></i></span>
-        <span class="inline-flex peer-checked:hidden rounded peer-focus-visible:ring-2 peer-focus-visible:ring-accent" aria-hidden="true"><i class="fa-solid fa-toggle-off text-ink-faint text-base"></i></span>
+        <span class="hidden peer-checked:inline-flex rounded peer-focus-visible:ring-2 peer-focus-visible:ring-accent" aria-hidden="true"><i class="sym sym-toggle-on text-success text-base"></i></span>
+        <span class="inline-flex peer-checked:hidden rounded peer-focus-visible:ring-2 peer-focus-visible:ring-accent" aria-hidden="true"><i class="sym sym-toggle-off text-ink-faint text-base"></i></span>
         {{ label|trans }}
     </label>
 {% endmacro %}

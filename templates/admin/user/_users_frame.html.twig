@@ -44,7 +44,7 @@ not a way into a mailbox.
                 data-action="click->ui--modal#open"
                 class="inline-flex items-center gap-2 h-8 px-3.5 rounded-lg text-sm font-medium
                        text-ink-soft bg-field border border-field-border hover:bg-hover transition-colors">
-            <i class="fa-solid fa-user-plus text-xs" aria-hidden="true"></i>
+            <i class="sym sym-add-person text-xs" aria-hidden="true"></i>
             {{ 'admin.users.add'|trans }}
         </button>
     </div>
@@ -60,7 +60,7 @@ not a way into a mailbox.
                comes here to do to it is switch it back on. #}
             <div class="flex items-center gap-3 px-4 h-14 rounded-pane border border-line bg-pane-soft
                         {{ user.isDeactivated ? 'opacity-60' : '' }}">
-                <i class="fa-solid {{ isAdmin ? 'fa-user-shield text-accent' : 'fa-user text-ink-faint' }}
+                <i class="sym {{ isAdmin ? 'sym-admin text-accent' : 'sym-person text-ink-faint' }}
                           text-base w-5 text-center" aria-hidden="true"></i>
 
                 <div class="min-w-0">
@@ -104,7 +104,7 @@ not a way into a mailbox.
                         class="shrink-0 h-8 w-8 flex items-center justify-center rounded-lg text-ink-soft
                                bg-field border border-field-border hover:bg-hover transition-colors"
                         aria-label="{{ 'admin.users.edit'|trans }}">
-                    <i class="fa-solid fa-pen text-xs" aria-hidden="true"></i>
+                    <i class="sym sym-edit text-xs" aria-hidden="true"></i>
                 </button>
 
                 {#
@@ -130,7 +130,7 @@ not a way into a mailbox.
                                 class="shrink-0 h-8 w-8 flex items-center justify-center rounded-lg text-ink-faint
                                        bg-field border border-field-border hover:bg-hover hover:text-ink transition-colors"
                                 aria-label="{{ (user.isDeactivated ? 'admin.users.reactivate' : 'admin.users.deactivate')|trans }}">
-                            <i class="fa-solid {{ user.isDeactivated ? 'fa-lock-open' : 'fa-lock' }} text-xs" aria-hidden="true"></i>
+                            <i class="sym {{ user.isDeactivated ? 'sym-unlock' : 'sym-lock' }} text-xs" aria-hidden="true"></i>
                         </button>
                     </form>
                 {% endif %}
@@ -151,7 +151,7 @@ not a way into a mailbox.
                                 class="shrink-0 h-8 w-8 flex items-center justify-center rounded-lg text-ink-faint
                                        bg-field border border-field-border hover:bg-hover hover:text-danger transition-colors"
                                 aria-label="{{ 'admin.users.delete'|trans }}">
-                            <i class="fa-solid fa-user-slash text-xs" aria-hidden="true"></i>
+                            <i class="sym sym-person-off text-xs" aria-hidden="true"></i>
                         </button>
                     </form>
                 {% endif %}
@@ -170,7 +170,7 @@ not a way into a mailbox.
     {% endif %}
 
     <p class="px-4 text-xs text-ink-faint">
-        <i class="fa-solid fa-circle-info mr-1" aria-hidden="true"></i>
+        <i class="sym sym-info mr-1" aria-hidden="true"></i>
         {{ 'admin.users.console_note'|trans }}
     </p>
 
@@ -187,7 +187,7 @@ not a way into a mailbox.
             <input type="hidden" name="_token" value="{{ csrf_token('admin_switch_team-features') }}">
             <input type="hidden" name="on" value="1">
             <input type="hidden" name="section" value="users">
-            <i class="fa-solid fa-people-group text-ink-faint" aria-hidden="true"></i>
+            <i class="sym sym-team text-ink-faint" aria-hidden="true"></i>
             <p class="flex-1 min-w-48 text-sm text-ink-soft">{{ 'admin.users.team_offer'|trans }}</p>
             <button type="submit"
                     class="h-8 px-3 inline-flex items-center rounded-lg text-sm font-medium text-accent hover:bg-hover transition-colors cursor-pointer">

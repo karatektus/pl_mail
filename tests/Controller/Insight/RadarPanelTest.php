@@ -205,7 +205,7 @@ final class RadarPanelTest extends WebTestCase
 
         self::assertCount(
             0,
-            $card->filter('.fa-github'),
+            $card->filter('.sym-github'),
             'a courier is wearing GitHub\'s mark',
         );
     }

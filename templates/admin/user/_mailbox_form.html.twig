@@ -28,7 +28,7 @@ than closing it, hence data-ui--modal-keep-open.
 
         <div class="flex-1 min-h-0 overflow-y-auto px-6 pb-6 space-y-5">
             <p class="flex items-start gap-2 rounded-lg alert-info px-3.5 py-3 text-sm text-accent" data-managed-note>
-                <i class="fa-solid fa-building mt-0.5 shrink-0" aria-hidden="true"></i>
+                <i class="sym sym-organisation mt-0.5 shrink-0" aria-hidden="true"></i>
                 <span>{{ 'admin.users.mailboxes.form_note'|trans({ '%user%': user.email }) }}</span>
             </p>
             {% include 'account/_fields.html.twig' with { form: form, mode: account ? 'edit' : 'new' } %}

@@ -67,7 +67,7 @@ final readonly class HappeningSoonRow
      * A clock, and deliberately not a calendar. This icon is worn by the topbar
      * trigger as well as by the row, and that trigger sits immediately beside
      * the calendar switch — which in its resting position is
-     * `fa-regular fa-calendar`. A calendar here put two near-identical calendar
+     * `sym sym-calendar`. A calendar here put two near-identical calendar
      * glyphs side by side in the topbar, told apart only by the urgency dot on
      * one of them. It could not happen before: the panel listed extracted events
      * only, so the trigger always wore a plane or a box or a train.
@@ -76,7 +76,7 @@ final readonly class HappeningSoonRow
      * coming up; where there is no kind, the only thing left to say is THAT
      * something is.
      */
-    private const string DEFAULT_ICON = 'fa-regular fa-clock';
+    private const string DEFAULT_ICON = 'sym sym-time';
 
     /** And what it is called: an appointment, because that is all it claims. */
     private const string DEFAULT_TRANS_KEY = 'calendar.kind.event';
@@ -139,7 +139,7 @@ final readonly class HappeningSoonRow
     }
 
     /**
-     * The row's Font Awesome icon.
+     * The row's icon classes (`sym sym-…`).
      *
      * Here rather than in the template so the topbar trigger and the panel
      * cannot disagree about what a kindless event looks like — they read the

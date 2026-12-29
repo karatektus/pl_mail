@@ -37,7 +37,7 @@ one the Mail sidebar uses.
            data-action="{{ _drawerClose }}"
            title="{{ 'sidebar.compose'|trans }}"
            class="compose-link w-full flex items-center justify-center gap-2 bg-accent hover:bg-accent-strong text-accent-ink text-sm font-medium rounded-lg px-3 py-row transition-colors">
-            <i class="fa-solid fa-plus w-4 h-4" aria-hidden="true"></i>
+            <i class="sym sym-add w-4 h-4" aria-hidden="true"></i>
             <span class="rail-hide">{{ 'sidebar.compose'|trans }}</span>
         </a>
     </div>
@@ -67,7 +67,7 @@ one the Mail sidebar uses.
                          {{ macros.drop_target(sidebarCounts.roleLabelId(enum('App\\Domain\\Enum\\Mail\\LabelRole').Inbox), null, true) }}>
                         <a class="flex-1 min-w-0 flex items-center gap-2" data-nav-tier="row" href="{{ _href }}"
                            {{ macros.list_frame() }} data-ui--sidebar-target="link" data-action="{{ _drawerClose }}" title="{{ 'sidebar.nav.inbox'|trans }}">
-                            <i class="fa-solid fa-inbox w-4" aria-hidden="true"></i>
+                            <i class="sym sym-inbox w-4" aria-hidden="true"></i>
                             <span class="rail-hide truncate">{{ 'sidebar.nav.inbox'|trans }}</span>
                         </a>
                         {{ macros.unread_badge(sidebarCounts.forRoleBadge(enum('App\\Domain\\Enum\\Mail\\LabelRole').Inbox), 'role:inbox', path('app_mail_inbox', { unread: 1 })) }}
@@ -85,7 +85,7 @@ one the Mail sidebar uses.
                      data-sidebar-row="account">
                     <a class="flex-1 min-w-0 flex items-center gap-2" data-nav-tier="row" href="{{ _href }}"
                        {{ macros.list_frame() }} data-ui--sidebar-target="link" data-action="{{ _drawerClose }}" title="{{ row.account.displayAddress }}">
-                        <i class="fa-solid fa-at w-4" aria-hidden="true"></i>
+                        <i class="sym sym-email-address w-4" aria-hidden="true"></i>
                         <span class="rail-hide truncate">{{ row.account.label }}</span>
                     </a>
                 </div>
@@ -114,7 +114,7 @@ one the Mail sidebar uses.
                         title="{{ row.kind.transKey|trans }}">
                     <i class="{{ row.kind.icon }} w-4" aria-hidden="true"></i>
                     <span class="rail-hide truncate flex-1">{{ row.kind.transKey|trans }}</span>
-                    <i class="rail-hide fa-solid fa-eye text-[11px] text-ink-faint sidebar-pane-shown" aria-hidden="true"></i>
+                    <i class="rail-hide sym sym-show text-[11px] text-ink-faint sidebar-pane-shown" aria-hidden="true"></i>
                 </button>
             {% elseif row.t == 'cal' %}
                 <button type="button"
@@ -144,7 +144,7 @@ one the Mail sidebar uses.
                         data-layout--workspace-account-param="{{ row.list.account ? row.list.account.id : 0 }}"
                         data-layout--workspace-home-param="{{ row.home ?? '' }}"
                         title="{{ row.list.name }}">
-                    <i class="fa-solid fa-list-check w-4" aria-hidden="true"></i>
+                    <i class="sym sym-tasks w-4" aria-hidden="true"></i>
                     <span class="rail-hide truncate">{{ row.list.name }}</span>
                 </button>
             {% endif %}

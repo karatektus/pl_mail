@@ -28,7 +28,7 @@
                    data-turbo-frame="modal"
                    data-folder-new
                    class="shrink-0 inline-flex items-center gap-1.5 px-2.5 h-7 rounded-lg text-xs font-medium bg-accent hover:bg-accent-strong text-accent-ink transition-colors">
-                    <i class="fa-solid fa-folder-plus text-[10px]" aria-hidden="true"></i>
+                    <i class="sym sym-new-folder text-[10px]" aria-hidden="true"></i>
                     {{ 'settings.accounts.folders.new.button'|trans }}
                 </a>
             </div>
@@ -57,13 +57,13 @@
                 <button type="submit" role="switch" aria-checked="{{ _kw ? 'true' : 'false' }}"
                         class="shrink-0 w-8 h-8 flex items-center justify-center rounded-lg text-ink-faint hover:text-ink hover:bg-hover transition-colors cursor-pointer"
                         aria-label="{{ 'settings.accounts.folders.keywords.title'|trans }}" title="{{ 'settings.accounts.folders.keywords.title'|trans }}">
-                    <i class="fa-solid {{ _kw ? 'fa-toggle-on text-success' : 'fa-toggle-off' }} text-base" aria-hidden="true"></i>
+                    <i class="sym {{ _kw ? 'sym-toggle-on text-success' : 'sym-toggle-off' }} text-base" aria-hidden="true"></i>
                 </button>
             </form>
 
             {% if error|default(null) is not null %}
                 <div role="alert" data-folder-error class="mx-6 mb-3 flex items-start gap-2.5 rounded-lg alert-danger px-3.5 py-2 text-sm text-danger">
-                    <i class="fa-solid fa-circle-exclamation mt-0.5 shrink-0" aria-hidden="true"></i>
+                    <i class="sym sym-error mt-0.5 shrink-0" aria-hidden="true"></i>
                     <p class="leading-snug">{{ error }}</p>
                 </div>
             {% endif %}

@@ -61,7 +61,7 @@ Variables:
         <div class="flex-1 min-h-0 px-6 pb-6 space-y-5 overflow-y-auto">
             {% if errorKey is not null %}
                 <div role="alert" class="flex items-start gap-2.5 rounded-lg alert-danger px-3.5 py-3 text-sm text-danger">
-                    <i class="fa-solid fa-circle-exclamation mt-0.5 shrink-0" aria-hidden="true"></i>
+                    <i class="sym sym-error mt-0.5 shrink-0" aria-hidden="true"></i>
                     <p class="leading-snug">{{ errorKey|trans }}</p>
                 </div>
             {% endif %}
@@ -237,7 +237,7 @@ Variables:
             </div>
 
             <p class="text-[11px] text-ink-faint leading-snug">
-                <i class="fa-solid fa-lock mr-1" aria-hidden="true"></i>
+                <i class="sym sym-lock mr-1" aria-hidden="true"></i>
                 {{ 'calendar.share.form.token_note'|trans }}
             </p>
         </div>

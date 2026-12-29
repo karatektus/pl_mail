@@ -28,7 +28,7 @@ Variables:
        shared with the band, which is the part that has to line up with
        the body below. #}
     <summary class="flex items-center gap-3 px-4 h-14 cursor-pointer list-none hover:bg-hover transition-colors select-none">
-        <i class="fa-solid fa-chevron-right text-[9px] text-ink-faint w-3 shrink-0
+        <i class="sym sym-chevron-right text-[9px] text-ink-faint w-3 shrink-0
                   transition-transform group-open/int:rotate-90" aria-hidden="true"></i>
 
         <i class="{{ provider.icon }} text-base w-5 text-center {{ connectable or alwaysOffered ? 'text-accent' : 'text-ink-faint' }}" aria-hidden="true"></i>
@@ -109,7 +109,7 @@ Variables:
                 <dd>
                     {% if config is not null and config.hasClientSecret %}
                         <span class="text-emerald-500 text-xs">
-                            <i class="fa-solid fa-check mr-1" aria-hidden="true"></i>{{ 'admin.integrations.secret_stored'|trans }}
+                            <i class="sym sym-check mr-1" aria-hidden="true"></i>{{ 'admin.integrations.secret_stored'|trans }}
                         </span>
                     {% else %}
                         <span class="text-ink-faint">{{ 'admin.integrations.not_set'|trans }}</span>
@@ -135,7 +135,7 @@ Variables:
                     data-action="click->ui--modal#open"
                     class="inline-flex items-center gap-2 h-8 px-3.5 rounded-lg text-sm font-medium
                            text-ink-soft bg-field border border-field-border hover:bg-hover transition-colors">
-                <i class="fa-solid fa-sliders text-xs" aria-hidden="true"></i>
+                <i class="sym sym-preferences text-xs" aria-hidden="true"></i>
                 {{ 'admin.integrations.configure'|trans }}
             </button>
             {% endif %}
@@ -154,7 +154,7 @@ Variables:
                     <button type="submit"
                             class="inline-flex items-center gap-2 h-8 px-3.5 rounded-lg text-sm font-medium
                                    text-ink-soft bg-field border border-field-border hover:bg-hover transition-colors">
-                        <i class="fa-solid fa-clone text-xs" aria-hidden="true"></i>
+                        <i class="sym sym-duplicate text-xs" aria-hidden="true"></i>
                         {{ 'admin.integrations.inherit'|trans({
                             '%name%': ('admin.integrations.mail.' ~ mailSource)|trans,
                         }) }}
@@ -166,7 +166,7 @@ Variables:
 
         {% if inherits %}
             <p class="text-[11px] text-ink-faint">
-                <i class="fa-solid fa-circle-info mr-1" aria-hidden="true"></i>
+                <i class="sym sym-info mr-1" aria-hidden="true"></i>
                 {{ 'admin.integrations.inherit_help'|trans }}
             </p>
         {% endif %}

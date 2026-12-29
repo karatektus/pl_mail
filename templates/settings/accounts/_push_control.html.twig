@@ -60,12 +60,12 @@
                 {{ not status.isToggleable and not degraded ? 'disabled' : '' }}
                     class="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-left text-ink-muted hover:bg-hover hover:text-ink transition-colors cursor-pointer
                            disabled:cursor-not-allowed disabled:opacity-40">
-                <i class="fa-solid {{ status.health.icon }} w-4 text-center text-ink-faint" aria-hidden="true"></i>
+                <i class="sym {{ status.health.icon }} w-4 text-center text-ink-faint" aria-hidden="true"></i>
                 <span class="flex-1">{{ 'settings.accounts.push.title'|trans }}</span>
                 {% if status.failed or degraded %}
-                    <i class="fa-solid fa-triangle-exclamation text-[11px] text-warning" aria-hidden="true"></i>
+                    <i class="sym sym-warning text-[11px] text-warning" aria-hidden="true"></i>
                 {% else %}
-                    <i class="fa-solid fa-check text-[11px] text-accent {{ status.enabled ? '' : 'invisible' }}" aria-hidden="true"></i>
+                    <i class="sym sym-check text-[11px] text-accent {{ status.enabled ? '' : 'invisible' }}" aria-hidden="true"></i>
                 {% endif %}
             </button>
         </form>

@@ -314,8 +314,8 @@ export default class extends Controller {
         }
         if (this.hasZoomIconTarget) {
             this.zoomIconTarget.className = scaled
-                ? "fa-solid fa-expand text-[11px]"
-                : "fa-solid fa-compress text-[11px]";
+                ? "sym sym-full-view text-[11px]"
+                : "sym sym-exit-full-view text-[11px]";
         }
         this.syncHead();
     }

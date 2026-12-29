@@ -22,7 +22,7 @@ targets, so every message from this sender is updated at once.
            title="{{ 'contacts.in_address_book'|trans }}"
            aria-label="{{ 'contacts.in_address_book'|trans }}"
            class="text-ink-faint hover:text-accent transition-colors">
-            <i class="fa-solid fa-address-book text-[11px]" aria-hidden="true"></i>
+            <i class="sym sym-contacts text-[11px]" aria-hidden="true"></i>
         </a>
     {% else %}
         {# Opens the dialog that asks whether this is somebody new or somebody
@@ -35,7 +35,7 @@ targets, so every message from this sender is updated at once.
                 title="{{ 'contacts.add_to_address_book'|trans }}"
                 aria-label="{{ 'contacts.add_to_address_book'|trans }}"
                 class="text-ink-faint hover:text-accent transition-colors cursor-pointer">
-            <i class="fa-solid fa-user-plus text-[11px]" aria-hidden="true"></i>
+            <i class="sym sym-add-person text-[11px]" aria-hidden="true"></i>
         </button>
     {% endif %}
 </span>

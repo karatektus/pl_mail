@@ -27,7 +27,7 @@ Variables:
     {# ── We asked, and they read it ─────────────────────────────────────── #}
     {% if message.readReceiptAt is not null %}
         <div class="flex items-center gap-2 mt-3 text-xs text-ink-faint" data-testid="read-receipt-result">
-            <i class="fa-regular fa-envelope-open text-[10px]" aria-hidden="true"></i>
+            <i class="sym sym-mail-open text-[10px]" aria-hidden="true"></i>
             <span class="flex-1 min-w-0 truncate">
                 {{ 'message.read_receipt.read_at'|trans({
                     '%datetime%': message.readReceiptAt|intl_date('dMMM') ~ ', ' ~ message.readReceiptAt|date(clock.time),
@@ -39,7 +39,7 @@ Variables:
     {# ── They asked, and this mailbox wants to be asked ─────────────────── #}
     {% if decision.needsPrompt %}
         {% embed '_partials/_notice_bar.html.twig' with {
-            icon:   'fa-regular fa-bell',
+            icon:   'sym sym-notifications',
             testid: 'read-receipt-prompt',
             class:  'mt-3',
         } %}

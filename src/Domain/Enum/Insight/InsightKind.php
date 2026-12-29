@@ -26,18 +26,18 @@ enum InsightKind: string
     case Invoice = 'invoice';
     case Subscription = 'subscription';
 
-    /** Font Awesome icon, so a card or a chip can render without a match arm. */
+    /** Icon classes, so a card or a chip can render without a match arm. */
     public function icon(): string
     {
         return match ($this) {
-            self::Parcel => 'fa-solid fa-box',
-            self::Flight => 'fa-solid fa-plane',
-            self::Ticket => 'fa-solid fa-ticket',
-            self::GithubIssue => 'fa-solid fa-circle-dot',
-            self::GithubPullRequest => 'fa-solid fa-code-pull-request',
-            self::Otp => 'fa-solid fa-key',
-            self::Invoice => 'fa-solid fa-file-invoice',
-            self::Subscription => 'fa-solid fa-arrows-rotate',
+            self::Parcel => 'sym sym-parcel',
+            self::Flight => 'sym sym-flight',
+            self::Ticket => 'sym sym-ticket',
+            self::GithubIssue => 'sym sym-issue',
+            self::GithubPullRequest => 'sym sym-pull-request',
+            self::Otp => 'sym sym-key',
+            self::Invoice => 'sym sym-invoice',
+            self::Subscription => 'sym sym-subscription',
         };
     }
 

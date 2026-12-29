@@ -93,7 +93,7 @@ empty panel.
 
     {% if rows is empty and insights is empty and undatedInsights is empty %}
         <div class="flex flex-col items-center justify-center gap-2 px-6 pb-8 pt-4 text-center">
-            <i class="fa-regular fa-calendar-check text-2xl text-ink-faint" aria-hidden="true"></i>
+            <i class="sym sym-event-confirmed text-2xl text-ink-faint" aria-hidden="true"></i>
             <p class="text-sm text-ink">{{ 'calendar.soon.empty'|trans }}</p>
             <p class="text-xs text-ink-faint max-w-xs">{{ 'calendar.soon.empty_hint'|trans }}</p>
         </div>
@@ -215,7 +215,7 @@ empty panel.
                                             {% if row_shared %}
                                                 <p class="mt-0.5 flex items-center gap-1.5 text-xs text-ink-faint" data-soon-shared="{{ row_shared.editable ? 'edit' : 'read' }}"
                                                    title="{{ 'calendar.shared.from_mailbox'|trans({ '%mailbox%': row_shared.mailbox.displayAddress }) }}">
-                                                    <i class="fa-solid {{ row_shared.editable ? 'fa-users' : 'fa-lock' }} text-[10px]" aria-hidden="true"></i>
+                                                    <i class="sym {{ row_shared.editable ? 'sym-people' : 'sym-lock' }} text-[10px]" aria-hidden="true"></i>
                                                     <span class="truncate">{{ row_shared.mailbox.label }}</span>
                                                 </p>
                                             {% endif %}
@@ -226,7 +226,7 @@ empty panel.
                                                    class="mt-1 inline-flex max-w-full items-center gap-1.5
                                                           text-xs text-ink-faint hover:text-accent hover:underline"
                                                    title="{{ row_from }}">
-                                                    <i class="fa-regular fa-envelope text-[10px] shrink-0" aria-hidden="true"></i>
+                                                    <i class="sym sym-mail text-[10px] shrink-0" aria-hidden="true"></i>
                                                     <span class="truncate">{{ row_from }}</span>
                                                 </a>
                                             {% endif %}
@@ -246,7 +246,7 @@ empty panel.
                                                       text-xs font-medium bg-accent hover:bg-accent-strong text-accent-ink
                                                       transition-colors"
                                                title="{{ row_join }}">
-                                                <i class="fa-solid fa-video text-[11px]" aria-hidden="true"></i>
+                                                <i class="sym sym-video text-[11px]" aria-hidden="true"></i>
                                                 <span class="sr-only">{{ row_join }}</span>
                                             </a>
                                         {% endif %}

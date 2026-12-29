@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "./tom-select.css";
 @import "./motion.css";
+@import "./symbols.css";
 
 @variant dark (&:where(.dark, .dark *));
 
@@ -2877,7 +2878,7 @@
         color: var(--color-ink-faint);
     }
 
-    [data-reading-placeholder] .fa-envelope-open {
+    [data-reading-placeholder] .sym-mail-open {
         font-size: 2rem;
         opacity: 0.6;
     }
@@ -7231,20 +7232,8 @@ html[data-list-star="always"] [data-row-star] {
     }
 
     .row-icon {
-        width: 1.125rem;
-        height: 1.125rem;
-        fill: none;
-        stroke: currentColor;
-        stroke-width: 1.75;
-        stroke-linecap: round;
-        stroke-linejoin: round;
+        font-size: 0.9375rem;
     }
-}
-
-/* On: starred, and pinned, which is the thumbtack without its outline class. */
-.row-icon-on,
-.row-icon[data-icon="pin"]:not(.pin-outline) {
-    fill: currentColor;
 }
 
 /*
@@ -7459,8 +7448,7 @@ html[data-list-star="always"] [data-row-star] {
             }
 
             .row-icon {
-                width: 1rem;
-                height: 1rem;
+                font-size: 0.8125rem;
             }
         }
     }
@@ -7527,19 +7515,6 @@ html[data-list-star="always"] [data-row-star] {
             }
         }
     }
-}
-
-/*
-   An unpinned thumbtack drawn in outline (#654), like the star beside it.
-   Font Awesome Free has no outline thumbtack — fa-regular draws a missing-
-   glyph box for it — so the solid glyph is stroked and left unfilled. The
-   stroke is currentColor, so the button's hover colour reaches it as it
-   reaches the star. One pixel because that is the star's own line at the
-   row's 14px: thicker, and the narrow parts of the tack fill in solid.
-*/
-.pin-outline {
-    -webkit-text-fill-color: transparent;
-    -webkit-text-stroke: 1px currentColor;
 }
 
 /* A link in the body has to LOOK like one.

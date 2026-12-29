@@ -48,7 +48,7 @@ Accepts:
                         <button type="submit" role="switch" aria-checked="{{ on ? 'true' : 'false' }}"
                                 class="w-10 h-8 flex items-center justify-center rounded-lg hover:bg-hover transition-colors cursor-pointer"
                                 aria-label="{{ (on ? 'settings.accounts.services.turn_off' : 'settings.accounts.services.turn_on')|trans({ '%service%': serviceName, '%account%': account.label }) }}">
-                            <i class="fa-solid {{ on ? 'fa-toggle-on text-success' : 'fa-toggle-off text-ink-faint' }} text-xl" aria-hidden="true"></i>
+                            <i class="sym {{ on ? 'sym-toggle-on text-success' : 'sym-toggle-off text-ink-faint' }} text-xl" aria-hidden="true"></i>
                         </button>
                     </form>
                 {% endif %}
@@ -64,7 +64,7 @@ Accepts:
                 <input type="hidden" name="_token" value="{{ csrf_token('account-purge-mail' ~ account.id) }}">
                 <button type="submit"
                         class="h-8 px-3 inline-flex items-center gap-2 rounded-lg text-sm font-medium text-danger hover:bg-danger-soft transition-colors cursor-pointer">
-                    <i class="fa-solid fa-broom" aria-hidden="true"></i>
+                    <i class="sym sym-clean-up" aria-hidden="true"></i>
                     {{ 'settings.accounts.services.purge'|trans }}
                 </button>
             </form>

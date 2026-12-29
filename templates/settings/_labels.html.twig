@@ -31,7 +31,7 @@ Variables:
                 style="padding-left: {{ 16 + label.depth * 14 }}px">
 
                 {% if label.isSystem %}
-                    <i class="fa-solid fa-inbox w-3.5 text-xs text-ink-faint shrink-0" aria-hidden="true"></i>
+                    <i class="sym sym-inbox w-3.5 text-xs text-ink-faint shrink-0" aria-hidden="true"></i>
                 {% else %}
                     <span class="w-2.5 h-2.5 rounded-full shrink-0
                         {{ {
@@ -80,7 +80,7 @@ Variables:
                             aria-label="{{ 'settings.labels.edit'|trans({ '%name%': label|label_name }) }}"
                             title="{{ 'label.form.edit_title'|trans }}"
                         >
-                            <i class="fa-solid fa-pen text-xs" aria-hidden="true"></i>
+                            <i class="sym sym-edit text-xs" aria-hidden="true"></i>
                         </button>
 
                         {# Opens the delete dialog rather than posting: a label
@@ -95,7 +95,7 @@ Variables:
                             aria-label="{{ 'settings.labels.delete'|trans({ '%name%': label|label_name }) }}"
                             title="{{ 'label.form.delete'|trans }}"
                         >
-                            <i class="fa-solid fa-trash text-xs" aria-hidden="true"></i>
+                            <i class="sym sym-delete text-xs" aria-hidden="true"></i>
                         </button>
                     {% endif %}
 
@@ -107,7 +107,7 @@ Variables:
                             aria-label="{{ label.isVisible ? 'settings.labels.hide'|trans : 'settings.labels.show'|trans }}"
                             title="{{ label.isVisible ? 'settings.labels.hide'|trans : 'settings.labels.show'|trans }}"
                         >
-                            <i class="fa-solid {{ label.isVisible ? 'fa-eye text-accent' : 'fa-eye-slash' }} text-sm" aria-hidden="true"></i>
+                            <i class="sym {{ label.isVisible ? 'sym-show text-accent' : 'sym-hide' }} text-sm" aria-hidden="true"></i>
                         </button>
                     </form>
                 </div>

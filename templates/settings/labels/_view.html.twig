@@ -21,8 +21,8 @@ Accepts nothing: reads the signed-in user.
      data-settings--toggle-token-value="{{ csrf_token('labels_view_toggle') }}">
 
     {% for row in [
-        { key: 'by_account',        icon: 'fa-solid fa-at',     on: app.user.labelsByAccount },
-        { key: 'folders_in_labels', icon: 'fa-solid fa-folder', on: app.user.foldersInLabels },
+        { key: 'by_account',        icon: 'sym sym-email-address',     on: app.user.labelsByAccount },
+        { key: 'folders_in_labels', icon: 'sym sym-folder', on: app.user.foldersInLabels },
     ] %}
         {% set name = ('settings.labels.' ~ row.key ~ '.title')|trans %}
         <div class="flex items-start justify-between gap-3" data-label-view="{{ row.key }}">

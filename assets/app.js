@@ -26,7 +26,7 @@ import { watchForMailChanges } from './mail_writes.js';
  * away. That is not a trade worth making for a mail client whose whole reason
  * to have a CSP is that it renders other people's HTML.
  *
- * So both stylesheets are <link>ed from templates/_layout/app.html.twig
+ * So the stylesheet is <link>ed from templates/_layout/app.html.twig
  * instead, which is what the AssetMapper documentation recommends for CSS
  * anyway. See App\Security\Csp\ContentSecurityPolicyListener.
  */

@@ -234,7 +234,7 @@ final class InsightHarvesterTest extends KernelTestCase
 
             public function icon(): string
             {
-                return 'fa-solid fa-bug';
+                return 'sym sym-bug';
             }
 
             public function priority(): int
@@ -307,7 +307,7 @@ final class InsightHarvesterTest extends KernelTestCase
 
             public function icon(): string
             {
-                return 'fa-solid fa-box';
+                return 'sym sym-parcel';
             }
 
             public function priority(): int

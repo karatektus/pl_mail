@@ -74,14 +74,14 @@ Accepts:
     <div class="flex-1 min-h-0 overflow-y-auto px-6 pb-4 space-y-4 max-md:px-4">
         {% if error %}
             <div role="alert" class="flex items-start gap-2.5 rounded-lg alert-danger px-3.5 py-3 text-sm text-danger">
-                <i class="fa-solid fa-circle-exclamation mt-0.5 shrink-0" aria-hidden="true"></i>
+                <i class="sym sym-error mt-0.5 shrink-0" aria-hidden="true"></i>
                 <p>{{ error }}</p>
             </div>
         {% endif %}
 
         {% if readOnly %}
             <p class="flex items-start gap-2.5 rounded-lg bg-sunken px-3.5 py-3 text-sm text-ink-muted">
-                <i class="fa-solid fa-lock mt-0.5 shrink-0" aria-hidden="true"></i>
+                <i class="sym sym-lock mt-0.5 shrink-0" aria-hidden="true"></i>
                 {{ 'tasks.read_only'|trans }}
             </p>
         {% endif %}
@@ -120,7 +120,7 @@ Accepts:
                                             aria-label="{{ 'tasks.editor.step_delete'|trans({ '%title%': step.title }) }}"
                                             title="{{ 'tasks.editor.step_delete'|trans({ '%title%': step.title }) }}"
                                             class="w-6 h-6 shrink-0 rounded text-ink-faint hover:text-danger hover:bg-hover cursor-pointer">
-                                        <i class="fa-solid fa-xmark text-xs" aria-hidden="true"></i>
+                                        <i class="sym sym-close text-xs" aria-hidden="true"></i>
                                     </button>
                                     {% endif %}
                                 </li>
@@ -209,7 +209,7 @@ Accepts:
                             <ul class="space-y-1">
                                 {% for attachment in task.attachments %}
                                     <li class="flex items-center gap-2 text-sm" data-task-attachment="{{ attachment.id }}">
-                                        <i class="fa-solid fa-paperclip text-ink-faint shrink-0" aria-hidden="true"></i>
+                                        <i class="sym sym-attachment text-ink-faint shrink-0" aria-hidden="true"></i>
                                         {# A foreign link leaves through the browser, with no referrer.
                                            It is http or https, or the converter never stored it. #}
                                         {% if attachment.isStoredHere %}
@@ -230,7 +230,7 @@ Accepts:
                                                 aria-label="{{ 'tasks.attachments.delete'|trans({ '%name%': attachment.filename }) }}"
                                                 title="{{ 'tasks.attachments.delete'|trans({ '%name%': attachment.filename }) }}"
                                                 class="w-6 h-6 shrink-0 rounded text-ink-faint hover:text-danger hover:bg-hover cursor-pointer">
-                                            <i class="fa-solid fa-xmark text-xs" aria-hidden="true"></i>
+                                            <i class="sym sym-close text-xs" aria-hidden="true"></i>
                                         </button>
                                         {% endif %}
                                     </li>
@@ -317,7 +317,7 @@ Accepts:
                 class="peer group/tick flex items-center justify-center size-4 shrink-0 rounded-full border border-ink-faint transition-colors cursor-pointer hover:border-accent
                        disabled:cursor-default disabled:hover:border-ink-faint
                        aria-checked:border-accent aria-checked:bg-accent aria-checked:text-accent-ink">
-            <i class="fa-solid fa-check text-[0.5rem] invisible group-aria-checked/tick:visible" aria-hidden="true"></i>
+            <i class="sym sym-check text-[0.5rem] invisible group-aria-checked/tick:visible" aria-hidden="true"></i>
         </button>
         <input type="text" name="steps[]" form="task-editor" autocomplete="off"
                value="{{ title }}"
@@ -335,7 +335,7 @@ Accepts:
                 title="{{ 'tasks.editor.step_remove'|trans }}"
                 {% if title|trim is empty %}disabled{% endif %}
                 class="w-6 h-6 shrink-0 rounded text-ink-faint hover:text-danger hover:bg-hover cursor-pointer disabled:invisible">
-            <i class="fa-solid fa-xmark text-xs" aria-hidden="true"></i>
+            <i class="sym sym-close text-xs" aria-hidden="true"></i>
         </button>
     </li>
 {% endmacro %}

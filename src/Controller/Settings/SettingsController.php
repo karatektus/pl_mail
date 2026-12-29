@@ -75,18 +75,18 @@ final class SettingsController extends AbstractController
      * One icon per AI feature, here rather than on the enum.
      *
      * AiFeature is domain vocabulary that workers and handlers read; a
-     * FontAwesome class on it would put a stylesheet's spelling inside the
+     * CSS class on it would put a stylesheet's spelling inside the
      * thing that decides whether a model may be asked anything. Keyed by the
      * enum's own value so a feature added later fails loudly on this page
      * rather than rendering a row with no icon.
      */
     private const array AI_FEATURE_ICONS = [
-        'search'       => 'fa-solid fa-magnifying-glass',
-        'categorise'   => 'fa-solid fa-inbox',
-        'writing_help' => 'fa-solid fa-wand-magic-sparkles',
-        'summary'      => 'fa-solid fa-align-left',
-        'contact_help' => 'fa-solid fa-address-card',
-        'translation'  => 'fa-solid fa-language',
+        'search'       => 'sym sym-search',
+        'categorise'   => 'sym sym-inbox',
+        'writing_help' => 'sym sym-ai',
+        'summary'      => 'sym sym-summary',
+        'contact_help' => 'sym sym-contact-card',
+        'translation'  => 'sym sym-translate',
     ];
 
     public function __construct(

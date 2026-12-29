@@ -65,7 +65,7 @@ self-contained: no {% extends %}, no block dependencies.
         title="{{ 'message.back'|trans }}"
         class="action-btn flex items-center justify-center h-8 rounded-lg text-ink-muted hover:text-ink hover:bg-hover transition-colors"
     >
-        <i class="fa-solid fa-arrow-left text-sm" aria-hidden="true"></i>
+        <i class="sym sym-back text-sm" aria-hidden="true"></i>
         <span class="action-btn-label">{{ 'message.back'|trans }}</span>
     </button>
 
@@ -84,8 +84,8 @@ self-contained: no {% extends %}, no block dependencies.
         {% set placement = mail_placement(subject) %}
 
         {% if placement == 'normal' and rights.mayOrganize %}
-            {{ tbtn('click->mail--message-actions#archive', 'fa-solid fa-box-archive', 'toolbar.actions.archive'|trans) }}
-            {{ tbtn('click->mail--message-actions#trash', 'fa-solid fa-trash', 'toolbar.actions.delete'|trans) }}
+            {{ tbtn('click->mail--message-actions#archive', 'sym sym-archive', 'toolbar.actions.archive'|trans) }}
+            {{ tbtn('click->mail--message-actions#trash', 'sym sym-delete', 'toolbar.actions.delete'|trans) }}
         {% endif %}
 
         {# The bin's own two, as its row offers them: the way back, and the
@@ -97,7 +97,7 @@ self-contained: no {% extends %}, no block dependencies.
            (ThreadStatusController::purge()). The question travels as a param
            for the reason the row's does: see mail--message-row#purge. #}
         {% if placement == 'trash' and rights.mayOrganize %}
-            {{ tbtn('click->mail--message-actions#restore', 'fa-solid fa-inbox', 'discarded.actions.restore'|trans) }}
+            {{ tbtn('click->mail--message-actions#restore', 'sym sym-restore', 'discarded.actions.restore'|trans) }}
 
             {% if app.user and app.user.deleteNowButtons %}
                 <button type="button"
@@ -108,7 +108,7 @@ self-contained: no {% extends %}, no block dependencies.
                         class="action-btn flex items-center justify-center h-8 rounded-lg
                                text-ink-muted hover:text-danger hover:bg-danger-soft
                                transition-colors duration-100 cursor-pointer">
-                    <i class="fa-solid fa-fire text-[15px]" aria-hidden="true"></i>
+                    <i class="sym sym-purge text-[15px]" aria-hidden="true"></i>
                     <span class="action-btn-label">{{ 'discarded.actions.purge'|trans }}</span>
                 </button>
             {% endif %}
@@ -125,7 +125,7 @@ self-contained: no {% extends %}, no block dependencies.
         {% endif %}
 
         {% if rights.mayFlag %}
-            {{ tbtn('click->mail--message-actions#markUnread', 'fa-regular fa-envelope', 'toolbar.actions.mark_unread'|trans) }}
+            {{ tbtn('click->mail--message-actions#markUnread', 'sym sym-mark-unread', 'toolbar.actions.mark_unread'|trans) }}
         {% endif %}
 
         {# Pin (#654), where the row offers it: not for mail in the bin or
@@ -145,7 +145,7 @@ self-contained: no {% extends %}, no block dependencies.
                     class="action-btn flex items-center justify-center h-8 rounded-lg
                            text-ink-muted hover:text-ink hover:bg-hover
                            transition-colors duration-100 cursor-pointer">
-                <i class="fa-solid fa-thumbtack text-[15px] {{ pinned ? 'text-accent' : 'rotate-45 pin-outline' }}" aria-hidden="true"></i>
+                <i class="sym sym-pin text-[15px] {{ pinned ? 'sym-fill text-accent' : 'rotate-45' }}" aria-hidden="true"></i>
                 <span class="action-btn-label">{{ pinned ? 'toolbar.actions.unpin'|trans : 'toolbar.actions.pin'|trans }}</span>
             </button>
         {% endif %}
@@ -174,7 +174,7 @@ self-contained: no {% extends %}, no block dependencies.
                         class="action-btn flex items-center justify-center h-8 rounded-lg
                                {{ snoozedUntil ? 'text-info bg-info/10' : 'text-ink-muted' }} hover:text-ink hover:bg-hover
                                transition-colors duration-100 cursor-pointer">
-                    <i class="fa-solid fa-clock text-[15px]" aria-hidden="true"></i>
+                    <i class="sym sym-snooze text-[15px]" aria-hidden="true"></i>
                     <span class="action-btn-label">{{ 'toolbar.actions.snooze'|trans }}</span>
                 </button>
 
@@ -226,7 +226,7 @@ self-contained: no {% extends %}, no block dependencies.
         <span data-shared-rights
               class="inline-flex items-center gap-1.5 h-6 px-2 rounded-full bg-hover text-xs text-ink-muted"
               title="{{ (rights.mayOrganize ? 'message.shared.organize_hint' : 'message.shared.read_hint')|trans({'%mailbox%': account_label(thread.account)}) }}">
-            <i class="fa-solid fa-user-group text-[10px]" aria-hidden="true"></i>
+            <i class="sym sym-team text-[10px]" aria-hidden="true"></i>
             {{ (rights.mayOrganize ? 'message.shared.organize' : 'message.shared.read')|trans }}
         </span>
     {% endif %}
@@ -305,7 +305,7 @@ self-contained: no {% extends %}, no block dependencies.
                data-action="click->mail--mail-pane#open"
                data-show-conversation
                class="inline-flex items-center gap-1.5 -mt-4 mb-5 text-xs text-ink-muted hover:text-accent transition-colors">
-                <i class="fa-solid fa-comments text-[11px]" aria-hidden="true"></i>
+                <i class="sym sym-conversation text-[11px]" aria-hidden="true"></i>
                 {{ 'thread.show_conversation'|trans({ '%count%': thread.messageCount }) }}
             </a>
         {% endif %}

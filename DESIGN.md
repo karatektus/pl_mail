@@ -764,13 +764,18 @@ The composer docks at the bottom right as a floating card on desktop and becomes
 
 ## Iconography
 
-- **Font Awesome Free 7**, vendored through the importmap. `fa-solid` is the default. `fa-regular`
-  is for the lighter outline glyphs (envelope, calendar, clock) and for the "off" half of a toggle,
-  such as an unstarred star. Icons are 16px (`w-4`, centred) beside a label, in the label's ink.
-  Decorative icons get `aria-hidden="true"`.
-- **Inline SVG is the exception.** The inbox category tabs draw Heroicons (outline at rest, solid for
-  the tab you are on), and checkboxes draw their tick and dash in a 10×10 viewBox with
-  `stroke="currentColor"`.
+- **Material Symbols, Outlined**, one weight everywhere (#1344). Every icon is outline. `sym-fill`
+  fills it for the "on" half of a toggle: a starred star, a pinned pin, the tab you are on. Icons
+  are 16px (`w-4`, centred) beside a label, in the label's ink. Decorative icons get
+  `aria-hidden="true"`.
+- **One icon per concept.** Markup names a concept, `<i class="sym sym-archive">`, never a glyph.
+  [assets/icons/catalogue.txt](assets/icons/catalogue.txt) says which glyph each concept is, so
+  Archive is the same picture on a row, in the message toolbar, in a menu and on the phone's action
+  sheet. A new icon is a new line there and a run of `bin/build-icons`, which fetches a font holding
+  only the catalogue's glyphs; a test refuses a `sym-` class the catalogue does not declare.
+- **Logos are files.** Material Symbols has no brand marks, so Google, Microsoft, GitHub, Android,
+  Dropbox and Google Drive are SVG files in `assets/icons/brands/`, drawn as a mask in the current
+  colour. No icon is inline SVG.
 - **The mark** is "pl", drawn as seven round-capped strokes on a 48-unit grid. It comes in
   colourways. **Berry**, a violet-to-rose sweep, is the default, and the mark follows the theme when
   linked. Always draw it through `_partials/_logo_mark.html.twig` and never redraw its geometry. It

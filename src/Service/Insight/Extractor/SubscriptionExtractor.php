@@ -118,7 +118,7 @@ final readonly class SubscriptionExtractor implements InsightExtractorInterface
 
     public function icon(): string
     {
-        return 'fa-solid fa-arrows-rotate';
+        return 'sym sym-subscription';
     }
 
     public function priority(): int

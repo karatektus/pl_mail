@@ -451,7 +451,7 @@ export default class extends Controller {
         html += `<button type="button" data-when="month" data-key="month" aria-label="${esc(L.anotherDay)}"
             class="w-11 shrink-0 h-12 flex items-center justify-center rounded-xl border border-dashed border-line
                    text-ink-muted hover:bg-hover transition-colors cursor-pointer">
-            <i class="fa-regular fa-calendar" aria-hidden="true"></i>
+            <i class="sym sym-calendar" aria-hidden="true"></i>
         </button>`;
         return `<div class="@container"><div class="flex gap-1.5">${html}</div></div>`;
     }
@@ -488,13 +488,13 @@ export default class extends Controller {
             aria-label="${esc(label)}" ${off ? "disabled" : ""}
             class="w-8 h-8 shrink-0 flex items-center justify-center rounded-lg transition-colors
                    ${off ? "text-ink-faint/40 cursor-default" : "text-ink-muted hover:bg-hover cursor-pointer"}">
-            <i class="fa-solid ${icon} text-xs" aria-hidden="true"></i></button>`;
+            <i class="sym ${icon} text-xs" aria-hidden="true"></i></button>`;
 
         return `<div>
             <div class="flex items-center gap-1 mb-1.5">
-                ${arrow(-1, "fa-chevron-left", L.previousMonth, prevOff)}
+                ${arrow(-1, "sym-chevron-left", L.previousMonth, prevOff)}
                 <span class="flex-1 text-center text-sm font-semibold text-ink" aria-live="polite">${esc(title)}</span>
-                ${arrow(1, "fa-chevron-right", L.nextMonth, nextOff)}
+                ${arrow(1, "sym-chevron-right", L.nextMonth, nextOff)}
                 <button type="button" data-when="month" data-key="month-close"
                     class="ml-1 h-7 px-2.5 rounded-lg text-xs text-ink-muted hover:bg-hover transition-colors cursor-pointer">${esc(L.backToWeek)}</button>
             </div>

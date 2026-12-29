@@ -92,7 +92,7 @@ console to say why. Turbo leaves a link carrying `download` to the browser.
              data-action="error->ui--broken-image#remove"
              class="w-8 h-8 shrink-0 rounded object-cover bg-sunken">
     {% else %}
-        <i class="fa-solid fa-paperclip text-[11px] shrink-0" aria-hidden="true"></i>
+        <i class="sym sym-attachment text-[11px] shrink-0" aria-hidden="true"></i>
     {% endif %}
     {# NO WIDTH OF ITS OWN. The name takes the room the row has and is cut
        only when even a whole row is too narrow for it: the chip is
@@ -147,7 +147,7 @@ console to say why. Turbo leaves a link carrying `download` to the browser.
                    title="{{ 'attachment.preview.download'|trans }}"
                    class="flex shrink-0 items-center px-2 border-l border-line text-ink-faint hover:text-ink hover:bg-hover transition-colors
                           {{ targets is empty ? 'rounded-r-lg' }} focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent">
-                    <i class="fa-solid fa-download text-[11px]" aria-hidden="true"></i>
+                    <i class="sym sym-download text-[11px]" aria-hidden="true"></i>
                 </a>
             {% else %}
                 <a href="{{ path('app_mail_attachment', { id: part.id }) }}?download=1"
@@ -164,7 +164,7 @@ console to say why. Turbo leaves a link carrying `download` to the browser.
                         aria-label="{{ 'message.save_to'|trans }}"
                         class="shrink-0 px-2 border-l border-line text-ink-faint hover:text-ink hover:bg-hover transition-colors
                                rounded-r-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent">
-                    <i class="fa-solid fa-cloud-arrow-up text-[11px]" aria-hidden="true"></i>
+                    <i class="sym sym-cloud-upload text-[11px]" aria-hidden="true"></i>
                 </button>
             {% endif %}
         </div>
@@ -195,7 +195,7 @@ console to say why. Turbo leaves a link carrying `download` to the browser.
                                    hover:bg-hover hover:text-ink transition-colors text-left">
                         <i class="{{ integration.provider.icon }} w-4 text-center" aria-hidden="true"></i>
                         <span class="truncate">{{ integration.name }}</span>
-                        <i class="fa-solid fa-chevron-right ml-auto text-[9px] text-ink-faint" aria-hidden="true"></i>
+                        <i class="sym sym-chevron-right ml-auto text-[9px] text-ink-faint" aria-hidden="true"></i>
                     </button>
                 {% endfor %}
             </div>

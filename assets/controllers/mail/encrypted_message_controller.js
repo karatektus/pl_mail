@@ -393,7 +393,7 @@ export default class extends Controller {
             link.href = url;
             link.download = part.filename ?? "attachment";
             link.className = "inline-flex items-center gap-1.5 rounded-lg border border-line bg-raised px-2.5 py-1.5 text-xs text-ink hover:bg-hover";
-            icon.className = "fa-solid fa-paperclip text-ink-faint text-[11px]";
+            icon.className = "sym sym-attachment text-ink-faint text-[11px]";
             icon.setAttribute("aria-hidden", "true");
             link.append(icon, document.createTextNode(` ${part.filename ?? "attachment"}`));
 

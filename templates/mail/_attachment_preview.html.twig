@@ -85,7 +85,7 @@ password opened it.
         {# ── Toolbar ─────────────────────────────────────────────────────── #}
         <div class="shrink-0 flex items-center gap-3 border-b border-line px-4 py-2
                     group-data-[filled]/modal:py-1">
-            <i class="fa-solid fa-file-pdf text-danger shrink-0" aria-hidden="true"></i>
+            <i class="sym sym-pdf text-danger shrink-0" aria-hidden="true"></i>
 
             <span class="truncate text-sm font-medium text-ink" title="{{ part.filename }}">
                 {{ part.filename ?: 'attachment.preview.untitled'|trans }}
@@ -102,7 +102,7 @@ password opened it.
                             data-action="mail--pdf-sign#useSaved"
                             class="mr-1 inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium
                                    text-ink-soft hover:bg-hover hover:text-ink transition-colors cursor-pointer">
-                        <i class="fa-solid fa-stamp text-[11px]" aria-hidden="true"></i>
+                        <i class="sym sym-approval text-[11px]" aria-hidden="true"></i>
                         {{ 'attachment.sign.use_saved'|trans }}
                     </button>
                 {% endif %}
@@ -113,7 +113,7 @@ password opened it.
                         data-action="mail--pdf-sign#openText"
                         class="inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium
                                text-ink-soft hover:bg-hover hover:text-ink transition-colors cursor-pointer">
-                    <i class="fa-solid fa-font text-[11px]" aria-hidden="true"></i>
+                    <i class="sym sym-font text-[11px]" aria-hidden="true"></i>
                     {{ 'attachment.sign.text'|trans }}
                 </button>
 
@@ -121,7 +121,7 @@ password opened it.
                         data-action="mail--pdf-sign#open"
                         class="mr-1 inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium
                                text-ink-soft hover:bg-hover hover:text-ink transition-colors cursor-pointer">
-                    <i class="fa-solid fa-signature text-[11px]" aria-hidden="true"></i>
+                    <i class="sym sym-signature text-[11px]" aria-hidden="true"></i>
                     {{ 'attachment.sign.action'|trans }}
                 </button>
 
@@ -130,7 +130,7 @@ password opened it.
                         aria-label="{{ 'attachment.preview.zoom_out'|trans }}"
                         class="flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted
                                hover:bg-hover hover:text-ink transition-colors cursor-pointer">
-                    <i class="fa-solid fa-minus text-xs" aria-hidden="true"></i>
+                    <i class="sym sym-minus text-xs" aria-hidden="true"></i>
                 </button>
 
                 <button type="button"
@@ -138,7 +138,7 @@ password opened it.
                         aria-label="{{ 'attachment.preview.zoom_in'|trans }}"
                         class="flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted
                                hover:bg-hover hover:text-ink transition-colors cursor-pointer">
-                    <i class="fa-solid fa-plus text-xs" aria-hidden="true"></i>
+                    <i class="sym sym-add text-xs" aria-hidden="true"></i>
                 </button>
 
                 {# ?download=1 and the download attribute, both: the query
@@ -151,7 +151,7 @@ password opened it.
                    aria-label="{{ 'attachment.preview.download'|trans }}"
                    class="flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted
                           hover:bg-hover hover:text-ink transition-colors">
-                    <i class="fa-solid fa-download text-xs" aria-hidden="true"></i>
+                    <i class="sym sym-download text-xs" aria-hidden="true"></i>
                 </a>
 
                 {# The same file with its encryption taken off, saved in the
@@ -165,7 +165,7 @@ password opened it.
                         title="{{ 'attachment.preview.download_unlocked'|trans }}"
                         class="flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted
                                hover:bg-hover hover:text-ink transition-colors cursor-pointer">
-                    <i class="fa-solid fa-lock-open text-xs" aria-hidden="true"></i>
+                    <i class="sym sym-unlock text-xs" aria-hidden="true"></i>
                 </button>
 
                 {# Not below md, where every dialog is the whole screen. #}
@@ -177,11 +177,11 @@ password opened it.
                         title="{{ 'attachment.preview.fill_window'|trans }}"
                         class="flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted
                                hover:bg-hover hover:text-ink transition-colors cursor-pointer max-md:hidden">
-                    {# The swap is on the spans, not the icons: Font Awesome's own
-                       `display` on .fa-solid is unlayered and beats Tailwind's
+                    {# The swap is on the spans, not the icons: the
+                       `display` on .sym is unlayered and beats Tailwind's
                        `hidden`, so on the <i> both glyphs showed at once. #}
-                    <span class="group-data-[filled]/modal:hidden"><i class="fa-solid fa-expand text-xs" aria-hidden="true"></i></span>
-                    <span class="hidden group-data-[filled]/modal:inline"><i class="fa-solid fa-compress text-xs" aria-hidden="true"></i></span>
+                    <span class="group-data-[filled]/modal:hidden"><i class="sym sym-full-view text-xs" aria-hidden="true"></i></span>
+                    <span class="hidden group-data-[filled]/modal:inline"><i class="sym sym-exit-full-view text-xs" aria-hidden="true"></i></span>
                 </button>
 
                 {# The dialog's own close button is in the title row, which is
@@ -193,7 +193,7 @@ password opened it.
                         class="hidden h-8 w-8 items-center justify-center rounded-lg text-ink-muted
                                hover:bg-hover hover:text-ink transition-colors cursor-pointer
                                group-data-[filled]/modal:flex">
-                    <i class="fa-solid fa-xmark text-sm" aria-hidden="true"></i>
+                    <i class="sym sym-close text-sm" aria-hidden="true"></i>
                 </button>
             </div>
         </div>
@@ -244,7 +244,7 @@ password opened it.
                             class="absolute bottom-full -right-2 mb-1.5 flex h-5 w-5 items-center justify-center
                                    rounded-full bg-accent text-on-accent text-[10px] cursor-pointer
                                    hover:bg-accent-strong">
-                        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                        <i class="sym sym-close" aria-hidden="true"></i>
                     </button>
                     <span data-resize
                           class="absolute -right-2.5 -bottom-2.5 h-3 w-3 cursor-nwse-resize
@@ -255,7 +255,7 @@ password opened it.
             <div data-mail--pdf-viewer-target="status"
                  class="flex flex-col items-center justify-center gap-2 py-12 text-ink-faint"
                  aria-live="polite">
-                <i class="fa-solid fa-circle-notch fa-spin text-2xl" aria-hidden="true"></i>
+                <i class="sym sym-loading sym-spin text-2xl" aria-hidden="true"></i>
                 <p class="text-sm">{{ 'attachment.preview.loading'|trans }}</p>
             </div>
 
@@ -268,7 +268,7 @@ password opened it.
                   class="mx-auto flex max-w-sm flex-col gap-3 py-12"
                   aria-labelledby="pdf-unlock-heading">
                 <div class="flex flex-col items-center gap-2 text-center text-ink-soft">
-                    <i class="fa-solid fa-lock text-2xl text-ink-faint" aria-hidden="true"></i>
+                    <i class="sym sym-lock text-2xl text-ink-faint" aria-hidden="true"></i>
                     <p id="pdf-unlock-heading" class="text-sm">{{ 'attachment.preview.password.prompt'|trans }}</p>
                 </div>
 
@@ -311,7 +311,7 @@ password opened it.
         <p data-mail--pdf-sign-target="placing" hidden
            class="shrink-0 border-t border-line bg-accent/10 px-4 py-2 text-xs text-ink-soft"
            aria-live="polite">
-            <i class="fa-solid fa-arrow-pointer mr-1.5" aria-hidden="true"></i>
+            <i class="sym sym-pointer mr-1.5" aria-hidden="true"></i>
             {{ 'attachment.sign.placing'|trans }}
         </p>
 
@@ -332,7 +332,7 @@ password opened it.
                     data-action="mail--pdf-sign#insertDate"
                     class="inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs text-ink-muted
                            hover:bg-hover hover:text-ink transition-colors cursor-pointer">
-                <i class="fa-regular fa-calendar text-[11px]" aria-hidden="true"></i>
+                <i class="sym sym-calendar text-[11px]" aria-hidden="true"></i>
                 {{ 'attachment.sign.today'|trans }}
             </button>
 

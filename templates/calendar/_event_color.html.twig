@@ -51,7 +51,7 @@ reads those three.
         class="absolute left-1.5 top-1/2 -translate-y-1/2 size-7 rounded-full flex items-center justify-center
                ring-1 ring-inset ring-line cursor-pointer
                focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface">
-    <i class="fa-solid fa-chevron-down text-[9px]" data-calendar--event-color-target="chevron"
+    <i class="sym sym-chevron-down text-[9px]" data-calendar--event-color-target="chevron"
        style="color: {{ dot_hex|calendar_on_color }}" aria-hidden="true"></i>
 </button>
 
@@ -66,7 +66,7 @@ reads those three.
 
     <div class="relative">
         <label for="event-color-query" class="sr-only">{{ 'calendar.event.color.search'|trans }}</label>
-        <i class="fa-solid fa-magnifying-glass pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-ink-faint" aria-hidden="true"></i>
+        <i class="sym sym-search pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-ink-faint" aria-hidden="true"></i>
         <input id="event-color-query" type="search" autocomplete="off" spellcheck="false"
                placeholder="{{ 'calendar.event.color.search'|trans }}"
                data-calendar--event-color-target="query"
@@ -143,10 +143,10 @@ reads those three.
             class="group size-8 rounded-full flex items-center justify-center cursor-pointer ring-1 ring-inset ring-line
                    aria-pressed:outline-2 aria-pressed:outline-offset-2 aria-pressed:outline-ink
                    focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
-        {# The tick's visibility on a wrapper: Font Awesome's own display rule is
+        {# The tick's visibility on a wrapper: the icon's own display rule (.sym) is
            unlayered and outranks Tailwind's `hidden` on the <i> itself. #}
         <span class="hidden group-aria-pressed:flex" aria-hidden="true">
-            <i class="fa-solid fa-check text-xs" style="color: {{ swatch.ink }}"></i>
+            <i class="sym sym-check text-xs" style="color: {{ swatch.ink }}"></i>
         </span>
     </button>
 {% endmacro %}

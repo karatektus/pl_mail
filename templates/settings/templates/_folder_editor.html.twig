@@ -24,7 +24,7 @@ Variables:
 
         {% if errors|length %}
             <div role="alert" class="flex items-start gap-2.5 px-4 py-3 border-b border-line alert-danger text-sm text-danger">
-                <i class="fa-solid fa-circle-exclamation mt-0.5 shrink-0" aria-hidden="true"></i>
+                <i class="sym sym-error mt-0.5 shrink-0" aria-hidden="true"></i>
                 <div class="space-y-0.5">
                     {% for error in errors %}<p class="leading-snug">{{ error|trans }}</p>{% endfor %}
                 </div>

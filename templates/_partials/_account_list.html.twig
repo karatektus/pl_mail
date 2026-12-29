@@ -132,7 +132,7 @@
                             aria-label="{{ 'sidebar.accounts.menu'|trans({ '%account%': account_label(account) }) }}"
                             title="{{ 'sidebar.accounts.menu'|trans({ '%account%': account_label(account) }) }}"
                             class="relative w-4 h-6 flex items-center justify-center rounded text-ink-faint hover:text-ink hover:bg-hover cursor-pointer transition-colors">
-                        <i class="fa-solid fa-ellipsis-vertical text-[11px]" aria-hidden="true"></i>
+                        <i class="sym sym-more text-[11px]" aria-hidden="true"></i>
                     </button>
                     {# Opaque whatever the theme's glass, so nothing under it
                        shows through. It hangs straight under its own account
@@ -141,8 +141,8 @@
                          aria-label="{{ 'sidebar.accounts.menu'|trans({ '%account%': account_label(account) }) }}"
                          class="absolute top-full inset-x-0 mt-0.5 z-40 popover [--popover-alpha:1] [--pane-blur:0px] py-1 text-sm">
                         {% for _item in [
-                            { route: 'settings_account_folder_new', icon: 'fa-folder-plus', label: 'sidebar.accounts.new_folder'|trans, marker: 'data-account-folder-new' },
-                            { route: 'settings_account_folders', icon: 'fa-folder-open', label: 'sidebar.accounts.folders'|trans, marker: 'data-account-folders' },
+                            { route: 'settings_account_folder_new', icon: 'sym-new-folder', label: 'sidebar.accounts.new_folder'|trans, marker: 'data-account-folder-new' },
+                            { route: 'settings_account_folders', icon: 'sym-folder-open', label: 'sidebar.accounts.folders'|trans, marker: 'data-account-folders' },
                         ] %}
                             <button type="button" role="menuitem"
                                     data-controller="ui--modal"
@@ -152,7 +152,7 @@
                                     data-ui--modal-size-value="narrow"
                                     {{ _item.marker }}
                                     class="w-full flex items-center gap-2 px-3 py-1.5 text-left text-ink-soft hover:bg-hover hover:text-ink cursor-pointer">
-                                <i class="fa-solid {{ _item.icon }} w-4 text-xs text-ink-faint" aria-hidden="true"></i>
+                                <i class="sym {{ _item.icon }} w-4 text-xs text-ink-faint" aria-hidden="true"></i>
                                 <span>{{ _item.label }}</span>
                             </button>
                         {% endfor %}
@@ -171,7 +171,7 @@
                 data-action="click->settings--account-expand#toggle"
             >
                 <i data-settings--account-expand-target="chevron"
-                   class="fa-solid fa-chevron-right text-xs shrink-0 transition-transform duration-150
+                   class="sym sym-chevron-right text-xs shrink-0 transition-transform duration-150
                           {{ expanded ? 'rotate-90' : '' }}"></i>
             </button>
         </div>

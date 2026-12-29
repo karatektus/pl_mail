@@ -146,10 +146,10 @@ export default class extends Controller {
         const isOk = probe.ok === true;
 
         icon.className = isSkipped
-            ? "fa-solid fa-circle-minus mt-0.5 shrink-0 text-ink-faint"
+            ? "sym sym-off mt-0.5 shrink-0 text-ink-faint"
             : isOk
-                ? "fa-solid fa-circle-check mt-0.5 shrink-0 text-success"
-                : "fa-solid fa-circle-xmark mt-0.5 shrink-0 text-danger";
+                ? "sym sym-success mt-0.5 shrink-0 text-success"
+                : "sym sym-failed mt-0.5 shrink-0 text-danger";
 
         text.textContent = probe.message;
         text.classList.toggle("text-ink-faint", isSkipped);

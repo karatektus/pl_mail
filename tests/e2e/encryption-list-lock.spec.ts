@@ -77,7 +77,7 @@ async function expectLocked(row: Locator, subject: string): Promise<void> {
     const lock = row.locator("[data-row-subject] [data-row-encrypted]");
 
     await expect(lock).toBeVisible();
-    await expect(lock.locator("i.fa-solid.fa-lock")).toHaveAttribute("aria-hidden", "true");
+    await expect(lock.locator("i.sym.sym-lock")).toHaveAttribute("aria-hidden", "true");
     await expect(lock).toContainText("End-to-end encrypted");
     await expect(row).not.toContainText("Encrypted message");
     await expect(row.locator("[data-row-snippet]")).toHaveText("");
