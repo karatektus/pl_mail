@@ -1289,6 +1289,18 @@ class Message extends MessageModel
         return false;
     }
 
+    /** Whether the message is in the bin: it wears the Trash label. */
+    public function isInTrash(): bool
+    {
+        foreach ($this->labels as $label) {
+            if (LabelRole::Trash === $label->role) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /** Whether the message is in Spam. See isSetAside(). */
     /** This email's own pin, and not past its end. See $pinnedAt. */
     public function isPinned(?DateTimeImmutable $now = null): bool
