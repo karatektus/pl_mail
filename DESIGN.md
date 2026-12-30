@@ -382,8 +382,8 @@ Four traits follow from the audience:
 - **Honest.** A state says only what is true. The live-update dot stays neutral until a connection
   exists, a loading model gets breathing dots rather than a fake progress bar, and "no results"
   mentions the sync window when that is the reason.
-- **Self-contained.** No webfont, no CDN, no runtime request to a third party. Anything the app
-  draws, it ships: the icon font and the emoji font are vendored.
+- **Self-contained.** No CDN, no runtime request to a third party. Anything the app draws, it
+  ships: the icon font, the emoji font and the one optional typeface are vendored.
 - **Bilingual from the first line.** English and German, with German using the informal *du*.
   German runs about 30% longer, and layouts are designed at that length.
 
@@ -529,9 +529,11 @@ the separating. Pure grey on black makes a dark theme look like a terminal.
 ## Typography
 
 There is **one family: the platform's own interface face** (a `system-ui` stack). Every size is set
-in it. The app ships no webfont: a self-hosted install behind a firewall must not depend on a font
-CDN, and a 400 KB download to change the shape of the sidebar is a poor trade. Users can switch the
-interface to a Grotesk, Serif or Monospace stack, so nothing may depend on the metrics of one face.
+in it, and nobody downloads a font for it: a self-hosted install behind a firewall must not depend on
+a font CDN, and a download to change the shape of the sidebar is a poor trade unless it was asked for.
+Users can switch the interface to a Grotesk, Serif or Monospace stack, or to Google Sans, the one
+typeface that is vendored and fetched only where it is chosen. So nothing may depend on the metrics of
+one face.
 
 **Hierarchy comes from weight and ink, not size.** The interface lives at two sizes: 14px
 ({typography.body-md}) for content and controls, and 12px ({typography.caption}) for metadata. Only
@@ -837,7 +839,8 @@ waiting for this".
   row's padding, a panel's radius or an animation's duration.
 - **Do** keep a confirm dialog's button accent and let Cancel hold the focus. **Don't** paint it
   red: the red belongs to the control that opened it.
-- **Don't** add a webfont, a CDN link or any other runtime request to a third party.
+- **Don't** add a CDN link or any other runtime request to a third party, or a webfont that loads
+  without being chosen.
 - **Don't** give a component a gradient, a glow, a coloured shadow or a bouncing entrance. A
   theme's page background is the theme's business; a component's surface is always flat. The
   quietest honest version is the right one.

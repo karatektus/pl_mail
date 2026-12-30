@@ -5270,6 +5270,7 @@ settings:
         typography:
             family: Police
             font:
+                google_sans: 'Google Sans'
                 grotesk: Grotesque
                 monospace: Chasse fixe
                 serif: Avec empattement

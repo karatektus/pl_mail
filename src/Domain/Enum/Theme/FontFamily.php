@@ -14,16 +14,19 @@ namespace App\Domain\Enum\Theme;
  * app.css pins the editor's own family and size so a person composing sees what
  * they are sending rather than what they set here.
  *
- * Every stack is fonts the machine already has. The app ships no webfont and
- * cannot start: a self-hosted install behind a firewall must not depend on a
- * font CDN, and a 400KB download to change the shape of the sidebar is a poor
- * trade. So the choice is between families a desktop and a phone both have,
- * which is why the list is four and not forty.
+ * Every stack but one is fonts the machine already has. A self-hosted install
+ * behind a firewall must not depend on a font CDN, and nobody should download
+ * a font to see the interface they did not ask to change.
+ *
+ * Google Sans is the exception, and keeps both promises: it is vendored
+ * (assets/fonts, SIL Open Font License 1.1), and a browser fetches it only
+ * where this choice names it. Latin text is about 90KB, once.
  */
 enum FontFamily: string
 {
     case System   = 'system';
     case Grotesk  = 'grotesk';
+    case GoogleSans = 'google_sans';
     case Serif    = 'serif';
     case Monospace = 'monospace';
 
@@ -38,6 +41,7 @@ enum FontFamily: string
         return match ($this) {
             self::System => 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
             self::Grotesk => '"Helvetica Neue", Helvetica, "Segoe UI", Arial, sans-serif',
+            self::GoogleSans => '"Google Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
             self::Serif => 'Georgia, Cambria, "Times New Roman", Times, serif',
             self::Monospace => 'ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace',
         };

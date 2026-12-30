@@ -1,4 +1,4 @@
-<!-- translated-from: features/appearance.md sha1:548f7463dedd8df64dd692d636d30ebf52b961df -->
+<!-- translated-from: features/appearance.md sha1:278a8552473bfaa2e682d009ad152c020baf0a24 -->
 
 # Darstellung
 
@@ -130,11 +130,15 @@ deshalb nicht mehr.
 
 ## Typografie
 
-**Schriftart** bietet **System**, **Grotesk**, **Serif** und **Dickengleich**. Jede davon ist ein
-Stapel aus Schriften, die der Rechner ohnehin schon hat: plMail liefert keine Webschrift mit und holt
-keine nach, die Auswahl funktioniert also auf einer Installation ohne jede Verbindung nach außen
-genauso, und ein Wechsel kostet keinen Download. System ist die Vorgabe und sieht auf dem Gerät, auf
-dem du das liest, heimisch aus; die anderen drei sind eine Vorliebe und keine Verbesserung.
+**Schriftart** bietet **System**, **Grotesk**, **Google Sans**, **Serif** und **Dickengleich**. System
+ist die Vorgabe und sieht auf dem Gerät, auf dem du das hier liest, am vertrautesten aus; die anderen
+sind Geschmackssache und keine Verbesserung.
+
+Alle außer Google Sans sind Stapel aus Schriften, die der Rechner ohnehin schon hat, und kosten keinen
+Download. Google Sans bringt plMail mit, und deine eigene Installation liefert sie aus; sie
+funktioniert also auch ohne Verbindung nach außen. Browser laden sie, rund 90 KB für lateinischen
+Text, nur bei denen, die sie wählen, und auf dieser Seite, die jede Auswahl in ihrer eigenen Schrift
+zeigt. Für Schriftsysteme, die hier fehlen, etwa Chinesisch, gilt die Schrift des Systems.
 
 **Textgröße** skaliert die gesamte Oberfläche zwischen **0,875** und **1,25**. Beide Enden sind dort,
 wo die App tatsächlich geöffnet und angeschaut wurde, und nicht dort, wo eine runde Zahl lag — am
