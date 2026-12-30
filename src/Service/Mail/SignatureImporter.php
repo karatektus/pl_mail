@@ -61,8 +61,13 @@ final readonly class SignatureImporter
      * Attributes the sanitiser may rewrite or add but never meaningfully
      * removes: `src` changes when an image is embedded, and `target` and `rel`
      * are forced onto every link.
+     *
+     * And the picture tools' recipe (#1354): the editor writes a crop, a turn
+     * and a size on an <img> it has edited, and the bytes beside them already
+     * carry all three. Dropping the attributes loses nothing a recipient sees,
+     * so "removed: data-pl-crop" would be a warning about nothing.
      */
-    private const array UNREPORTED_ATTRIBUTES = ['src', 'target', 'rel'];
+    private const array UNREPORTED_ATTRIBUTES = ['src', 'target', 'rel', 'data-pl-crop', 'data-pl-rotate', 'data-pl-size'];
 
     public function __construct(
         private SignatureProvider $signatures,

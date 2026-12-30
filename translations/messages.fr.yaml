@@ -6679,6 +6679,12 @@ settings:
         for_alias: 'Signature pour %alias%'
         heading: Signatures
         hint: 'Ajoutée en bas de chaque nouveau message, au-dessus de la réponse citée.'
+        image:
+            failed: 'L’image n’a pas pu être ajoutée.'
+            insert: 'Ajouter une image'
+            too_large: 'Cette image est trop lourde pour une signature, même réduite. Un GIF ne doit pas dépasser 256 Ko.'
+            too_much: 'Les images d’une signature ne peuvent pas dépasser 768 Ko au total. Retirez-en une ou réduisez-la d’abord.'
+            unsupported: 'Seules les images PNG, JPEG, GIF et WebP peuvent figurer dans une signature.'
         label: Signature
         overriding: 'Cette adresse a maintenant sa propre signature — modifiez-la ci-dessous.'
         per_address:

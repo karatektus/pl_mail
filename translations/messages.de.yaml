@@ -6645,6 +6645,12 @@ settings:
         for_alias: 'Signatur für %alias%'
         heading: Signaturen
         hint: 'Steht am Ende jeder neuen Nachricht, oberhalb des zitierten Textes.'
+        image:
+            failed: 'Das Bild konnte nicht eingefügt werden.'
+            insert: 'Bild einfügen'
+            too_large: 'Dieses Bild ist auch verkleinert zu groß für eine Signatur. Ein GIF darf höchstens 256 KB groß sein.'
+            too_much: 'Die Bilder einer Signatur dürfen zusammen 768 KB groß sein. Entferne zuerst eines oder mach es kleiner.'
+            unsupported: 'In eine Signatur passen nur PNG-, JPEG-, GIF- und WebP-Bilder.'
         label: Signatur
         overriding: 'Diese Adresse hat jetzt eine eigene Signatur — unten bearbeiten.'
         per_address:

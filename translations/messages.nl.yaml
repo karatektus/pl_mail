@@ -5869,6 +5869,12 @@ settings:
         for_alias: 'Handtekening voor %alias%'
         heading: Handtekeningen
         hint: 'Toegevoegd onderaan elk nieuw bericht, boven het geciteerde antwoord.'
+        image:
+            failed: 'De afbeelding kon niet worden toegevoegd.'
+            insert: 'Afbeelding toevoegen'
+            too_large: 'Deze afbeelding is ook verkleind te groot voor een handtekening. Een GIF mag hoogstens 256 KB zijn.'
+            too_much: 'De afbeeldingen in een handtekening mogen samen 768 KB zijn. Verwijder er eerst een of maak hem kleiner.'
+            unsupported: 'Alleen PNG-, JPEG-, GIF- en WebP-afbeeldingen passen in een handtekening.'
         label: Handtekening
         overriding: 'Dat adres heeft nu een eigen handtekening — bewerk die hieronder.'
         per_address:

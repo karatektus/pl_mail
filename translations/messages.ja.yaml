@@ -5921,6 +5921,12 @@ settings:
         for_alias: '%alias%の署名'
         heading: '署名'
         hint: '新規メールの末尾、引用した返信の上に追加されます。'
+        image:
+            failed: '画像を追加できませんでした。'
+            insert: '画像を追加'
+            too_large: 'この画像は縮小しても署名には大きすぎます。GIF は 256 KB までです。'
+            too_much: '署名の画像は合計 768 KB までです。先にどれかを削除するか小さくしてください。'
+            unsupported: '署名に使える画像は PNG、JPEG、GIF、WebP だけです。'
         label: '署名'
         overriding: 'このアドレスには専用の署名が設定されました。下で編集してください。'
         per_address:

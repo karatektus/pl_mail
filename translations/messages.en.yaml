@@ -6613,6 +6613,12 @@ settings:
         for_alias: 'Signature for %alias%'
         heading: Signatures
         hint: 'Added to the bottom of every new message, above the quoted reply.'
+        image:
+            failed: 'The picture could not be added.'
+            insert: 'Add a picture'
+            too_large: 'This picture is too large for a signature, even made smaller. A GIF must be 256 KB at most.'
+            too_much: 'The pictures in a signature can be 768 KB in all. Remove one or make it smaller first.'
+            unsupported: 'Only PNG, JPEG, GIF and WebP pictures can go in a signature.'
         label: Signature
         overriding: 'That address has its own signature now — edit it below.'
         per_address:

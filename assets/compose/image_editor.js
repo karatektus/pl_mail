@@ -1,7 +1,8 @@
 import { MIN_WIDTH, PICTURE_SIZES, cropEdits, readEdits, renderImage, rotateEdits, writeEdits } from './image_edit.js';
 
 /**
- * Resize, crop and rotate a picture in the compose body (#515).
+ * Resize, crop and rotate a picture in the compose body (#515) and in a
+ * signature (#1354).
  *
  * Click a picture and it is selected: a frame with four corner handles, and a
  * bar under it with file sizes, a quarter turn either way and Crop. Dragging
@@ -16,10 +17,11 @@ import { MIN_WIDTH, PICTURE_SIZES, cropEdits, readEdits, renderImage, rotateEdit
  * It has no markup of its own to hang off: the frame and the bar are built
  * here, beside the editor rather than in it, because anything inside a
  * contenteditable is part of the message — it would be saved, typed over and
- * sent. And it answers to exactly one owner, compose--compose, which knows
- * which pictures can be edited and how to fetch an original. An outlet or an
- * event protocol between two controllers would be more moving parts for one
- * caller.
+ * sent. And each copy answers to exactly one owner, which knows which
+ * pictures can be edited and how to fetch an original: compose--compose for
+ * the compose body, settings--signature-images for a signature (#1354). An
+ * outlet or an event protocol between controllers would be more moving parts
+ * for what is one caller at a time.
  *
  * UNDO
  * ────
@@ -46,8 +48,10 @@ export class InlineImageEditor {
      * @param {(image: HTMLImageElement) => void} options.changed  an edit landed on this <img>
      * @param {(message: string) => void} options.failed  something could not be done; say so
      * @param {() => string} options.draftSize  the draft's Image size row: original, small, … or custom
+     * @param {boolean} [options.sizes]  offer Small … Full size; the signature editor does not (#1354),
+     *                                   because there the bytes follow the width it is shown at
      */
-    constructor({ editor, host, t, editable, original, changed, failed, draftSize }) {
+    constructor({ editor, host, t, editable, original, changed, failed, draftSize, sizes = true }) {
         this.editor = editor;
         this.host = host;
         this.t = t;
@@ -56,6 +60,7 @@ export class InlineImageEditor {
         this.changed = changed;
         this.failed = failed;
         this.draftSize = draftSize ?? (() => 'original');
+        this.sizes = sizes;
         this.image = null;
 
         this._build();
@@ -170,7 +175,7 @@ export class InlineImageEditor {
             ['original', 'imageFull', 'Full size'],
         ];
 
-        for (const [name, key, fallback] of sizes) {
+        for (const [name, key, fallback] of true === this.sizes ? sizes : []) {
             const button = this._button(this.t(key, fallback), () => this._setSize(name));
             const edge = PICTURE_SIZES[name];
 
@@ -184,7 +189,10 @@ export class InlineImageEditor {
             this.bar.append(button);
         }
 
-        this.bar.append(this._separator());
+        if (true === this.sizes) {
+            this.bar.append(this._separator());
+        }
+
         this.bar.append(this._button(ICON_ROTATE_LEFT, () => this._rotate(-1), this.t('imageRotateLeft', 'Rotate left'), 'rotate-left'));
         this.bar.append(this._button(ICON_ROTATE_RIGHT, () => this._rotate(1), this.t('imageRotateRight', 'Rotate right'), 'rotate-right'));
         this.bar.append(this._separator());
