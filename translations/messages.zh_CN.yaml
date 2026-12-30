@@ -4186,7 +4186,7 @@ settings:
         saved: '已保存。打开其他任意页面即可查看效果。'
         copy_for_ai: '复制给 AI'
         copied: '已复制。请粘贴到 AI 中，并在末尾写下您想要的改动。'
-        ai_hint: '“复制给 AI”会复制 AI 编写此 CSS 所需的内容：plMail 的结构、您的颜色和设置，以及上方的 CSS。其中不含邮件、姓名或地址，除非您自己写在了 CSS 里。'
+        ai_hint: '“复制给 AI”会复制 AI 编写此 CSS 所需的内容：规则、您的颜色和设置、上方的 CSS，以及指向 GitHub 上 plMail 代码的链接。AI 需要能够打开链接。其中不含您的邮件或账户中的任何内容。'
         insert_default: '插入此服务器的默认 CSS'
         copy_by_hand: '浏览器不允许复制。请从这里复制文本：'
         error:

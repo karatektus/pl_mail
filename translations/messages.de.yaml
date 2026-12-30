@@ -4565,7 +4565,7 @@ settings:
         saved: 'Gespeichert. Öffne eine andere Seite, um es zu sehen.'
         copy_for_ai: 'Für KI kopieren'
         copied: 'Kopiert. Füge es in eine KI ein und schreib ans Ende, was du ändern möchtest.'
-        ai_hint: '„Für KI kopieren“ kopiert, was eine KI für dieses CSS braucht: den Aufbau von plMail, deine Farben und Einstellungen und das CSS oben. Mails, Namen und Adressen sind nicht dabei, außer du hast selbst welche ins CSS geschrieben.'
+        ai_hint: '„Für KI kopieren“ kopiert, was eine KI für dieses CSS braucht: die Regeln, deine Farben und Einstellungen, das CSS oben und Links zum Code von plMail auf GitHub. Die KI muss Links öffnen können. Aus deinen Mails und Konten ist nichts dabei.'
         insert_default: 'Vorgabe dieses Servers einfügen'
         copy_by_hand: 'Dein Browser hat das Kopieren nicht erlaubt. Kopiere den Text von hier:'
         error:

@@ -1,4 +1,4 @@
-<!-- translated-from: features/appearance.md sha1:8a77df7211001e2037282c0f5ad9dc1411840c2b -->
+<!-- translated-from: features/appearance.md sha1:77b9c30ac9936b8e86df6afddaa4c63d7f22aed8 -->
 
 # Darstellung
 
@@ -313,11 +313,10 @@ unberührt.
 du brauchst, öffne `/settings/custom-css` und nimm sie heraus.
 
 **Für KI kopieren** legt in die Zwischenablage, was eine KI für das CSS braucht: wie das CSS von
-plMail funktioniert, die Variablen deines Themes und deine Einstellungen, den Aufbau des
-Posteingangs, Beispielzeilen der Nachrichtenliste und dein jetziges CSS. Füge es in eine KI deiner
-Wahl ein, schreib ans Ende, was du ändern möchtest, und füge die Antwort hier wieder ein. Mails,
-Namen und Adressen sind nicht dabei, außer du hast welche ins CSS geschrieben: Jeder Text im Aufbau
-ist durch „…“ ersetzt.
+plMail funktioniert, die Variablen deines Themes und deine Einstellungen, dein jetziges CSS und Links
+zum Code von plMail auf GitHub, in deiner Version. Füge es in eine KI ein, die Links öffnen kann,
+schreib ans Ende, was du ändern möchtest, und füge die Antwort hier wieder ein. Aus deinen Mails und
+Konten ist nichts dabei.
 
 CSS kann hier nichts nachladen: `@import` und `url()` werden abgelehnt, außer `url(data:…)`. Dein
 eigenes Hintergrundbild ist `var(--app-bg)`. Höchstens 64 KB sind möglich.

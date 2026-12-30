@@ -15,9 +15,8 @@ export default class extends Controller {
 
     static values = {
         saveUrl: String,
-        inboxUrl: String,
-        rowsUrl: String,
         version: String,
+        ref: String,
         look: Object,
         default: String,
         savedText: String,
@@ -64,49 +63,21 @@ export default class extends Controller {
     }
 
     async copyForAi() {
-        const brief = this.#brief();
+        const brief = cssBrief({
+            version: this.versionValue,
+            ref: this.refValue,
+            look: this.lookValue,
+            css: this.cssTarget.value,
+        });
 
         try {
-            // The promise goes INTO the clipboard item: Safari only allows a
-            // write that starts inside the click, before the pages are here.
-            await navigator.clipboard.write([
-                new ClipboardItem({ "text/plain": brief.then((text) => new Blob([text], { type: "text/plain" })) }),
-            ]);
+            await navigator.clipboard.writeText(brief);
             showToast(this.copiedTextValue, { type: "success" });
         } catch {
-            try {
-                this.briefTarget.value = await brief;
-            } catch {
-                requestFailed(null);
-
-                return;
-            }
-
+            this.briefTarget.value = brief;
             this.fallbackTarget.hidden = false;
             this.briefTarget.select();
         }
-    }
-
-    async #brief() {
-        const [inbox, rows] = await Promise.all([this.#page(this.inboxUrlValue), this.#page(this.rowsUrlValue)]);
-
-        return cssBrief({
-            version: this.versionValue,
-            look: this.lookValue,
-            css: this.cssTarget.value,
-            inbox,
-            rows,
-        });
-    }
-
-    async #page(url) {
-        const response = await fetch(url, { headers: { Accept: "text/html" } });
-
-        if (!response.ok) {
-            throw new Error(`${url} answered ${response.status}`);
-        }
-
-        return new DOMParser().parseFromString(await response.text(), "text/html");
     }
 
     #problem(text) {

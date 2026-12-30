@@ -285,10 +285,9 @@ text of a mail is in a frame of its own and is not affected.
 open `/settings/custom-css` and take it out.
 
 **Copy for AI** puts what an AI needs to write the CSS on your clipboard: how plMail's CSS works,
-your theme's variables and settings, the structure of the inbox, sample rows of the message list,
-and the CSS you have now. Paste it into the AI of your choice, say at the end what you would like
-changed, and paste the answer back. No mail, name or address is in it, unless you wrote one into the
-CSS: every piece of text in the structure is replaced by "…".
+your theme's variables and settings, the CSS you have now, and links to plMail's code on GitHub, at the
+version you run. Paste it into an AI that can open links, say at the end what you would like changed,
+and paste the answer back. Nothing from your mail or accounts is in it.
 
 CSS here cannot load anything: `@import` and `url()` are refused, except `url(data:…)`. Your own
 background picture is `var(--app-bg)`. The limit is 64 KB.

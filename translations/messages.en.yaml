@@ -4580,7 +4580,7 @@ settings:
         saved: 'Saved. Open any other page to see it.'
         copy_for_ai: 'Copy for AI'
         copied: 'Copied. Paste it into an AI and write what you would like changed at the end.'
-        ai_hint: '"Copy for AI" copies what an AI needs to write this CSS: plMail''s structure, your colours and settings, and the CSS above. No mail, names or addresses are in it, apart from any you wrote into the CSS yourself.'
+        ai_hint: '"Copy for AI" copies what an AI needs to write this CSS: the rules, your colours and settings, the CSS above, and links to plMail''s code on GitHub. The AI has to be able to open links. Nothing from your mail or accounts is in it.'
         insert_default: 'Insert this server''s default'
         copy_by_hand: 'Your browser did not allow copying. Copy the text from here:'
         error:

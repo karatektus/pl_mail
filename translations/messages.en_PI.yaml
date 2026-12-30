@@ -4429,7 +4429,7 @@ settings:
         saved: 'Stowed. Open any other page to see it.'
         copy_for_ai: 'Copy fer the AI'
         copied: 'Copied. Paste it to an AI an'' write what ye want changed at the end.'
-        ai_hint: '"Copy fer the AI" copies what an AI needs to write this CSS: how the ship be built, yer colours an'' settings, an'' the CSS above. No mail, names nor addresses be in it, save what ye wrote in the CSS yerself.'
+        ai_hint: '"Copy fer the AI" copies what an AI needs to write this CSS: the rules, yer colours an'' settings, the CSS above, an'' links to plMail''s code on GitHub. The AI must be able to open links. Nothin'' from yer mail or accounts be in it.'
         insert_default: 'Insert this ship''s default'
         copy_by_hand: 'Yer browser forbade the copyin''. Copy the text from here:'
         error:

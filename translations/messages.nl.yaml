@@ -4156,7 +4156,7 @@ settings:
         saved: 'Opgeslagen. Open een andere pagina om het te zien.'
         copy_for_ai: 'Kopiëren voor AI'
         copied: 'Gekopieerd. Plak het in een AI en schrijf aan het eind wat je wilt veranderen.'
-        ai_hint: '‘Kopiëren voor AI’ kopieert wat een AI nodig heeft om deze CSS te schrijven: de opbouw van plMail, je kleuren en instellingen en de CSS hierboven. Er staan geen mails, namen of adressen in, behalve wat je zelf in de CSS hebt geschreven.'
+        ai_hint: '‘Kopiëren voor AI’ kopieert wat een AI nodig heeft om deze CSS te schrijven: de regels, je kleuren en instellingen, de CSS hierboven en links naar de code van plMail op GitHub. De AI moet links kunnen openen. Er staat niets uit je mail of accounts in.'
         insert_default: 'Standaard van deze server invoegen'
         copy_by_hand: 'Je browser stond kopiëren niet toe. Kopieer de tekst hier:'
         error:

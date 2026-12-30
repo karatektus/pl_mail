@@ -1,78 +1,15 @@
 /**
- * What an AI needs to write CSS for this plMail (#1304): the rules, the theme
- * variables with their values, the markup, and the CSS there is now.
+ * What an AI needs to write CSS for this plMail (#1304): the rules, where to
+ * read the markup, and this person's theme, settings and CSS.
  *
- * It is meant to be pasted into somebody else's service, so it is built from
- * an allow list. The markup is read from the reader's own inbox, because that
- * is the only description of it that cannot go out of date, and nothing of
- * theirs comes along: every piece of text becomes "…", and of the attributes
- * only class, role, a few known ids and the NAMES of data attributes are
- * kept. A data attribute's value is kept for the ones that hold a setting.
+ * It is meant to be pasted into somebody else's service. So nothing is read
+ * from a page of theirs: the markup is public, and the AI is sent there.
  */
 
-const DROPPED = "script, style, template, noscript, iframe, link, meta, turbo-stream-source, input[type=hidden]";
-const VALUES = /^data-(row-labels|theme|motion)$/;
-const IDS = new Set(["sidebar", "workspace-sidebar", "account-list", "shared-account-list", "label-list", "main-pane"]);
-
-/** How many alike siblings are written out before "more like it". */
-const ALIKE = 2;
-
-function openTag(element) {
-    const parts = [element.localName];
-
-    if (IDS.has(element.id)) {
-        parts.push(`id="${element.id}"`);
-    }
-
-    for (const { name, value } of element.attributes) {
-        if (name === "class" || name === "role") {
-            const text = value.trim().replace(/\s+/g, " ");
-
-            if (text !== "") {
-                parts.push(`${name}="${text}"`);
-            }
-        } else if (name.startsWith("data-") && !/^data-(controller|action|turbo|.*--)/.test(name)) {
-            parts.push(VALUES.test(name) ? `${name}="${value}"` : name);
-        }
-    }
-
-    return `<${parts.join(" ")}>`;
-}
-
-/** The markup under an element, one tag a line, without anything it says. */
-export function outline(element, depth = 0) {
-    if (element.matches(DROPPED)) {
-        return "";
-    }
-
-    const tag = "  ".repeat(depth) + openTag(element);
-
-    if (element.localName === "svg") {
-        return `${tag}\n`;
-    }
-
-    const hasText = [...element.childNodes].some((node) => node.nodeType === 3 && node.data.trim() !== "");
-    const seen = new Map();
-    let inside = "";
-
-    for (const child of element.children) {
-        const kind = openTag(child);
-        const count = (seen.get(kind) ?? 0) + 1;
-
-        seen.set(kind, count);
-
-        if (count <= ALIKE) {
-            inside += outline(child, depth + 1);
-        } else if (count === ALIKE + 1) {
-            inside += `${"  ".repeat(depth + 1)}<!-- more like it -->\n`;
-        }
-    }
-
-    return `${tag}${hasText ? "…" : ""}\n${inside}`;
-}
+const REPOSITORY = "https://github.com/karatektus/pl_mail";
 
 /** plMail's theme variables and what each is worth right now. */
-export function themeVariables(doc = document) {
+function themeVariables(doc = document) {
     const names = new Set();
 
     const walk = (rules) => {
@@ -113,7 +50,7 @@ export function themeVariables(doc = document) {
         .join("\n");
 }
 
-const RULES = `You are writing CSS for plMail, a webmail app. The person pastes your answer into
+const rules = (code) => `You are writing CSS for plMail, a webmail app. The person pastes your answer into
 Settings → Custom CSS, where it applies to them alone.
 
 How to answer
@@ -137,48 +74,40 @@ How plMail's CSS works
 - Prefer variables, ids and data-* attributes as selectors. Utility classes such as
   "text-ink-muted" work, but change more often between versions.
 - Plain CSS only: no Tailwind syntax (@apply, @variant), no Sass, no JavaScript.
-- Nothing can be loaded: @import and url() are refused, except url(data:...), in
-  comments too. The
-  person's own background picture is var(--app-bg).
+- Nothing can be loaded: @import and url() are refused, in comments too. Only
+  url(data:...) works, and the whole stylesheet may be 64 KB. The person's own
+  background picture is var(--app-bg).
 - Icons are <i class="sym sym-NAME">, drawn by a font.
 - The list changes from one line to two by the width of its container, not of the
   window; phones are below 48rem.
 - Keep text readable on its background (at least 4.5:1), keep the focus outline, and
   do not hide the way to Settings.
 - The text of a received mail is in a frame of its own that this CSS cannot reach.
-- Below is the inbox. For another page, or an open conversation, ask the person for the
-  markup of the element in question, with private text taken out.`;
+- On a phone the sidebar is a drawer, a second copy of the same markup:
+  #sidebar on a wide window, #sidebar-drawer-inner on a phone.
+
+Where to read the markup
+- It is public. Read what a request is about before you write a selector for it:
+  ${code}
+- templates/_layout/ and templates/_partials/: the sidebar is _sidebar.html.twig, the
+  top bar _topbar.html.twig, a row of the message list _thread_row.html.twig.
+- assets/styles/app.css: plMail's CSS. Look there first, there may be a variable for it.
+- If you cannot open these links, say so. Do not guess class names.`;
 
 /**
  * @param {Object} facts
- * @param {string} facts.version  plMail's version
+ * @param {string} facts.version  plMail's version, as shown to people
+ * @param {string} facts.ref      the commit or tag that version was built from
  * @param {Object} facts.look     the settings in force
  * @param {string} facts.css      the CSS in the field, saved or not
- * @param {Document} facts.inbox  the inbox page
- * @param {Document} facts.rows   the page with the sample rows
  */
-export function cssBrief({ version, look, css, inbox, rows }) {
-    // The rows come from the samples instead: they show every state a row has,
-    // whatever happens to be in the inbox.
-    for (const row of inbox.querySelectorAll("[data-swipe-content]")) {
-        (row.closest("li") ?? row).remove();
-    }
-
-    // On a phone the sidebar is a drawer, a second copy of the same markup.
-    for (const drawer of inbox.querySelectorAll('[id$="-drawer"]')) {
-        drawer.replaceChildren();
-    }
-
-    const samples = rows.querySelector('[data-testid="list-preview"] ul');
-
+export function cssBrief({ version, ref, look, css }) {
     return [
-        RULES,
+        rules(`${REPOSITORY}/tree/${ref}`),
         `plMail version: ${version}`,
         `Settings in force (Settings → Appearance and → Message list):\n${JSON.stringify(look, null, 1)}`,
         `Classes on <html>: ${document.documentElement.className}`,
         `Theme variables, with their values now:\n${themeVariables()}`,
-        `The inbox page, without the rows. Text is replaced by "…":\n${outline(inbox.body)}`,
-        `Rows of the message list (made-up mails: unread with a label, starred, read, unread with two labels):\n${samples ? outline(samples) : ""}`,
         `The current CSS:\n\`\`\`css\n${css.trim() || "/* none yet */"}\n\`\`\``,
         "What I would like changed:\n",
     ].join("\n\n---\n\n");

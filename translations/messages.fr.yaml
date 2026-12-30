@@ -4601,7 +4601,7 @@ settings:
         saved: 'Enregistré. Ouvrez une autre page pour voir le résultat.'
         copy_for_ai: 'Copier pour l''IA'
         copied: 'Copié. Collez-le dans une IA et écrivez à la fin ce que vous voulez changer.'
-        ai_hint: '« Copier pour l''IA » copie ce qu''il faut à une IA pour écrire ce CSS : la structure de plMail, vos couleurs et réglages, et le CSS ci-dessus. Aucun message, nom ni adresse n''y figure, sauf si vous en avez écrit dans le CSS.'
+        ai_hint: '« Copier pour l''IA » copie ce qu''il faut à une IA pour écrire ce CSS : les règles, vos couleurs et réglages, le CSS ci-dessus et des liens vers le code de plMail sur GitHub. L''IA doit pouvoir ouvrir des liens. Rien de vos messages ni de vos comptes n''y figure.'
         insert_default: 'Insérer le CSS par défaut de ce serveur'
         copy_by_hand: 'Votre navigateur n''a pas autorisé la copie. Copiez le texte ici :'
         error:
