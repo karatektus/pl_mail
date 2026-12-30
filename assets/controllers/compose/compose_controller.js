@@ -17,7 +17,7 @@ import {
 } from "../../compose/template_variables.js";
 import { InlineImageEditor } from "../../compose/image_editor.js";
 import { IMAGE_HEAD_BYTES, imageDimensions } from "../../compose/image_dimensions.js";
-import { ORIGINAL_CHOICE, editSignature, hasEdits, noEdits, readEdits, renderImage } from "../../compose/image_edit.js";
+import { ORIGINAL_CHOICE, dataUrl, editSignature, hasEdits, noEdits, readEdits, renderImage } from "../../compose/image_edit.js";
 
 /**
  * The compose window is the only place a send is announced, and the only place
@@ -6143,13 +6143,7 @@ export default class extends Controller {
             return putBack();
         }
 
-        const url = await new Promise((resolve, reject) => {
-            const reader = new FileReader();
-
-            reader.onload = () => resolve(String(reader.result));
-            reader.onerror = () => reject(reader.error);
-            reader.readAsDataURL(smaller);
-        });
+        const url = await dataUrl(smaller);
 
         image.dataset.plmailOriginal = original;
         image.setAttribute('src', url);

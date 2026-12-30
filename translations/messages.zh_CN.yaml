@@ -5893,6 +5893,12 @@ settings:
         for_alias: '%alias% 的签名'
         heading: '签名'
         hint: '添加到每封新邮件的底部、引用回复的上方。'
+        image:
+            failed: '无法添加图片。'
+            insert: '添加图片'
+            too_large: '这张图片即使缩小后对签名来说也太大。GIF 最大 256 KB。'
+            too_much: '签名中的图片总共不能超过 768 KB。请先删除一张或将其缩小。'
+            unsupported: '签名中只能使用 PNG、JPEG、GIF 和 WebP 图片。'
         label: '签名'
         overriding: '此地址现已使用独立签名，可在下方编辑。'
         per_address:

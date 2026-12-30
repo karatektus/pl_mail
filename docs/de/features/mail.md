@@ -1,4 +1,4 @@
-<!-- translated-from: features/mail.md sha1:fc8ef4b48b19742d83a5d2d4c2c2380189bc6b40 -->
+<!-- translated-from: features/mail.md sha1:77262dca2b8cd1836f71121e63e6f36b319b0067 -->
 
 # Mail
 
@@ -2138,6 +2138,24 @@ bekommen. Eine Zeile unter dem Editor nennt alles, was entfernt wurde: typischer
 `<style>`-Block und die `class`-Attribute, die darauf verwiesen, denn die meisten Mailprogramme
 ignorieren beides. Schreib die Gestaltung an die Elemente selbst (`style="…"`), das bleibt
 erhalten. Speichern aus beiden Ansichten legt dasselbe ab.
+
+**Ein eigenes Bild** — ein Logo, ein Foto — kommt über die Bild-Schaltfläche in der Leiste des
+Editors hinein, durch Ziehen auf den Editor oder durch Einfügen. PNG, JPEG, GIF und WebP gehen. Es
+ist anfangs 240 px breit (schmaler, wenn es kleiner ist). Klick es an, dann hast du dieselben
+Werkzeuge wie im Verfassen-Fenster
+([Bilder verkleinern, zuschneiden und drehen](#bilder-verkleinern-zuschneiden-und-drehen)): zieh an
+einer Ecke, um es größer oder kleiner zu machen, dreh es um eine Vierteldrehung in jede Richtung
+oder **Zuschneiden**. Eines ist anders als im Verfassen-Fenster: Es gibt keine Schaltflächen
+**Klein … Originalgröße**, denn in einer Signatur richtet sich die Datei nach der Breite, die du dem
+Bild gibst. Gespeichert wird es in doppelter Breite, für scharfe Bildschirme, und nie größer, als es
+kam. Eine Signatur geht mit jeder Mail hinaus, also wiegt ein Logo, das du klein machst, auch wenig.
+Jede Änderung geht vom Bild aus, wie du es eingefügt hast, also lässt sich ein Zuschnitt bis zum
+Speichern wieder erweitern; nach dem Speichern ist das gespeicherte Bild der Ausgangspunkt. Ein GIF
+kommt unverändert hinein und lässt sich nicht bearbeiten.
+
+Ein Bild wird unter 256 KB gehalten, erst mit geringerer Qualität und dann kleiner, wenn es sein
+muss, und alle Bilder einer Signatur zusammen unter 768 KB. Eines, das sich nicht darunter bringen
+lässt, wird nicht eingefügt, und eine Meldung sagt das.
 
 **Bilder in einer Signatur werden in der Signatur gespeichert.** Ein Bild, auf das per Adresse
 verwiesen wird (`<img src="https://…">`), wird geholt, wenn du darstellst oder speicherst, und in

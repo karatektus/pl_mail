@@ -1952,6 +1952,21 @@ names anything that was taken out: typically a `<style>` block and the `class` a
 pointed into it, since most mail clients ignore both. Put the styling on the elements themselves
 (`style="…"`), which is kept. Saving from either view stores the same thing.
 
+**A picture of your own** — a logo, a photo — goes in with the picture button in the editor's bar,
+by dropping it onto the editor, or by pasting it. PNG, JPEG, GIF and WebP work. It starts 240 px
+wide (less if it is smaller). Click it for the same tools as in the compose window
+([Resizing, cropping and turning a picture](#resizing-cropping-and-turning-a-picture)): drag a corner to make it bigger or smaller, turn it
+a quarter either way, or **Crop** it. One thing is different from the compose window: there are no
+**Small … Full size** buttons, because in a signature the file follows the width you give the
+picture. It is stored at twice that width, for sharp screens, and never larger than it came. A
+signature goes out with every mail, so a logo you make small also weighs little. Every edit starts
+from the picture as you added it, so a crop can be widened again until you save; after saving, the
+saved picture is where the next edit starts. A GIF goes in as it is and cannot be edited.
+
+A picture is kept under 256 KB, at a lower quality and then a smaller size if it has to be, and
+all the pictures of one signature together under 768 KB. One that cannot be brought under that is
+not added, and a message says so.
+
 **Images in a signature are stored in the signature.** A picture referenced by address
 (`<img src="https://…">`) is fetched when you render or save and kept inside the signature
 itself. It then travels with every mail as an attached inline image — the recipient sees your logo

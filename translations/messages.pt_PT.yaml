@@ -5816,6 +5816,12 @@ settings:
         for_alias: 'Assinatura para %alias%'
         heading: 'Assinaturas'
         hint: 'Adicionada no fim de cada mensagem nova, por cima da resposta citada.'
+        image:
+            failed: 'Não foi possível adicionar a imagem.'
+            insert: 'Adicionar imagem'
+            too_large: 'Esta imagem é demasiado grande para uma assinatura, mesmo reduzida. Um GIF pode ter no máximo 256 KB.'
+            too_much: 'As imagens de uma assinatura podem ter 768 KB no total. Remova uma ou reduza-a primeiro.'
+            unsupported: 'Só imagens PNG, JPEG, GIF e WebP podem ir numa assinatura.'
         label: 'Assinatura'
         overriding: 'Esse endereço tem agora uma assinatura própria — edite-a abaixo.'
         per_address:

@@ -112,6 +112,25 @@ final class SignatureImporterTest extends TestCase
         self::assertSame(0, $imported->remoteImages);
     }
 
+    /**
+     * A picture edited in the signature editor (#1354) carries the picture
+     * tools' recipe. The bytes already hold the crop and the turn, so the
+     * attributes go without a word, and the width it is shown at stays.
+     */
+    public function testAnEditedPictureLosesItsRecipeWithoutReportingIt(): void
+    {
+        $imported = $this->importer()->import(
+            '<img src="data:image/png;base64,' . self::PNG . '" alt="" width="120"'
+            . ' data-pl-rotate="90" data-pl-crop="0,0,0.5,0.5" data-pl-size="small"'
+            . ' style="width:120px;max-width:100%;height:auto">',
+        );
+
+        self::assertSame([], $imported->removedAttributes);
+        self::assertStringNotContainsString('data-pl-', $imported->html);
+        self::assertStringContainsString('width="120"', $imported->html);
+        self::assertStringContainsString('width:120px', $imported->html);
+    }
+
     public function testAnImageThatCannotBeFetchedStaysRemoteAndIsCounted(): void
     {
         $imported = $this->importer(status: 404)->import('<img src="' . self::HOST . '/gone.png">');

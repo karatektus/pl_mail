@@ -6412,6 +6412,12 @@ settings:
         for_alias: 'Yer mark fer %alias%'
         heading: Yer marks
         hint: 'Set at the foot o'' every new scroll, above the quoted words.'
+        image:
+            failed: 'The picture couldn''t be brought aboard.'
+            insert: 'Hoist a picture aboard'
+            too_large: 'This picture be too heavy fer a signature, even shrunk. A GIF must weigh 256 KB at most.'
+            too_much: 'The pictures in a signature can weigh 768 KB in all. Throw one overboard or shrink it first.'
+            unsupported: 'Only PNG, JPEG, GIF an'' WebP pictures may sail in a signature.'
         label: 'Yer mark'
         overriding: 'That name carries a mark o'' its own now — carve it below.'
         per_address:
