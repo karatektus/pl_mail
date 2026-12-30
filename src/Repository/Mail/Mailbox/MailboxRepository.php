@@ -94,6 +94,16 @@ class MailboxRepository extends ServiceEntityRepository
      * including them would make the answer permanently null. The cost is stated
      * where it lands: a message moved by hand into a folder the user has turned
      * sync off for is, to plMail, a message that left the account.
+     *
+     * Folders the server has stopped listing are left out for the same reason.
+     * ImapAccountSyncer no longer opens them, so their sweptAt stops where it
+     * was, and while MailboxSyncer waits out the grace period before removing
+     * one — a day — it held the cutoff behind every message that vanished in
+     * the meantime. One folder deleted in another client stopped every remote
+     * deletion in the whole account from reaching plMail for that day (#1356).
+     * A folder the server does not list cannot be where a message moved to, and
+     * the probe in VanishedMessageReconciler::reap() still asks the server
+     * about each row before it goes.
      */
     public function earliestSweepAcross(Account $account): ?\DateTimeImmutable
     {
@@ -102,6 +112,7 @@ class MailboxRepository extends ServiceEntityRepository
             ->select('mailbox.sweptAt')
             ->where('mailbox.account = :account')
             ->andWhere('mailbox.isSyncEnabled = :enabled')
+            ->andWhere('mailbox.missingSince IS NULL')
             ->setParameter('account', $account)
             ->setParameter('enabled', true)
             ->getQuery()
