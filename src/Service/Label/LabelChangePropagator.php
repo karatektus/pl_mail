@@ -133,8 +133,21 @@ final readonly class LabelChangePropagator
     }
 
     /**
-     * @param iterable<Message> $messages
+     * The IMAP half of trash() for one copy the server has only just
+     * reported: the Sent copy of a message that was deleted before the sync
+     * had found it (#1353). trash() moves the copy the row points at, and a
+     * row with no address yet had nothing to move, so the copy stayed in Sent
+     * on the server and in every other client.
      */
+    public function trashCopyOnImap(Message $message, Mailbox $mailbox, int $uid): void
+    {
+        if (null === $message->id || null === $mailbox->id) {
+            return;
+        }
+
+        $this->bus->dispatch(new ApplyImapFlagsMessage('trash', [[$message->id, (int) $mailbox->id, $uid]]));
+    }
+
     /**
      * Out of the bin (or out of spam) and back into the inbox.
      *
