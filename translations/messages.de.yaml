@@ -138,6 +138,23 @@ account:
     updated: Konto aktualisiert
 
 admin:
+    default_look:
+        heading: 'Standardaussehen'
+        intro: 'Womit neue Konten anfangen: Theme, Farben, Hintergrund, Nachrichtenliste und CSS. Alle können ihres danach ändern. Wer schon ein Konto hat, behält sein Aussehen; „Auf Standard zurücksetzen“ unter Einstellungen → Darstellung gibt ihnen dieses hier, ohne Nachrichtenliste und CSS.'
+        state:
+            set: 'Neue Konten beginnen mit dem hier gespeicherten Aussehen.'
+            none: 'Neue Konten beginnen mit dem Aussehen von plMail.'
+        use_mine: 'Mein Aussehen verwenden'
+        replace_confirm: 'Das Standardaussehen samt CSS durch deines ersetzen?'
+        forget: 'Zurück zu dem von plMail'
+        forget_confirm: 'Das Standardaussehen und sein CSS entfernen?'
+        saved:
+            mine: 'Gespeichert. Neue Konten beginnen mit deinem Aussehen.'
+            forget: 'Neue Konten beginnen wieder mit dem Aussehen von plMail.'
+            css: 'CSS gespeichert. Neue Konten beginnen damit.'
+        css:
+            heading: 'CSS für neue Konten'
+            intro: 'Wird bei jedem neuen Konto unter Einstellungen → Eigenes CSS eingetragen. „Mein Aussehen verwenden“ setzt dein eigenes CSS hier ein.'
     mailboxes:
         key:
             heading: 'Schlüssel'
@@ -1302,6 +1319,7 @@ admin:
         page: 'Seite'
         refresh: 'Aktualisieren'
     nav:
+        default_look: 'Standardaussehen'
         mailboxes: 'Postfächer'
         group:
             admin: 'Verwaltung'
@@ -1586,6 +1604,7 @@ admin:
         label: 'Administration durchsuchen'
         placeholder: 'Seite finden …'
         keywords:
+            default_look: 'theme darstellung css neue konten design branding'
             mailboxes: 'geteilte postfächer team info support zugriff mitglieder rechte lesen organisieren senden als im auftrag verwalten'
             groups: 'Teams Abteilungen Mitglieder Personen SSO Claim'
             policies: 'richtlinien sperren einschränken funktionen rechte erlauben verbieten oauth postfächer limit policies'
@@ -4538,6 +4557,21 @@ session:
         sign_in_new_tab: In neuem Tab anmelden
         reload: Seite neu laden
 settings:
+    custom_css:
+        heading: 'Eigenes CSS'
+        subheading: 'Dein eigenes CSS, zusätzlich zu dem von plMail. Nur du siehst es.'
+        warning: 'Füge nur CSS ein, dem du vertraust: Es kann Teile von plMail verstecken oder verfälschen. Diese Seite öffnet sich immer ohne das CSS, du kannst also hierher zurück (/settings/custom-css) und es wieder entfernen.'
+        save: 'Speichern'
+        saved: 'Gespeichert. Öffne eine andere Seite, um es zu sehen.'
+        copy_for_ai: 'Für KI kopieren'
+        copied: 'Kopiert. Füge es in eine KI ein und schreib ans Ende, was du ändern möchtest.'
+        ai_hint: '„Für KI kopieren“ kopiert, was eine KI für dieses CSS braucht: den Aufbau von plMail, deine Farben und Einstellungen und das CSS oben. Mails, Namen und Adressen sind nicht dabei, außer du hast selbst welche ins CSS geschrieben.'
+        insert_default: 'Vorgabe dieses Servers einfügen'
+        copy_by_hand: 'Dein Browser hat das Kopieren nicht erlaubt. Kopiere den Text von hier:'
+        error:
+            too_long: 'Das ist zu lang. Höchstens 64 KB sind möglich.'
+            not_text: 'Das ist kein reiner Text.'
+            loads: 'CSS kann hier nichts nachladen. Entferne @import und url(), außer url(data:…).'
     synced_only:
         turn_on: "Einschalten"
         turn_off: "Ausschalten"
@@ -6319,6 +6353,7 @@ settings:
         show_hint: 'Aus: Nach einem Update öffnet sich nichts, und das ? oben zeigt keinen Punkt. Die Hinweise findest du weiter unter ? → Was ist neu.'
         subheading: 'Was plMail dir zeigt, nachdem es aktualisiert wurde.'
     nav:
+        custom_css: 'Eigenes CSS'
         accounts: "Konten"
         ai: 'Assistent'
         aliases: Aliase
@@ -6368,6 +6403,7 @@ settings:
         hint_open: "öffnen"
         keyword: "Stichwort"
         keywords:
+            custom_css: 'css stil stylesheet theme design anpassen ki code'
             accent: "farbe akzent hervorhebung color"
             accounts: "imap smtp pop3 jmap server hinzufügen postfach spitzname umbenennen name"
             ai: "ki künstliche intelligenz zusammenfassung schreibhilfe modell ai übersetzung übersetzen translation"

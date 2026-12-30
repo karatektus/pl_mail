@@ -14,6 +14,8 @@ use App\Service\Oidc\OidcClient;
 use App\Service\Oidc\OidcDiscovery;
 use App\Service\Oidc\OidcIdentity;
 use App\Service\Oidc\OidcSettings;
+use App\Repository\System\DefaultLook\DefaultLookRepository;
+use App\Service\Appearance\DefaultLooks;
 use App\Service\Oidc\OidcUserResolver;
 use App\Service\User\GroupSync;
 use Doctrine\ORM\EntityManagerInterface;
@@ -122,7 +124,7 @@ final class OidcAuthenticatorRememberMeTest extends TestCase
                 new MockClock(),
                 new NullLogger(),
             ),
-            new OidcUserResolver($settings, self::createStub(UserRepository::class), self::createStub(EntityManagerInterface::class), new NullLogger()),
+            new OidcUserResolver($settings, self::createStub(UserRepository::class), self::createStub(EntityManagerInterface::class), new NullLogger(), new DefaultLooks(self::createStub(DefaultLookRepository::class), self::createStub(EntityManagerInterface::class), sys_get_temp_dir())),
             self::createStub(EntityManagerInterface::class),
             self::createStub(UrlGeneratorInterface::class),
             new NullLogger(),

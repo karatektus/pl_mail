@@ -137,6 +137,23 @@ account:
         smtp: 'SMTP'
     updated: 'Conta atualizada'
 admin:
+    default_look:
+        heading: 'Aspeto predefinido'
+        intro: 'Aquilo com que as contas novas começam: tema, cores, fundo, lista de mensagens e CSS. Depois, cada pessoa pode mudar o seu. Quem já tem conta mantém o aspeto atual; “Repor predefinições”, em Definições → Aspeto, dá-lhe este, sem a lista de mensagens e o CSS.'
+        state:
+            set: 'As contas novas começam com o aspeto guardado aqui.'
+            none: 'As contas novas começam com o aspeto original do plMail.'
+        use_mine: 'Usar o meu aspeto'
+        replace_confirm: 'Substituir o aspeto predefinido, incluindo o CSS, pelo seu?'
+        forget: 'Voltar ao original do plMail'
+        forget_confirm: 'Remover o aspeto predefinido e o respetivo CSS?'
+        saved:
+            mine: 'Guardado. As contas novas começam com o seu aspeto.'
+            forget: 'As contas novas voltam a começar com o aspeto original do plMail.'
+            css: 'CSS guardado. As contas novas começam com ele.'
+        css:
+            heading: 'CSS para contas novas'
+            intro: 'É copiado para Definições → CSS personalizado de cada conta nova. “Usar o meu aspeto” coloca aqui o seu próprio CSS.'
     mailboxes:
         key:
             heading: 'Chave de encriptação'
@@ -1124,6 +1141,7 @@ admin:
         page: 'Página'
         refresh: 'Atualizar'
     nav:
+        default_look: 'Aspeto predefinido'
         mailboxes: 'Caixas de correio'
         group:
             admin: 'Administração'
@@ -1396,6 +1414,7 @@ admin:
         label: 'Pesquisar na administração'
         placeholder: 'Encontrar uma página…'
         keywords:
+            default_look: 'tema aspeto css contas novas design marca'
             mailboxes: 'caixas de correio partilhadas equipa info suporte acesso membros direitos permissões ler organizar enviar como em nome de gerir'
             groups: 'equipas departamentos membros pessoas sso claim'
             policies: 'políticas bloquear restringir funcionalidades permissões permitir negar proibir oauth caixas de correio limite'
@@ -4090,6 +4109,21 @@ session:
         sign_in_new_tab: 'Iniciar sessão num novo separador'
         reload: 'Recarregar esta página'
 settings:
+    custom_css:
+        heading: 'CSS personalizado'
+        subheading: 'O seu próprio CSS, acrescentado ao do plMail. Mais ninguém o vê.'
+        warning: 'Cole apenas CSS em que confie: pode esconder ou disfarçar partes do plMail. Esta página abre sempre sem ele, por isso pode voltar aqui (/settings/custom-css) e retirá-lo.'
+        save: 'Guardar'
+        saved: 'Guardado. Abra outra página para ver o resultado.'
+        copy_for_ai: 'Copiar para IA'
+        copied: 'Copiado. Cole numa IA e escreva no fim o que quer mudar.'
+        ai_hint: '“Copiar para IA” copia o que uma IA precisa para escrever este CSS: a estrutura do plMail, as suas cores e definições e o CSS acima. Não inclui e-mails, nomes nem endereços, a não ser os que tenha escrito no próprio CSS.'
+        insert_default: 'Inserir a predefinição deste servidor'
+        copy_by_hand: 'O navegador não permitiu copiar. Copie o texto daqui:'
+        error:
+            too_long: 'É demasiado longo. O limite é de 64 KB.'
+            not_text: 'Isto não é texto simples.'
+            loads: 'Aqui, o CSS não pode carregar nada. Retire @import e url(), exceto url(data:…).'
     synced_only:
         turn_on: 'Ativar'
         turn_off: 'Desativar'
@@ -5536,6 +5570,7 @@ settings:
         show_hint: 'Desativado: nada se abre após uma atualização e o ? na barra superior não mostra nenhum ponto. As notas continuam em ? → Novidades.'
         subheading: 'O que o plMail lhe mostra depois de ser atualizado.'
     nav:
+        custom_css: 'CSS personalizado'
         accounts: 'Contas'
         ai: 'Assistente'
         aliases: 'Aliases'
@@ -5585,6 +5620,7 @@ settings:
         hint_open: 'para abrir'
         keyword: 'Palavra-chave'
         keywords:
+            custom_css: 'css estilo folha de estilos tema design personalizar ia código'
             accent: 'cor cores destaque realce'
             accounts: 'imap smtp pop3 jmap servidor adicionar caixa de correio alcunha mudar nome'
             ai: 'ia ai inteligência artificial resumo ajuda escrita modelo tradução traduzir'

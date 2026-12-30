@@ -13,7 +13,9 @@ use App\Entity\User\User;
 use App\Service\Appearance\AppearanceRenderer;
 use App\Service\Appearance\BackgroundResolver;
 use App\Service\Appearance\LogoIcons;
+use App\Repository\System\DefaultLook\DefaultLookRepository;
 use Symfony\Bundle\SecurityBundle\Security;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Twig\Extension\AbstractExtension;
 use Twig\TwigFunction;
 
@@ -40,6 +42,8 @@ final class AppearanceExtension extends AbstractExtension
         private readonly AppIconStorage     $appIcons,
         // A logo of the user's own (#48).
         private readonly CustomLogoStorage  $customLogos,
+        private readonly DefaultLookRepository $defaultLooks,
+        private readonly UrlGeneratorInterface $urls,
     ) {
     }
 
@@ -51,6 +55,8 @@ final class AppearanceExtension extends AbstractExtension
             new TwigFunction('appearance_theme', $this->appearanceTheme(...)),
             new TwigFunction('appearance_motion', $this->appearanceMotion(...)),
             new TwigFunction('appearance_vars', $this->appearanceVars(...)),
+            new TwigFunction('appearance_custom_css_url', $this->customCssUrl(...)),
+            new TwigFunction('default_custom_css', fn (): ?string => $this->defaultLooks->current()?->customCss),
             new TwigFunction('appearance_app_theme_colours', $this->appThemeColours(...)),
             new TwigFunction('background_preset_css', $this->backgrounds->preset(...)),
             new TwigFunction('background_solid_css', $this->backgrounds->solid(...)),
@@ -90,6 +96,25 @@ final class AppearanceExtension extends AbstractExtension
         return AppearanceCookieSubscriber::appearanceFrom(
             $this->requests->getCurrentRequest()?->cookies->get(AppearanceCookieSubscriber::COOKIE),
         );
+    }
+
+    /**
+     * The stylesheet the reader wrote (#1304), or null for none.
+     *
+     * Never on the page it is edited on. CSS can hide anything, the way back
+     * to that page included; its address always opens it as plMail drew it.
+     */
+    public function customCssUrl(): ?string
+    {
+        $user    = $this->security->getUser();
+        $version = true === $user instanceof User ? $user->appearance->customCssVersion() : null;
+        $page    = $this->requests->getMainRequest()?->attributes;
+
+        if (null === $version || ('app_settings_page' === $page?->get('_route') && 'custom-css' === $page->get('page'))) {
+            return null;
+        }
+
+        return $this->urls->generate('app_custom_css_show', ['version' => $version]);
     }
 
     public function appearanceClass(): string

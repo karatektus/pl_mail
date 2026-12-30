@@ -137,6 +137,23 @@ account:
         smtp: SMTP
     updated: 账户已更新
 admin:
+    default_look:
+        heading: '默认外观'
+        intro: '新账户的初始外观：主题、颜色、背景、邮件列表和 CSS。之后每个人都可以自行更改。已有账户保持原有外观；在“设置 → 外观”中恢复默认即可换成此外观，但不包括邮件列表和 CSS。'
+        state:
+            set: '新账户使用此处保存的外观。'
+            none: '新账户使用 plMail 自带的外观。'
+        use_mine: '使用我的外观'
+        replace_confirm: '要用您的外观替换默认外观（包括其 CSS）吗？'
+        forget: '恢复为 plMail 自带外观'
+        forget_confirm: '要移除默认外观及其 CSS 吗？'
+        saved:
+            mine: '已保存。新账户将使用您的外观。'
+            forget: '新账户重新使用 plMail 自带的外观。'
+            css: 'CSS 已保存。新账户将使用它。'
+        css:
+            heading: '新账户的 CSS'
+            intro: '会复制到每个新账户的“设置 → 自定义 CSS”中。“使用我的外观”会把您自己的 CSS 放到这里。'
     mailboxes:
         key:
             heading: '加密密钥'
@@ -1189,6 +1206,7 @@ admin:
         page: 页码
         refresh: 刷新
     nav:
+        default_look: '默认外观'
         mailboxes: '邮箱'
         group:
             admin: '管理'
@@ -1461,6 +1479,7 @@ admin:
         label: '搜索管理'
         placeholder: '查找页面…'
         keywords:
+            default_look: '主题 外观 css 新账户 设计 品牌'
             mailboxes: '共享邮箱 团队 访问 成员 权限 阅读 整理 发送 代表 管理'
             groups: '团队 部门 成员 人员 SSO 声明'
             policies: '策略 限制 锁定 功能 权限 允许 禁止 oauth 邮箱 上限 policies'
@@ -4159,6 +4178,21 @@ session:
         sign_in_new_tab: '在新标签页中登录'
         reload: '刷新此页面'
 settings:
+    custom_css:
+        heading: '自定义 CSS'
+        subheading: '您自己的 CSS，加在 plMail 的样式之后。只有您能看到效果。'
+        warning: '请只粘贴您信任的 CSS：它可能隐藏或伪装 plMail 的某些部分。本页面始终不应用该 CSS，因此您随时可以回到这里（/settings/custom-css）将其移除。'
+        save: '保存'
+        saved: '已保存。打开其他任意页面即可查看效果。'
+        copy_for_ai: '复制给 AI'
+        copied: '已复制。请粘贴到 AI 中，并在末尾写下您想要的改动。'
+        ai_hint: '“复制给 AI”会复制 AI 编写此 CSS 所需的内容：plMail 的结构、您的颜色和设置，以及上方的 CSS。其中不含邮件、姓名或地址，除非您自己写在了 CSS 里。'
+        insert_default: '插入此服务器的默认 CSS'
+        copy_by_hand: '浏览器不允许复制。请从这里复制文本：'
+        error:
+            too_long: '内容过长，上限为 64 KB。'
+            not_text: '这不是纯文本。'
+            loads: '此处的 CSS 不能加载任何内容。请删除 @import 和 url()，url(data:…) 除外。'
     synced_only:
         turn_on: "开启"
         turn_off: "关闭"
@@ -5613,6 +5647,7 @@ settings:
         show_hint: '关闭后，更新完成时不会自动打开任何内容，顶栏的 ? 也不会显示圆点。仍可通过 ? → 更新内容查看。'
         subheading: 'plMail 更新后向你显示的内容。'
     nav:
+        custom_css: '自定义 CSS'
         accounts: "账户"
         ai: '助手'
         aliases: '别名'
@@ -5662,6 +5697,7 @@ settings:
         hint_open: "打开"
         keyword: "关键词"
         keywords:
+            custom_css: 'css 样式 样式表 主题 设计 自定义 ai 代码'
             accent: "颜色 强调色 高亮 color"
             accounts: "imap smtp pop3 jmap 服务器 添加 邮箱 昵称 重命名"
             ai: "ai 人工智能 摘要 写作 帮助 模型 翻译 translation"

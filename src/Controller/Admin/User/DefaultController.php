@@ -14,6 +14,7 @@ use App\Repository\Policy\PolicySetting\PolicySettingRepository;
 use App\Repository\User\Group\GroupRepository;
 use App\Repository\User\GroupMember\GroupMemberRepository;
 use App\Repository\User\User\UserRepository;
+use App\Service\Appearance\DefaultLooks;
 use App\Service\Crypto\Keyring;
 use App\Service\Crypto\MailboxKeys;
 use App\Service\Mail\ThreadAssigner;
@@ -102,6 +103,7 @@ final class DefaultController extends AbstractController
         private readonly SystemMailer                $systemMail,
         private readonly MailboxKeys                 $mailboxKeys,
         private readonly ThreadAssigner              $assigner,
+        private readonly DefaultLooks                $defaultLooks,
     ) {}
 
     /**
@@ -174,6 +176,10 @@ final class DefaultController extends AbstractController
 
             $this->entityManager->persist($user);
             $this->entityManager->flush();
+
+            if (true === $isNew) {
+                $this->defaultLooks->dress($user);
+            }
 
             // Groups left or an admin role taken away take shared mailbox keys
             // with them (#1032).

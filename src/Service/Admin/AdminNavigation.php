@@ -77,6 +77,7 @@ final class AdminNavigation
             'push'            => ['sym sym-notifications', 'admin.search.keywords.push'],
             'ai'              => ['sym sym-ai', 'admin.search.keywords.ai'],
             'sender-pictures' => ['sym sym-avatar', 'admin.search.keywords.sender_pictures'],
+            'default-look'    => ['sym sym-palette', 'admin.search.keywords.default_look'],
             'backup'          => ['sym sym-backup', 'admin.search.keywords.backup'],
             'updates'         => ['sym sym-updates', 'admin.search.keywords.updates'],
             'system'          => ['sym sym-health', 'admin.search.keywords.system'],

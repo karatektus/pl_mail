@@ -1,0 +1,71 @@
+{#
+settings/_custom_css.html.twig — Settings → Custom CSS (#1304).
+
+Accepts nothing: reads appearance(), message_list() and default_custom_css().
+
+This page is always drawn WITHOUT the CSS it edits (see
+AppearanceExtension::customCssUrl()), which is what makes it the way back from
+CSS that hid something.
+#}
+{% set _default = default_custom_css() %}
+{% embed 'settings/_card.html.twig' with {
+    id:         'card-custom-css',
+    heading:    'settings.custom_css.heading'|trans,
+    subheading: 'settings.custom_css.subheading'|trans,
+    _default:   _default,
+} %}
+    {% block body %}
+        {% set _button = 'inline-flex items-center gap-2 px-3 h-9 rounded-pane border border-line text-sm text-ink-muted hover:bg-hover transition-colors cursor-pointer' %}
+        <div class="px-4 py-3 space-y-3"
+             data-controller="settings--custom-css"
+             data-settings--custom-css-save-url-value="{{ path('app_custom_css_save') }}"
+             data-settings--custom-css-inbox-url-value="{{ path('app_mail_inbox') }}"
+             data-settings--custom-css-rows-url-value="{{ path('app_settings_page', { page: 'message-list' }) }}"
+             data-settings--custom-css-version-value="{{ app_version.label }}"
+             data-settings--custom-css-look-value="{{ { appearance: appearance().toArray, messageList: message_list().toArray }|json_encode }}"
+             data-settings--custom-css-default-value="{{ _default }}"
+             data-settings--custom-css-saved-text-value="{{ 'settings.custom_css.saved'|trans }}"
+             data-settings--custom-css-copied-text-value="{{ 'settings.custom_css.copied'|trans }}">
+            <p class="text-xs text-ink-muted leading-relaxed">{{ 'settings.custom_css.warning'|trans }}</p>
+
+            <textarea id="custom-css" rows="18" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off"
+                      aria-label="{{ 'settings.custom_css.heading'|trans }}"
+                      aria-describedby="custom-css-error"
+                      data-settings--custom-css-target="css"
+                      class="w-full px-3 py-2 rounded-lg text-xs font-mono bg-field border border-field-border text-ink
+                             focus:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+{{ appearance().customCss }}</textarea>
+
+            <p id="custom-css-error" role="alert" hidden data-settings--custom-css-target="error"
+               class="text-sm text-danger"></p>
+
+            <div class="flex flex-wrap items-center gap-2">
+                <button type="button" data-action="settings--custom-css#save"
+                        class="inline-flex items-center gap-2 h-9 px-4 rounded-lg text-sm font-medium
+                               text-accent-ink bg-accent hover:bg-accent-strong transition-colors cursor-pointer">
+                    <i class="sym sym-save text-xs" aria-hidden="true"></i>
+                    {{ 'settings.custom_css.save'|trans }}
+                </button>
+                <button type="button" data-action="settings--custom-css#copyForAi" class="{{ _button }}">
+                    <i class="sym sym-ai text-xs" aria-hidden="true"></i>
+                    {{ 'settings.custom_css.copy_for_ai'|trans }}
+                </button>
+                {% if _default %}
+                    <button type="button" data-action="settings--custom-css#insertDefault" class="{{ _button }}">
+                        {{ 'settings.custom_css.insert_default'|trans }}
+                    </button>
+                {% endif %}
+            </div>
+
+            <p class="text-xs text-ink-faint leading-relaxed">{{ 'settings.custom_css.ai_hint'|trans }}</p>
+
+            {# Where the brief goes when the browser will not write to the
+               clipboard: plain http, or a permission refused. #}
+            <div hidden data-settings--custom-css-target="fallback" class="space-y-1">
+                <label for="custom-css-brief" class="block text-xs text-ink-muted">{{ 'settings.custom_css.copy_by_hand'|trans }}</label>
+                <textarea id="custom-css-brief" rows="6" readonly data-settings--custom-css-target="brief"
+                          class="w-full px-3 py-2 rounded-lg text-xs font-mono bg-field border border-field-border text-ink"></textarea>
+            </div>
+        </div>
+    {% endblock %}
+{% endembed %}

@@ -156,6 +156,8 @@ the links that leave the app (a provider's consent screen, an .ics download).
                                            chrome from _partials/_card_chrome.html.twig, so it
                                            matches without being flattened into the macro. #}
                                         {% include 'settings/_appearance.html.twig' %}
+                                    {% elseif section == 'custom-css' %}
+                                        {% include 'settings/_custom_css.html.twig' %}
                                     {% elseif section == 'profile' %}
                                         {% include 'settings/_profile.html.twig' %}
                                     {% elseif section == 'security' %}

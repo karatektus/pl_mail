@@ -1,4 +1,4 @@
-<!-- translated-from: features/admin.md sha1:5229418b6b8d224764f04e41ca04b5588f2cb536 -->
+<!-- translated-from: features/admin.md sha1:745c913d2c4118dd1e9b8299b864f1516627ca70 -->
 
 # Administration
 
@@ -16,7 +16,7 @@ fasst ein Konto oder eine Nachricht an.
 
 **Verwaltung** ist das, womit eine Instanz betrieben wird: **Benutzer**, **Adresse**,
 [**Systemmail**](#systemmail), **Integrationen**, **SSO**, **Push**, **KI**, **Absenderbilder**,
-**Sicherung**, **Aktualisierungen** und **System**. Die Gruppe ist immer da.
+**Standardaussehen**, **Sicherung**, **Aktualisierungen** und **System**. Die Gruppe ist immer da.
 
 **Team** und **Entwicklerwerkzeuge** haben jeweils einen Schalter in ihrer Überschrift.
 
@@ -899,6 +899,26 @@ Ein Postfach, das weit hinterherhängt — die Funktion wurde letzte Woche einge
 das Such-Modell gewechselt —, ist nicht der Fall für den nächtlichen Durchlauf. Der hat mit Absicht
 eine Obergrenze pro Postfach. Nimm dafür `app:ai:embed-mailbox` von oben, und schau unter
 **Administration → KI**, wie weit er gekommen ist.
+
+## Standardaussehen
+
+Womit neue Konten anfangen. Stell das gewünschte Aussehen in deinen eigenen Einstellungen ein, wo du
+es siehst, und klick dann auf **Mein Aussehen verwenden**. Das kopiert dein Theme, deine Farben, den
+Hintergrund (auch ein hochgeladenes Bild), die Einstellungen der Nachrichtenliste und dein
+[eigenes CSS](appearance.md#eigenes-css). Jedes Konto, das danach entsteht, durch dich oder durch
+Single Sign-on, beginnt mit einer eigenen Kopie und kann alles daran ändern.
+
+Wer schon ein Konto hat, behält sein Aussehen. **Auf Standard zurücksetzen** unter
+**Einstellungen → Darstellung** gibt ihnen das Standardaussehen, ohne die Einstellungen der
+Nachrichtenliste und ohne das CSS; **Vorgabe dieses Servers einfügen** auf ihrer Seite Eigenes CSS
+bietet das CSS an.
+
+**CSS für neue Konten** lässt sich auch hier bearbeiten, um eine Regel zu berichtigen, ohne sie
+selbst zu tragen. CSS, das für ein Theme gemacht ist, kann auf einem anderen unlesbar sein. Halte es
+also allgemein, oder schreib es für das Theme, zu dem es gehört (`html[data-theme="…"]`).
+
+**Zurück zu dem von plMail** entfernt das Standardaussehen und sein CSS. Eine
+Konfigurationssicherung enthält beides, aber nicht das Bild.
 
 ## Absenderbilder
 
