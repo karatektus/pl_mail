@@ -5304,6 +5304,7 @@ settings:
         typography:
             family: Police
             font:
+                google_sans: 'Google Sans'
                 grotesk: Grotesque
                 monospace: Chasse fixe
                 serif: Avec empattement
@@ -6241,6 +6242,7 @@ settings:
             add_label: 'Ajouter des expéditeurs'
             clear: 'Tout retirer'
             clear_confirm: '{1}Ne plus toujours afficher les images de cet expéditeur ?|]1,Inf[Ne plus toujours afficher les images de ces %count% expéditeurs ?'
+            count: '{1}%count% expéditeur|]1,Inf[%count% expéditeurs'
             domain: 'Tout %domain%'
             empty: 'Personne pour l’instant. Le bouton « Toujours afficher les images de … » d’un message ajoute ici son expéditeur.'
             heading: 'Expéditeurs dont les images s’affichent toujours'

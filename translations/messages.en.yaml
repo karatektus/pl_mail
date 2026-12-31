@@ -5253,6 +5253,7 @@ settings:
         typography:
             family: Typeface
             font:
+                google_sans: 'Google Sans'
                 grotesk: Grotesque
                 monospace: Monospace
                 serif: Serif
@@ -6179,6 +6180,7 @@ settings:
             add_label: 'Add senders'
             clear: 'Remove all'
             clear_confirm: '{1}Stop always showing images from this sender?|]1,Inf[Stop always showing images from all %count% senders?'
+            count: '{1}%count% sender|]1,Inf[%count% senders'
             domain: 'Everyone at %domain%'
             empty: 'Nobody yet. The "Always show images from …" button on a message adds its sender here.'
             heading: 'Senders whose images always show'

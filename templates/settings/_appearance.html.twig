@@ -652,12 +652,14 @@
                 </div>
 
                 <div class="space-y-4">
-                    {# Four families, which is a segmented control's length, so it is
+                    {# Five families, which is a segmented control's length, so it is
                        one — matching every other short list on this page instead of
                        being the single <select> among them. Each option is drawn in
                        the face it names, which a <select> could not do for the
                        closed control and which makes the choice legible without
-                       reading the labels at all. #}
+                       reading the labels at all. On a
+                       phone they take two rows, as five in one leave no room for
+                       "Dickengleich". #}
                     <div>
                         <span class="block text-xs font-medium text-ink-muted mb-1.5" id="font-family-label">
                             {{ 'settings.appearance.typography.family'|trans }}
@@ -669,7 +671,7 @@
                             style: 'font-family:' ~ family.stack,
                         }), a.fontFamily.value, {
                             labelledby: 'font-family-label',
-                            width:      'max-w-md',
+                            width:      'max-w-md max-sm:grid-flow-row max-sm:grid-cols-3',
                             action:     'change->settings--appearance#applyVars',
                             data:       { 'settings--appearance-field': 'fontFamily' },
                         }) }}

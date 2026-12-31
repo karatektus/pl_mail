@@ -1,4 +1,4 @@
-<!-- translated-from: features/appearance.md sha1:77b9c30ac9936b8e86df6afddaa4c63d7f22aed8 -->
+<!-- translated-from: features/appearance.md sha1:cf281e1824ffc568e5228bfe12b61c169c485649 -->
 
 # Darstellung
 
@@ -39,7 +39,8 @@ und nicht im Spam). Deren Mail öffnet sich dann gleich wie gesendet, und im sel
 mehr wie gesendet anzeigen**; **Dunkel anzeigen** macht eine einzelne Nachricht trotzdem dunkel, und
 sie bleibt es. Die Liste steht unter **Einstellungen → Lesen & Schreiben → Lesen → Wie gesendet**, wo
 sich Einträge auch eintippen lassen: Adressen, Muster wie `news+*@example.com` oder eine ganze Domain
-als `*@example.com`. All das gilt nur für dich: In einem geteilten Postfach ändert es für die anderen
+als `*@example.com`. Sie ist hinter ihrer Anzahl eingeklappt, bis du sie öffnest, und bleibt so, wie
+du sie verlässt. All das gilt nur für dich: In einem geteilten Postfach ändert es für die anderen
 Mitglieder nichts.
 
 **Layout** ist **Flach** oder **Kacheln**. Flach setzt Kopf- und Seitenleiste direkt auf den
@@ -133,11 +134,15 @@ deshalb nicht mehr.
 
 ## Typografie
 
-**Schriftart** bietet **System**, **Grotesk**, **Serif** und **Dickengleich**. Jede davon ist ein
-Stapel aus Schriften, die der Rechner ohnehin schon hat: plMail liefert keine Webschrift mit und holt
-keine nach, die Auswahl funktioniert also auf einer Installation ohne jede Verbindung nach außen
-genauso, und ein Wechsel kostet keinen Download. System ist die Vorgabe und sieht auf dem Gerät, auf
-dem du das liest, heimisch aus; die anderen drei sind eine Vorliebe und keine Verbesserung.
+**Schriftart** bietet **System**, **Grotesk**, **Google Sans**, **Serif** und **Dickengleich**. System
+ist die Vorgabe und sieht auf dem Gerät, auf dem du das hier liest, am vertrautesten aus; die anderen
+sind Geschmackssache und keine Verbesserung.
+
+Alle außer Google Sans sind Stapel aus Schriften, die der Rechner ohnehin schon hat, und kosten keinen
+Download. Google Sans bringt plMail mit, und deine eigene Installation liefert sie aus; sie
+funktioniert also auch ohne Verbindung nach außen. Browser laden sie, rund 90 KB für lateinischen
+Text, nur bei denen, die sie wählen, und auf dieser Seite, die jede Auswahl in ihrer eigenen Schrift
+zeigt. Für Schriftsysteme, die hier fehlen, etwa Chinesisch, gilt die Schrift des Systems.
 
 **Textgröße** skaliert die gesamte Oberfläche zwischen **0,875** und **1,25**. Beide Enden sind dort,
 wo die App tatsächlich geöffnet und angeschaut wurde, und nicht dort, wo eine runde Zahl lag — am

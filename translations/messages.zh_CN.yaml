@@ -4824,6 +4824,7 @@ settings:
         typography:
             family: '字体'
             font:
+                google_sans: 'Google Sans'
                 grotesk: '无衬线'
                 monospace: '等宽'
                 serif: '衬线'
@@ -5502,6 +5503,7 @@ settings:
             add_label: '添加发件人'
             clear: '全部移除'
             clear_confirm: '{1}不再始终显示此发件人的图片？|]1,Inf[不再始终显示这 %count% 个发件人的图片？'
+            count: '{1}%count% 个发件人|]1,Inf[%count% 个发件人'
             domain: '%domain% 的所有人'
             empty: '暂无。邮件上的“始终显示来自……的图片”按钮会将其发件人添加到这里。'
             heading: '始终显示其图片的发件人'

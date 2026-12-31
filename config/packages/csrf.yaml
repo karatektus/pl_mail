@@ -86,6 +86,9 @@ framework:
             - integration-picker
             - labels_view_toggle
             - message_translation
+            # The sender lists' fold state on the settings page (#1317), read from
+            # a data-…-csrf-value attribute, which PageTokensAreStatelessTest does not match.
+            - settings-sender-list
             - sidebar_state
             - tasks_toggle
             - thread_summary

@@ -5250,6 +5250,7 @@ settings:
         typography:
             family: Schriftart
             font:
+                google_sans: 'Google Sans'
                 grotesk: Grotesk
                 monospace: Dickengleich
                 serif: Serif
@@ -6203,6 +6204,7 @@ settings:
             add_label: 'Absender hinzufügen'
             clear: 'Alle entfernen'
             clear_confirm: '{1}Bilder von diesem Absender nicht mehr immer anzeigen?|]1,Inf[Bilder von allen %count% Absendern nicht mehr immer anzeigen?'
+            count: '{1}%count% Absender|]1,Inf[%count% Absender'
             domain: 'Alle bei %domain%'
             empty: 'Noch niemand. Der Knopf „Bilder von … immer anzeigen“ an einer Mail trägt ihren Absender hier ein.'
             heading: 'Absender, deren Bilder immer angezeigt werden'

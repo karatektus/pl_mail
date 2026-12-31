@@ -33,8 +33,9 @@ show everyone at** the sender's domain **as sent** (not offered for gmail.com an
 Spam). Their mail then opens as sent from the start, and the same menu has **Stop showing as sent**;
 **Show dark** still turns one message dark, and it stays dark. The list is under **Settings →
 Reading & writing → Reading → Shown as sent**, where entries can also be typed in: addresses,
-patterns such as `news+*@example.com`, or a whole domain as `*@example.com`. All of this is yours
-alone: in a shared mailbox it changes nothing for the other members.
+patterns such as `news+*@example.com`, or a whole domain as `*@example.com`. It is folded behind its
+count until you open it, and stays the way you left it. All of this is yours alone: in a shared
+mailbox it changes nothing for the other members.
 
 **Layout** is **Flat** or **Boxed**. Flat puts the top bar and sidebar straight on the background
 and keeps only the main pane boxed; Boxed floats every panel as a card. Choosing one moves the
@@ -118,11 +119,14 @@ you rather than how the app looks, so an exported theme no longer carries them.
 
 ## Typography
 
-**Typeface** offers **System**, **Grotesque**, **Serif** and **Monospace**. Every one of them is a
-stack of fonts the machine already has: plMail ships no webfont and fetches none, so the picker works
-the same on an install with no outbound internet access, and changing it costs no download. System is
-the default and is the one that looks native on whatever you are reading this on; the other three are
-a preference rather than an upgrade.
+**Typeface** offers **System**, **Grotesque**, **Google Sans**, **Serif** and **Monospace**. System is
+the default and is the one that looks native on whatever you are reading this on; the others are a
+preference rather than an upgrade.
+
+All but Google Sans are stacks of fonts the machine already has, and cost no download. Google Sans
+comes with plMail and is served by your own install, so it works without outbound internet access too.
+Browsers fetch it, about 90 KB for Latin text, only for people who choose it, and on this page, which
+draws each choice in its own face. Scripts it does not cover here, such as Chinese, use the system's font.
 
 **Text size** scales the whole interface between **0.875** and **1.25**. Both ends are where the app
 was actually opened and looked at rather than where a round number fell — nothing clips at the small
