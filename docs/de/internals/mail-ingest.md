@@ -1,4 +1,4 @@
-<!-- translated-from: internals/mail-ingest.md sha1:deb20cd58d8e130b32b94081a6d60266aeddbade -->
+<!-- translated-from: internals/mail-ingest.md sha1:85a5438a424085c0e3bfa24b7ff7997e61aaea43 -->
 # Mail-Ingest
 
 Vom Anbieter in die Datenbank: wie aus Bytes eine Zeile `Message` wird, was mit ihr geschieht,
@@ -765,10 +765,14 @@ replica`, ein `pg_restore --disable-triggers` oder ein `ALTER TABLE … DISABLE 
 Nachzählen, das nichts ändert, ist die Antwort, dass die Zahlen stimmten.
 
 **Ungelesen richtet sich nach `Message::$seenAt`, nicht nach dem IMAP-Flag `\Seen`.** Es gibt
-einen Test, der danach benannt ist. Eingehender IMAP-Flag-Sync über den IDLE-Strom ist nicht
-implementiert — Flags wandern nur nach außen —, eine Nachricht in einem anderen Client als
-gelesen zu markieren spiegelt sich also nicht zurück, und das Anbieter-Flag als Wahrheit zu
-lesen ließe die beiden in die verwirrendere Richtung auseinanderfallen.
+einen Test, der danach benannt ist. IMAP führt Flags je Kopie, und zwei Kopien einer E-Mail
+können sich widersprechen. Deshalb gilt das Flag eines Servers als **Änderung** und nie als
+Wahrheit: `MessageLocation::$serverFlags` ist das, was eine Kopie zuletzt gesagt hat, und nur
+eine Kopie, die jetzt etwas anderes sagt, setzt die E-Mail. Gelesen wird eine Änderung an drei
+Stellen: in der Ordnerliste, in der IDLE-Zeile und bei der Ankunft einer verschobenen Kopie. Die
+letzte übersieht man leicht. Markiert ein anderer Client Mail als gelesen und verschiebt sie
+dann, gibt es keine Kopie, die sich geändert hat: Die alte ist weg, und die neue kommt schon mit
+dem Flag an. `ImapCopies` vergleicht diese beiden.
 
 **Eine JMAP-Änderung vor dem Flush zu verzeichnen, der die Id prägt, veröffentlicht die Id 0.**
 Deshalb kündigt `PostIngestPipeline` Konversationen in einem zweiten Durchgang an statt in

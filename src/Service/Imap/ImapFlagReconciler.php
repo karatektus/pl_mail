@@ -7,6 +7,7 @@ namespace App\Service\Imap;
 use App\Domain\DTO\Mail\RemoteFlagState;
 use App\Domain\Enum\Mail\MessageFlag;
 use App\Entity\Mail\Mailbox;
+use App\Entity\Mail\Message;
 use App\Repository\Mail\Message\MessageImapRepository;
 use App\Service\Label\KeywordLabelFollower;
 use App\Service\Mail\ThreadStatusUpdater;
@@ -205,5 +206,38 @@ final readonly class ImapFlagReconciler
         }
 
         return $changed;
+    }
+
+    /**
+     * Apply the flags mail arrived with when another client moved it here,
+     * where they differ from what the copy it left behind last said.
+     *
+     * Through the same doors as a listing's, so a change made here that the
+     * server has not confirmed is kept, and keywords become labels.
+     *
+     * @param list<array{Message, list<string>}> $moved each email and its new copy's flags, canonical
+     */
+    public function movedWithFlags(Mailbox $mailbox, array $moved, DateTimeImmutable $readAt): void
+    {
+        if ([] === $moved) {
+            return;
+        }
+
+        $states = [];
+        $before = [];
+
+        foreach ($moved as [$message, $flags]) {
+            $before[(int) $message->id] = $message->flags;
+
+            $states[] = new RemoteFlagState(
+                message: $message,
+                seen:    in_array(MessageFlag::SEEN->value, $flags, true),
+                flagged: in_array(MessageFlag::FLAGGED->value, $flags, true),
+                flags:   $flags,
+            );
+        }
+
+        $this->status->applyRemoteFlags($states, $readAt);
+        $this->keywords->follow($mailbox, array_column($moved, 0), $before);
     }
 }

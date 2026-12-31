@@ -20,6 +20,7 @@ use App\Repository\Mail\Message\MessageImapRepository;
 use App\Repository\Mail\PurgedCopy\PurgedCopyRepository;
 use App\Service\Label\LabelResolver;
 use App\Service\Label\ThreadLabelSynchronizer;
+use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 
@@ -74,6 +75,7 @@ final readonly class ImapCopies
         private EntityManagerInterface  $em,
         private LoggerInterface         $logger,
         private PurgedCopyRepository $purgedCopyRepository,
+        private ImapFlagReconciler $flags,
     ) {
     }
 
@@ -197,6 +199,13 @@ final readonly class ImapCopies
      * per folder, and forget the rest now: until the old folder's next full
      * listing the email would be in both, and wear both labels.
      *
+     * What the other client changed before it moved the mail shows only here:
+     * the old copy is gone and the new one arrives with the flag already set,
+     * so no listing ever sees either of them change. Mail read and archived on
+     * a phone stayed unread for good. So a copy that took over from one that
+     * last said otherwise is read as a change — see
+     * ImapFlagReconciler::movedWithFlags().
+     *
      * @param array<int, Message> $emails just recognised in $mailbox, by their UID there
      */
     private function forgetMovedCopies(array $emails, Mailbox $mailbox, ImapSession $session): void
@@ -208,6 +217,8 @@ final readonly class ImapCopies
 
         $folders = [];
         $copies  = [];
+        $changed = [];
+        $askedAt = new DateTimeImmutable();
 
         foreach ($emails as $email) {
             foreach ($email->locations as $location) {
@@ -233,9 +244,17 @@ final readonly class ImapCopies
             }
 
             foreach (array_diff_key($copies[$id], array_flip($kept)) as $uid => $email) {
+                $arrived = $email->locationAt($mailbox, (int) array_search($email, $emails, true))?->serverFlags;
+
+                if (null !== $arrived && $email->locationAt($folder, $uid)?->serverFlags !== $arrived) {
+                    $changed[(int) $email->id] = [$email, $arrived];
+                }
+
                 $this->forget($email, $folder, [$uid]);
             }
         }
+
+        $this->flags->movedWithFlags($mailbox, array_values($changed), $askedAt);
     }
 
     /**
@@ -346,7 +365,8 @@ final readonly class ImapCopies
         $onlyMirrored = self::keptOnlyInMirrors($email);
 
         // Its flags as of now are this copy's starting point, not news: the
-        // email's read state stays what it is until this copy changes. See
+        // email's read state stays what it is until this copy changes, unless
+        // it took over from a copy that is gone (forgetMovedCopies()). See
         // MessageLocation::$serverFlags.
         $email->addLocation($mailbox, $copy->uid)->serverFlags = $copy->flags;
 

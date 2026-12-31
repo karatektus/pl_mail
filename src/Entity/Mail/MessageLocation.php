@@ -66,8 +66,9 @@ class MessageLocation
      * set the message to its own answer, and the two would take turns for
      * ever. Compared against this, a listing changes the message only when
      * this copy changed since it was last read: the last change made anywhere
-     * wins, and copies that merely disagree leave it alone. See
-     * ImapFlagReconciler.
+     * wins, and copies that merely disagree leave it alone. A copy another
+     * client moved is compared against the one it left behind, which is gone
+     * (ImapCopies). See ImapFlagReconciler.
      *
      * @var list<string>|null
      */
