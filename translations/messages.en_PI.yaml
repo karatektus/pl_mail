@@ -4831,7 +4831,7 @@ settings:
             icon: 'Paperclip'
             label: 'Cargo'
         avatars:
-            hint: The coloured coin bearin' the sender's initial. Struck off it turns a plain ring rather than vanishin' — 'tis also the row's tick-box.
+            hint: The coloured coin bearin' the sender's initial. Struck off it turns into a wee square tick-box.
             label: Sender medallions
         content:
             heading: 'What she carries'

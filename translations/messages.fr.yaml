@@ -5033,7 +5033,7 @@ settings:
             icon: 'Trombone'
             label: 'Pièces jointes'
         avatars:
-            hint: Le cercle coloré portant l’initiale de l’expéditeur. Désactivé, il devient un simple cercle au lieu de disparaître — c’est aussi la case à cocher de la ligne.
+            hint: Le cercle coloré portant l’initiale de l’expéditeur. Désactivé, il devient une petite case à cocher carrée.
             label: Pastilles d’expéditeur
         content:
             heading: 'Contenu'

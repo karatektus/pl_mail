@@ -1,4 +1,4 @@
-<!-- translated-from: features/appearance.md sha1:43d0ab659f72e405c67412e671f6556aa0a37be5 -->
+<!-- translated-from: features/appearance.md sha1:d19bc3377b64ff24326fa0b5ef78317d264c9220 -->
 
 # Darstellung
 
@@ -245,9 +245,9 @@ Auf einem Berührungsgerät hält jeder Bereich seine komfortable Zeilenhöhe, w
 wählst — **Kompakt** oder **Dicht** auf dem Telefon kostet dich also nie Fläche zum Antippen.
 
 **Dicht** ist für lange Listen auf einem breiten Bildschirm. Wo eine Zeile der Nachrichtenliste
-einzeilig ist, ist sie 28 Pixel hoch, und der Absenderkreis schrumpft mit. Sind die Absenderkreise
-ausgeschaltet, hat die Zeile statt eines leeren Kreises ein kleines quadratisches Kästchen.
-Labels, die sonst eine eigene Zeile haben, stehen dort vor dem Betreff. Zeilen, die ihre Angaben untereinander zeigen, sehen aus wie bei Kompakt.
+einzeilig ist, ist sie 28 Pixel hoch, und der Absenderkreis oder das Kästchen an seiner Stelle
+schrumpft mit. Labels, die sonst eine eigene Zeile haben, stehen dort vor dem Betreff. Zeilen, die
+ihre Angaben untereinander zeigen, sehen aus wie bei Kompakt.
 
 ## Die übrigen Bedienelemente
 

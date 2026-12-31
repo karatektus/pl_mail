@@ -705,8 +705,8 @@ is a 56px rail of centred icons, and the new-mail dot moves to the icon's corner
 The row is the product. Keep it quiet.
 
 - A **36px avatar disc** that doubles as the checkbox. It turns into an accent disc with a tick on
-  hover or when checked. At Dense a one-line row is 28px, the disc is 20px, and with the discs off
-  it is a 14px square box.
+  hover or when checked. With the discs off it is the toolbar's 16px square checkbox. At Dense a
+  one-line row is 28px, the disc 20px and the checkbox 14px.
 - **Sender, subject, snippet, chips, time.** In a wide list they share one line, subject and snippet
   together. In a middling one sender and subject share the first line and the snippet takes the
   second. In a narrow one they stack. Below one line the snippet clamps to the user's 0–2 lines.

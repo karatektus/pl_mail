@@ -4540,7 +4540,7 @@ settings:
             icon: Paperclip
             label: Bijlagen
         avatars:
-            hint: 'De gekleurde cirkel met de initiaal van de afzender. Uitgeschakeld wordt het een gewone cirkel in plaats van te verdwijnen — het is ook het selectievakje van de rij.'
+            hint: 'De gekleurde cirkel met de initiaal van de afzender. Uitgeschakeld wordt het een klein vierkant selectievakje.'
             label: Afzenderrondjes
         content:
             heading: Inhoud
