@@ -59,7 +59,7 @@ final class SettingsNavigation
      * a test instead of answering 404.
      */
     public const string PAGE_REQUIREMENT = 'profile|security|app-passwords|encryption'
-        . '|region|appearance|layout|notifications|whats-new'
+        . '|region|appearance|custom-css|layout|notifications|whats-new'
         . '|accounts|aliases|health'
         . '|inboxes|message-list|categories|labels|filters|disposal'
         . '|mail-search'
@@ -122,6 +122,9 @@ final class SettingsNavigation
                 ['card-typography', 'settings.appearance.typography.heading', 'settings.search.keywords.typography'],
                 ['card-motion', 'settings.appearance.motion.heading', null],
                 ['card-logo', 'settings.appearance.logo.heading', null],
+            ],
+            'custom-css' => [
+                ['card-custom-css', 'settings.custom_css.heading', 'settings.search.keywords.custom_css'],
             ],
             'layout' => [
                 ['card-sidebar', 'settings.sidebar.heading', 'settings.search.keywords.sidebar'],

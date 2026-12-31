@@ -138,6 +138,23 @@ account:
     updated: Account updated
 
 admin:
+    default_look:
+        heading: 'Default look'
+        intro: 'What new accounts start with: theme, colours, background, message list and CSS. Everybody can change theirs afterwards. People who already have an account keep their look; "Reset to defaults" under Settings → Appearance gives them this one, without the message list and the CSS.'
+        state:
+            set: 'New accounts start with the look saved here.'
+            none: 'New accounts start with plMail''s own look.'
+        use_mine: 'Use my look'
+        replace_confirm: 'Replace the default look, including its CSS, with yours?'
+        forget: 'Back to plMail''s own'
+        forget_confirm: 'Remove the default look and its CSS?'
+        saved:
+            mine: 'Saved. New accounts start with your look.'
+            forget: 'New accounts start with plMail''s own look again.'
+            css: 'CSS saved. New accounts start with it.'
+        css:
+            heading: 'CSS for new accounts'
+            intro: 'Copied into Settings → Custom CSS of each new account. "Use my look" puts your own CSS here.'
     mailboxes:
         key:
             heading: 'Encryption key'
@@ -1290,6 +1307,7 @@ admin:
         page: 'Page'
         refresh: 'Refresh'
     nav:
+        default_look: 'Default look'
         mailboxes: 'Mailboxes'
         group:
             admin: 'Admin'
@@ -1573,6 +1591,7 @@ admin:
         label: 'Search administration'
         placeholder: 'Find a page…'
         keywords:
+            default_look: 'theme appearance css new accounts design branding'
             mailboxes: 'shared mailboxes team info support access members rights read organize send as on behalf manage'
             groups: 'teams departments members people sso claim'
             policies: 'policies lock restrict features permissions allow deny oauth mailboxes limit'
@@ -4553,6 +4572,21 @@ session:
         sign_in_new_tab: Sign in in a new tab
         reload: Reload this page
 settings:
+    custom_css:
+        heading: 'Custom CSS'
+        subheading: 'Your own CSS, added after plMail''s. Only you see it.'
+        warning: 'Only paste CSS you trust: it can hide or disguise parts of plMail. This page always opens without it, so you can come back here (/settings/custom-css) and take it out again.'
+        save: 'Save'
+        saved: 'Saved. Open any other page to see it.'
+        copy_for_ai: 'Copy for AI'
+        copied: 'Copied. Paste it into an AI and write what you would like changed at the end.'
+        ai_hint: '"Copy for AI" copies what an AI needs to write this CSS: the rules, your colours and settings, the CSS above, and links to plMail''s code on GitHub. The AI has to be able to open links. Nothing from your mail or accounts is in it.'
+        insert_default: 'Insert this server''s default'
+        copy_by_hand: 'Your browser did not allow copying. Copy the text from here:'
+        error:
+            too_long: 'This is too long. The limit is 64 KB.'
+            not_text: 'This is not plain text.'
+            loads: 'CSS cannot load anything here. Remove @import and url(), except url(data:…).'
     synced_only:
         turn_on: "Turn on"
         turn_off: "Turn off"
@@ -6304,6 +6338,7 @@ settings:
         show_hint: 'Off: nothing opens after an update, and the ? in the top bar shows no dot. The notes are still under ? → What''s new.'
         subheading: 'What plMail shows you after it has been updated.'
     nav:
+        custom_css: 'Custom CSS'
         accounts: "Accounts"
         ai: 'Assistant'
         aliases: Aliases
@@ -6353,6 +6388,7 @@ settings:
         hint_open: "to open"
         keyword: "Keyword"
         keywords:
+            custom_css: 'css style stylesheet theme design customise ai code'
             accent: "colour color highlight"
             accounts: "imap smtp pop3 jmap server add mailbox nickname rename name"
             ai: "ai artificial intelligence summary writing help model translation translate"

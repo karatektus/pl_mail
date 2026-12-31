@@ -318,6 +318,13 @@
                 }
             </style>
         {% endif %}
+
+        {# The reader's own CSS (#1304), last so it wins at equal weight.
+           `dynamic`: Turbo keeps a stylesheet from the page before unless told
+           this one belongs to the page, and it must go on Settings → Custom
+           CSS, which is always drawn without it. #}
+        {% set _custom_css = _user ? appearance_custom_css_url() : null %}
+        {% if _custom_css %}<link rel="stylesheet" href="{{ _custom_css }}" data-turbo-track="dynamic">{% endif %}
     {% endblock %}
 
     {% block javascripts %}

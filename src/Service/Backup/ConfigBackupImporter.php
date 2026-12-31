@@ -303,6 +303,7 @@ final readonly class ConfigBackupImporter
         ConfigBackupDatabase::OIDC_CONFIG,
         ConfigBackupDatabase::WORKER_SETTINGS,
         ConfigBackupDatabase::SENDER_PICTURE_SETTINGS,
+        ConfigBackupDatabase::DEFAULT_LOOK,
         ConfigBackupDatabase::INSTANCE_FEATURES,
         ConfigBackupDatabase::SYSTEM_MAIL,
     ];
@@ -461,6 +462,7 @@ final readonly class ConfigBackupImporter
                     ConfigBackupDatabase::OIDC_CONFIG     => $this->database->restoreOidcConfig($values),
                     ConfigBackupDatabase::WORKER_SETTINGS => $this->database->restoreWorkerSettings($values),
                     ConfigBackupDatabase::SENDER_PICTURE_SETTINGS => $this->database->restoreSenderPictureSettings($values),
+                    ConfigBackupDatabase::DEFAULT_LOOK => $this->database->restoreDefaultLook($values),
                     ConfigBackupDatabase::INSTANCE_FEATURES => $this->database->restoreInstanceFeatures($values),
                     // Names a mailbox, so it waits for the users: applySystemMail().
                     ConfigBackupDatabase::SYSTEM_MAIL => null,

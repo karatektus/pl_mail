@@ -133,6 +133,8 @@ final class SettingsDefinitions
             self::enumChoice('motion', 'card-motion', 'settings.appearance.motion.heading', MotionLevel::cases(), 'settings.appearance.motion'),
             // The mark is painted: a grid of motifs, colours and an upload.
             self::link('logo', 'card-logo', 'settings.appearance.logo.heading', 'appearance'),
+            // The web page's own stylesheet: an app has nothing to wear it on.
+            self::link('customCss', 'card-custom-css', 'settings.custom_css.heading', null),
             self::bool('sidebarPeek', 'card-sidebar', 'settings.sidebar.peek.title', 'user:sidebarPeek', 'settings.sidebar.peek.hint'),
             self::bool('sidebarAccountDots', 'card-sidebar', 'settings.sidebar.account_dots.title', 'user:sidebarAccountDots', 'settings.sidebar.account_dots.hint'),
             ...self::sidebarMore(),

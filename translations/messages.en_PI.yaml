@@ -138,6 +138,23 @@ account:
     updated: Ship's papers amended
 
 admin:
+    default_look:
+        heading: 'Default look'
+        intro: 'What new hands start with: theme, colours, background, message list an'' CSS. Every one can change theirs after. Them already aboard keep their look; "Reset to defaults" under Settings → Appearance gives ''em this one, without the message list an'' the CSS.'
+        state:
+            set: 'New hands start with the look stowed here.'
+            none: 'New hands start with plMail''s own look.'
+        use_mine: 'Use me own look'
+        replace_confirm: 'Replace the default look, CSS an'' all, with yers?'
+        forget: 'Back to plMail''s own'
+        forget_confirm: 'Heave the default look an'' its CSS overboard?'
+        saved:
+            mine: 'Stowed. New hands start with yer look.'
+            forget: 'New hands start with plMail''s own look again.'
+            css: 'CSS stowed. New hands start with it.'
+        css:
+            heading: 'CSS fer new hands'
+            intro: 'Copied into Settings → Custom CSS o'' each new account. "Use me own look" puts yer own CSS here.'
     mailboxes:
         key:
             heading: 'Cipher key'
@@ -1228,6 +1245,7 @@ admin:
         page: 'Page'
         refresh: 'Refresh'
     nav:
+        default_look: 'Default look'
         mailboxes: 'Bottle chests'
         group:
             admin: 'The ship'
@@ -1508,6 +1526,7 @@ admin:
         label: 'Search the cap''n''s quarters'
         placeholder: 'Find a page…'
         keywords:
+            default_look: 'theme appearance css new accounts design branding'
             mailboxes: 'shared bottle chests crew access hands rights read stow send as on behalf manage'
             groups: 'crews teams departments hands people sso claim'
             policies: 'policies articles lock restrict features permissions allow deny oauth mailboxes limit'
@@ -4402,6 +4421,21 @@ session:
         reload: "Reload this page"
 
 settings:
+    custom_css:
+        heading: 'Yer own CSS'
+        subheading: 'Yer own CSS, nailed on after plMail''s. Only ye see it.'
+        warning: 'Only paste CSS ye trust: it can hide or disguise parts o'' the ship. This page always opens without it, so ye can sail back here (/settings/custom-css) an'' heave it overboard.'
+        save: 'Stow it'
+        saved: 'Stowed. Open any other page to see it.'
+        copy_for_ai: 'Copy fer the AI'
+        copied: 'Copied. Paste it to an AI an'' write what ye want changed at the end.'
+        ai_hint: '"Copy fer the AI" copies what an AI needs to write this CSS: the rules, yer colours an'' settings, the CSS above, an'' links to plMail''s code on GitHub. The AI must be able to open links. Nothin'' from yer mail or accounts be in it.'
+        insert_default: 'Insert this ship''s default'
+        copy_by_hand: 'Yer browser forbade the copyin''. Copy the text from here:'
+        error:
+            too_long: 'Too long, matey. The limit be 64 KB.'
+            not_text: 'This be no plain text.'
+            loads: 'CSS can''t load anythin'' here. Heave out @import an'' url(), save fer url(data:…).'
     synced_only:
         turn_on: "Hoist it"
         turn_off: "Strike it"
@@ -6114,6 +6148,7 @@ settings:
         show_hint: 'Off: nothin'' opens after a refit, an'' the ? up top shows no dot. The log be still under ? → What''s new aboard.'
         subheading: 'What plMail shows ye after she''s been refitted.'
     nav:
+        custom_css: 'Custom CSS'
         accounts: "Th' crew"
         ai: "Ship's Oracle"
         aliases: Aliases
@@ -6163,6 +6198,7 @@ settings:
         hint_open: "to board"
         keyword: "Keyword"
         keywords:
+            custom_css: 'css style stylesheet theme design customise ai code'
             accent: "colour color highlight"
             accounts: "imap smtp pop3 jmap server add mailbox nickname rename name"
             ai: "ai artificial intelligence summary writing help model translation translate"

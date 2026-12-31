@@ -137,6 +137,23 @@ account:
         smtp: SMTP
     updated: 'Account bijgewerkt'
 admin:
+    default_look:
+        heading: 'Standaardweergave'
+        intro: 'Waar nieuwe accounts mee beginnen: thema, kleuren, achtergrond, berichtenlijst en CSS. Iedereen kan die daarna aanpassen. Wie al een account heeft, houdt zijn weergave; de standaardinstellingen herstellen onder Instellingen → Weergave geeft hun deze, zonder de berichtenlijst en de CSS.'
+        state:
+            set: 'Nieuwe accounts beginnen met de hier opgeslagen weergave.'
+            none: 'Nieuwe accounts beginnen met de weergave van plMail zelf.'
+        use_mine: 'Mijn weergave gebruiken'
+        replace_confirm: 'De standaardweergave, inclusief CSS, door die van jou vervangen?'
+        forget: 'Terug naar die van plMail'
+        forget_confirm: 'De standaardweergave en de CSS ervan verwijderen?'
+        saved:
+            mine: 'Opgeslagen. Nieuwe accounts beginnen met jouw weergave.'
+            forget: 'Nieuwe accounts beginnen weer met de weergave van plMail zelf.'
+            css: 'CSS opgeslagen. Nieuwe accounts beginnen ermee.'
+        css:
+            heading: 'CSS voor nieuwe accounts'
+            intro: 'Wordt gekopieerd naar Instellingen → Eigen CSS van elk nieuw account. ‘Mijn weergave gebruiken’ zet je eigen CSS hier neer.'
     mailboxes:
         key:
             heading: Versleutelingssleutel
@@ -1161,6 +1178,7 @@ admin:
         page: Pagina
         refresh: Vernieuwen
     nav:
+        default_look: 'Standaardweergave'
         mailboxes: Mailboxen
         group:
             admin: Beheer
@@ -1433,6 +1451,7 @@ admin:
         label: 'Beheer doorzoeken'
         placeholder: 'Een pagina zoeken…'
         keywords:
+            default_look: 'thema weergave css nieuwe accounts ontwerp huisstijl'
             mailboxes: 'gedeelde mailboxen team info support toegang leden rechten lezen ordenen verzenden als namens beheren shared mailboxes'
             groups: 'teams afdelingen leden mensen personen sso claim groups'
             policies: 'beleid vergrendelen beperken functies rechten toestaan weigeren oauth mailboxen limiet policies'
@@ -4129,6 +4148,21 @@ session:
         sign_in_new_tab: 'Inloggen in een nieuw tabblad'
         reload: 'Deze pagina opnieuw laden'
 settings:
+    custom_css:
+        heading: 'Eigen CSS'
+        subheading: 'Je eigen CSS, toegevoegd na die van plMail. Alleen jij ziet het.'
+        warning: 'Plak alleen CSS die je vertrouwt: het kan delen van plMail verbergen of vermommen. Deze pagina opent altijd zonder die CSS, dus je kunt hier terugkomen (/settings/custom-css) en het weer weghalen.'
+        save: 'Opslaan'
+        saved: 'Opgeslagen. Open een andere pagina om het te zien.'
+        copy_for_ai: 'Kopiëren voor AI'
+        copied: 'Gekopieerd. Plak het in een AI en schrijf aan het eind wat je wilt veranderen.'
+        ai_hint: '‘Kopiëren voor AI’ kopieert wat een AI nodig heeft om deze CSS te schrijven: de regels, je kleuren en instellingen, de CSS hierboven en links naar de code van plMail op GitHub. De AI moet links kunnen openen. Er staat niets uit je mail of accounts in.'
+        insert_default: 'Standaard van deze server invoegen'
+        copy_by_hand: 'Je browser stond kopiëren niet toe. Kopieer de tekst hier:'
+        error:
+            too_long: 'Dit is te lang. De limiet is 64 KB.'
+            not_text: 'Dit is geen platte tekst.'
+            loads: 'CSS kan hier niets laden. Verwijder @import en url(), behalve url(data:…).'
     synced_only:
         turn_on: "Inschakelen"
         turn_off: "Uitschakelen"
@@ -5600,6 +5634,7 @@ settings:
         show_hint: 'Uit: na een update gaat er niets open, en het ? in de bovenbalk toont geen stip. De notities staan nog steeds onder ? → Wat is er nieuw.'
         subheading: 'Wat plMail je toont nadat het is bijgewerkt.'
     nav:
+        custom_css: 'Eigen CSS'
         accounts: Accounts
         ai: Assistent
         aliases: Aliassen
@@ -5649,6 +5684,7 @@ settings:
         hint_open: 'om te openen'
         keyword: Trefwoord
         keywords:
+            custom_css: 'css stijl stylesheet thema ontwerp aanpassen ai code'
             accent: 'kleur accent markering highlight'
             accounts: 'imap smtp pop3 jmap server toevoegen mailbox bijnaam hernoemen naam'
             ai: 'ai ki kunstmatige intelligentie samenvatting schrijven hulp model vertaling vertalen'

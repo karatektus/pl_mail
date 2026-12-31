@@ -42,6 +42,9 @@ and keeps only the main pane boxed; Boxed floats every panel as a card. Choosing
 sliders below it to that layout's own numbers, so the two never end up describing a state neither
 layout would produce. Flat is the default.
 
+An administrator can choose another look for new accounts to start with, theme and logo included; see
+[Default look](admin.md#default-look).
+
 ## The logo
 
 **Logo** is two choices: the icon, then its colour.
@@ -287,6 +290,33 @@ Import checks the version and refuses a file that is not version 1. Anything in 
 not a value plMail recognises is ignored rather than stored, and a layout in the file is applied
 before the individual numbers, so an export written before a control existed still lands somewhere
 sensible.
+
+**Reset to defaults** gives you the look an administrator chose for new accounts, if they chose one
+([Default look](admin.md#default-look)). It leaves your [custom CSS](#custom-css) alone.
+
+## Custom CSS
+
+**Settings → General → Custom CSS** takes CSS of your own, for the things no setting covers. It is
+loaded after plMail's, on every page you see while signed in, and nobody else sees it: not the
+people you share a mailbox with, and not visitors of your booking page or shared calendars. The
+text of a mail is in a frame of its own and is not affected.
+
+**The way back.** This page is always drawn without your CSS. If a rule hides something you need,
+open `/settings/custom-css` and take it out.
+
+**Copy for AI** puts what an AI needs to write the CSS on your clipboard: how plMail's CSS works,
+your theme's variables and settings, the CSS you have now, and links to plMail's code on GitHub, at the
+version you run. Paste it into an AI that can open links, say at the end what you would like changed,
+and paste the answer back. Nothing from your mail or accounts is in it.
+
+CSS here cannot load anything: `@import` and `url()` are refused, except `url(data:…)`. Your own
+background picture is `var(--app-bg)`. The limit is 64 KB.
+
+plMail's class names are not a promise. An update can rename one, and a rule that used it then does
+nothing. Variables and `data-` attributes change least.
+
+Exporting a theme leaves the CSS out, so nobody gets CSS they have not read with a theme. A config
+backup carries it.
 
 ## Finding a setting
 

@@ -15,6 +15,7 @@ use App\Domain\Helper\FontFile;
 use App\Domain\Helper\SvgSanitizer;
 use App\Entity\Embeddable\Appearance;
 use App\Entity\User\User;
+use App\Service\Appearance\DefaultLooks;
 use App\Service\Appearance\LogoIcons;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -391,15 +392,14 @@ final class AppearanceController extends AbstractController
     }
 
     #[Route('/reset', name: 'reset', methods: ['POST'])]
-    public function reset(Request $request): JsonResponse
+    public function reset(Request $request, DefaultLooks $defaults): JsonResponse
     {
         $this->assertCsrf($request, 'ajax');
 
         /** @var User $user */
         $user = $this->getUser();
 
-        $user->appearance->applyArray(new Appearance()->toArray());
-        $this->entityManager->flush();
+        $defaults->reset($user);
 
         return $this->json(['ok' => true]);
     }

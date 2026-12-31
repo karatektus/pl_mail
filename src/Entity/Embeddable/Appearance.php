@@ -497,6 +497,21 @@ final class Appearance
     #[ORM\Column(type: 'string', length: 16, nullable: true, enumType: Density::class)]
     public ?Density $readingDensity = null;
 
+    /**
+     * CSS of the person's own, loaded after plMail's (#1304). Null for none.
+     *
+     * Not in toArray(): a theme file somebody passes on should not carry CSS
+     * the person importing it has never read.
+     */
+    #[ORM\Column(type: 'text', nullable: true)]
+    public ?string $customCss = null;
+
+    /** Names the current CSS in its address, so a changed one is fetched again. */
+    public function customCssVersion(): ?string
+    {
+        return null === $this->customCss ? null : substr(hash('sha256', $this->customCss), 0, 12);
+    }
+
     /** The density a surface actually renders at: its own, or the global one. */
     public function densityFor(string $surface): Density
     {
