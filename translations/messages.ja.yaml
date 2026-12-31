@@ -4816,6 +4816,15 @@ settings:
             subheading: 'インターフェース全体の配色。'
             system: 'システム'
         typography:
+            custom:
+                error_missing: 'ファイルが届きませんでした。フォントファイルを選んで、もう一度お試しください。'
+                error_size: 'このフォントは 10 MB を超えています。中国語・日本語・韓国語を含むフォントでも普通はもっと小さいので、WOFF2 版をお試しください。'
+                error_type: 'このファイルは plMail で使えるフォントではありません。コレクションではなく、WOFF2・WOFF・TTF・OTF のフォント 1 つである必要があります。'
+                help: '画面表示に使う自分のフォントファイル：WOFF2・WOFF・TTF・OTF、10 MB まで。このサーバーから、あなただけに配信されます。スマートフォンのアプリでは、それまでに選んでいた書体のままです。'
+                name: '自分のフォント'
+                remove: '自分のフォントを削除'
+                replace: '自分のフォントを置き換え'
+                upload: 'フォントをアップロード…'
             family: '書体'
             font:
                 google_sans: 'Google Sans'

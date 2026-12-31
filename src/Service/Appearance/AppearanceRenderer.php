@@ -89,7 +89,7 @@ final readonly class AppearanceRenderer
             '--scrim-alpha'   => rtrim(rtrim(number_format($appearance->scrimAlpha, 3, '.', ''), '0'), '.') ?: '0',
 
             // ── Typography ────────────────────────────────────────────────
-            '--app-font-family' => $appearance->fontFamily->stack(),
+            '--app-font-family' => $appearance->fontStack(),
             '--app-font-scale'  => self::number($appearance->fontScale),
 
             // ── Action buttons ────────────────────────────────────────────

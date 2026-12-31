@@ -4743,6 +4743,15 @@ settings:
             subheading: '전체 화면에 적용할 색상 모드입니다.'
             system: 시스템
         typography:
+            custom:
+                error_missing: '파일이 도착하지 않았습니다. 글꼴 파일을 골라 다시 시도하세요.'
+                error_size: '이 글꼴은 10MB보다 큽니다. 중국어·일본어·한국어를 모두 담은 글꼴도 보통 더 작으니 WOFF2 버전을 써 보세요.'
+                error_type: '이 파일은 plMail이 쓸 수 있는 글꼴이 아닙니다. 모음 파일이 아닌 WOFF2, WOFF, TTF, OTF 글꼴 하나여야 합니다.'
+                help: '화면에 쓸 나만의 글꼴 파일: WOFF2, WOFF, TTF, OTF, 최대 10MB. 이 서버에서 나에게만 전달됩니다. 휴대폰 앱은 그 전에 고른 글꼴을 그대로 씁니다.'
+                name: '내 글꼴'
+                remove: '내 글꼴 삭제'
+                replace: '내 글꼴 바꾸기'
+                upload: '글꼴 업로드…'
             family: 글꼴
             font:
                 google_sans: 'Google Sans'

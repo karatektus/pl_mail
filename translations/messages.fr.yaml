@@ -5268,6 +5268,15 @@ settings:
             subheading: Jeu de couleurs de toute l’interface.
             system: Système
         typography:
+            custom:
+                error_missing: 'Aucun fichier n’est arrivé. Choisissez un fichier de police et réessayez.'
+                error_size: 'Cette police dépasse 10 Mo. Même une police qui couvre le chinois, le japonais et le coréen est en général plus petite ; essayez la version WOFF2.'
+                error_type: 'Ce fichier n’est pas une police que plMail peut utiliser. Il doit s’agir d’une seule police WOFF2, WOFF, TTF ou OTF, pas d’une collection.'
+                help: 'Un fichier de police à vous, pour l’interface : WOFF2, WOFF, TTF ou OTF, jusqu’à 10 Mo. Vous seul le recevez, depuis ce serveur. Les applications mobiles gardent la police choisie avant.'
+                name: 'La vôtre'
+                remove: 'Supprimer votre police'
+                replace: 'Remplacer votre police'
+                upload: 'Importer une police…'
             family: Police
             font:
                 google_sans: 'Google Sans'

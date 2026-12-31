@@ -1,4 +1,4 @@
-<!-- translated-from: features/appearance.md sha1:1a262683d6bb5eda5013131e0972cf20d2e4c74d -->
+<!-- translated-from: features/appearance.md sha1:7538588fe928d650c492ac9c771e3f847d654059 -->
 
 # Darstellung
 
@@ -140,6 +140,23 @@ Download. Google Sans bringt plMail mit, und deine eigene Installation liefert s
 funktioniert also auch ohne Verbindung nach außen. Browser laden sie, rund 90 KB für lateinischen
 Text, nur bei denen, die sie wählen, und auf dieser Seite, die jede Auswahl in ihrer eigenen Schrift
 zeigt. Für Schriftsysteme, die hier fehlen, etwa Chinesisch, gilt die Schrift des Systems.
+
+### Eine eigene Schrift
+
+**Schrift hochladen…** unter Schriftart nimmt eine eigene Schriftdatei: WOFF2, WOFF, TTF oder OTF, bis
+10 MB. plMail prüft die Datei selbst und nicht ihren Namen und lehnt alles ab, was keine einzelne
+Schrift ist (etwa eine Schriftsammlung). Hochladen heißt auswählen: Sie wird eine sechste Auswahl,
+**Eigene**, in ihrer eigenen Schrift gezeigt, mit dem Dateinamen neben den Knöpfen. **Eigene Schrift
+ersetzen** tauscht die Datei aus, **Eigene Schrift entfernen** löscht sie.
+
+Die Schriftart, die du davor gewählt hattest, bleibt darunter. Zeichen, für die deine Schrift keinen
+Buchstaben hat, erscheinen in ihr, die Apps auf dem Handy verwenden sie weiter, und jede andere Auswahl
+nimmt deine Schrift ab, ohne sie zu vergessen; **Eigene** wieder zu wählen braucht also kein neues
+Hochladen. Eine variable Schrift bringt ihre Strichstärken mit; eine Schrift, die nur den normalen
+Schnitt hat, bekommt ein Fett, das der Browser daraus zeichnet.
+
+Deine Installation liefert die Datei nur an dich aus, und nur dein Browser lädt sie. Ein exportiertes
+Theme nimmt sie nicht mit, genauso wenig wie ein eigenes Hintergrundbild.
 
 **Textgröße** skaliert die gesamte Oberfläche zwischen **0,875** und **1,25**. Beide Enden sind dort,
 wo die App tatsächlich geöffnet und angeschaut wurde, und nicht dort, wo eine runde Zahl lag — am
@@ -292,7 +309,8 @@ fünf Glas-Zahlen, die Dichte und die drei bereichseigenen Dichten, Schriftart u
 Einstellungen des Hauptbereichs. Er trägt
 bewusst **nicht** dein hochgeladenes Hintergrundbild: Ein Dateiname bedeutet auf der
 Installation von jemand anderem nichts, ein eigener Hintergrund wird also als **Theme-Standard**
-exportiert. Dasselbe gilt für ein eigenes Logo: Der Export nennt das Motiv, das darunter liegt.
+exportiert. Dasselbe gilt für ein eigenes Logo oder eine eigene Schrift: Der Export nennt das Motiv oder
+die Schriftart, die darunter liegt.
 
 Der Import prüft die Version und lehnt eine Datei ab, die nicht Version 1 ist. Alles in den
 Daten, was plMail nicht als gültigen Wert kennt, wird ignoriert statt gespeichert, und ein

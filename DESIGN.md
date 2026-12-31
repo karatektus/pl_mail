@@ -532,8 +532,8 @@ There is **one family: the platform's own interface face** (a `system-ui` stack)
 in it, and nobody downloads a font for it: a self-hosted install behind a firewall must not depend on
 a font CDN, and a download to change the shape of the sidebar is a poor trade unless it was asked for.
 Users can switch the interface to a Grotesk, Serif or Monospace stack, or to Google Sans, the one
-typeface that is vendored and fetched only where it is chosen. So nothing may depend on the metrics of
-one face.
+typeface that is vendored and fetched only where it is chosen, or upload a font of their own, which
+their own install serves to them alone. So nothing may depend on the metrics of one face.
 
 **Hierarchy comes from weight and ink, not size.** The interface lives at two sizes: 14px
 ({typography.body-md}) for content and controls, and 12px ({typography.caption}) for metadata. Only

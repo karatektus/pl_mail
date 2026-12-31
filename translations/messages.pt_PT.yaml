@@ -4719,6 +4719,15 @@ settings:
             subheading: 'Esquema de cores de toda a interface.'
             system: 'Sistema'
         typography:
+            custom:
+                error_missing: 'Não chegou nenhum ficheiro. Escolha um ficheiro de tipo de letra e tente novamente.'
+                error_size: 'Esse tipo de letra tem mais de 10 MB. Mesmo um que cubra chinês, japonês e coreano costuma ser mais pequeno; experimente a versão WOFF2.'
+                error_type: 'Esse ficheiro não é um tipo de letra que o plMail consiga usar. Tem de ser um único tipo de letra WOFF2, WOFF, TTF ou OTF, não uma coleção.'
+                help: 'Um ficheiro de tipo de letra seu, para a interface: WOFF2, WOFF, TTF ou OTF, até 10 MB. Só você o recebe, a partir deste servidor. As aplicações no telemóvel mantêm o tipo de letra escolhido antes.'
+                name: 'O seu'
+                remove: 'Remover o seu tipo de letra'
+                replace: 'Substituir o seu tipo de letra'
+                upload: 'Carregar tipo de letra…'
             family: 'Tipo de letra'
             font:
                 google_sans: 'Google Sans'

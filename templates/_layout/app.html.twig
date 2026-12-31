@@ -297,6 +297,27 @@
            graph has run, and, more importantly, forces `script-src … data:` on
            any CSP worth having. See the note at the top of assets/app.js. #}
         <link rel="stylesheet" href="{{ asset('styles/app.css') }}">
+
+        {# The user's own font (#1378), declared for them alone, worn or not:
+           a declaration fetches nothing until text in the family is drawn (see
+           AppearanceExtension::fontCustom()). One weight for a static file, so
+           the browser synthesises bold rather than drawing headings in the
+           regular cut; the whole range for a variable one (FontFile).
+
+           `dynamic`, so a Turbo visit after a new upload or a removal takes
+           the old rule out rather than leaving it in the head beside the new. #}
+        {% set _font = font_custom() %}
+        {% if _font is not null %}
+            <style data-turbo-track="dynamic">
+                @font-face {
+                    font-family: "{{ _font.family }}";
+                    font-style: normal;
+                    font-weight: {{ _font.variable ? '100 900' : '400' }};
+                    font-display: swap;
+                    src: url("{{ _font.url }}") format("{{ _font.format }}");
+                }
+            </style>
+        {% endif %}
     {% endblock %}
 
     {% block javascripts %}

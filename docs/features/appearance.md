@@ -125,6 +125,22 @@ comes with plMail and is served by your own install, so it works without outboun
 Browsers fetch it, about 90 KB for Latin text, only for people who choose it, and on this page, which
 draws each choice in its own face. Scripts it does not cover here, such as Chinese, use the system's font.
 
+### A font of your own
+
+**Upload a font…** under Typeface takes a font file of your own: WOFF2, WOFF, TTF or OTF, up to 10 MB.
+plMail checks the file itself rather than its name, and refuses anything that is not one font (a font
+collection, say). Uploading it is choosing it: it becomes a sixth option, **Your own**, drawn in its own
+face, with the file's name beside the buttons. **Replace your font** swaps the file and **Remove your
+font** deletes it.
+
+The face you had chosen before stays underneath. Characters your font has no letter for are drawn in
+it, the phone apps go on using it, and picking any other face takes your font off without forgetting
+it, so choosing **Your own** again needs no new upload. A variable font brings its own weights; a font
+with only a regular cut gets a bold the browser draws from it.
+
+Your install serves the file to you alone, and only your browser downloads it. A theme you export does
+not carry it, the same as a background picture of your own.
+
 **Text size** scales the whole interface between **0.875** and **1.25**. Both ends are where the app
 was actually opened and looked at rather than where a round number fell — nothing clips at the small
 end and nothing overflows at the large one, though the settings navigation wraps onto more lines near
@@ -264,8 +280,8 @@ The export carries the version, the theme, the layout, the logo (icon and colour
 five glass numbers, the density and the three per-surface density overrides, the typeface and text scale, the background choice, the text colours and the main pane
 settings. It deliberately does
 **not** carry your uploaded background image: a filename on someone else's install means nothing, so
-a custom background exports as **Theme default**. The same goes for a logo of your own: the export
-names the motif underneath it.
+a custom background exports as **Theme default**. The same goes for a logo or a font of your own: the
+export names the motif or the typeface underneath it.
 
 Import checks the version and refuses a file that is not version 1. Anything in the payload that is
 not a value plMail recognises is ignored rather than stored, and a layout in the file is applied
