@@ -4721,6 +4721,7 @@ settings:
         typography:
             family: 'Tipo de letra'
             font:
+                google_sans: 'Google Sans'
                 grotesk: 'Grotesca'
                 monospace: 'Monoespaçada'
                 serif: 'Com serifa'

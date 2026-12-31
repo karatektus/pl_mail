@@ -4790,6 +4790,7 @@ settings:
         typography:
             family: '字体'
             font:
+                google_sans: 'Google Sans'
                 grotesk: '无衬线'
                 monospace: '等宽'
                 serif: '衬线'

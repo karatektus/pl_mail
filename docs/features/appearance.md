@@ -116,11 +116,14 @@ you rather than how the app looks, so an exported theme no longer carries them.
 
 ## Typography
 
-**Typeface** offers **System**, **Grotesque**, **Serif** and **Monospace**. Every one of them is a
-stack of fonts the machine already has: plMail ships no webfont and fetches none, so the picker works
-the same on an install with no outbound internet access, and changing it costs no download. System is
-the default and is the one that looks native on whatever you are reading this on; the other three are
-a preference rather than an upgrade.
+**Typeface** offers **System**, **Grotesque**, **Google Sans**, **Serif** and **Monospace**. System is
+the default and is the one that looks native on whatever you are reading this on; the others are a
+preference rather than an upgrade.
+
+All but Google Sans are stacks of fonts the machine already has, and cost no download. Google Sans
+comes with plMail and is served by your own install, so it works without outbound internet access too.
+Browsers fetch it, about 90 KB for Latin text, only for people who choose it, and on this page, which
+draws each choice in its own face. Scripts it does not cover here, such as Chinese, use the system's font.
 
 **Text size** scales the whole interface between **0.875** and **1.25**. Both ends are where the app
 was actually opened and looked at rather than where a round number fell — nothing clips at the small

@@ -4745,6 +4745,7 @@ settings:
         typography:
             family: 글꼴
             font:
+                google_sans: 'Google Sans'
                 grotesk: 고딕체
                 monospace: 고정폭
                 serif: 명조체

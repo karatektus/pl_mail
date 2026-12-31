@@ -4769,6 +4769,7 @@ settings:
         typography:
             family: Lettertype
             font:
+                google_sans: 'Google Sans'
                 grotesk: Grotesk
                 monospace: Monospace
                 serif: Schreef

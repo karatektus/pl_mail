@@ -5018,6 +5018,7 @@ settings:
         typography:
             family: Шрифт
             font:
+                google_sans: 'Google Sans'
                 grotesk: Гротеск
                 monospace: Моноширинный
                 serif: С засечками

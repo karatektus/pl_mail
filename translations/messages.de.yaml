@@ -5216,6 +5216,7 @@ settings:
         typography:
             family: Schriftart
             font:
+                google_sans: 'Google Sans'
                 grotesk: Grotesk
                 monospace: Dickengleich
                 serif: Serif

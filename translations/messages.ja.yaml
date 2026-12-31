@@ -4818,6 +4818,7 @@ settings:
         typography:
             family: '書体'
             font:
+                google_sans: 'Google Sans'
                 grotesk: 'グロテスク'
                 monospace: '等幅'
                 serif: 'セリフ'
