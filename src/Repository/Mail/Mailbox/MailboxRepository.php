@@ -59,6 +59,17 @@ class MailboxRepository extends ServiceEntityRepository
     }
 
     /**
+     * The folder an account files a given role's mail into, if it has one.
+     *
+     * One folder per role, the way POP3 has one Inbox: an import maps an
+     * archive's Inbox/Sent/Drafts onto these rather than making a tree.
+     */
+    public function findForSpecialUse(Account $account, MailboxSpecialUse $specialUse): ?Mailbox
+    {
+        return $this->findOneBy(['account' => $account, 'specialUse' => $specialUse]);
+    }
+
+    /**
      * The folders somebody can choose between: the ones the server still
      * lists.
      *

@@ -1063,6 +1063,7 @@ php bin/mirror-wiki.php --check
 | `app:mail:fold-counts` | Fold the counter changes written since the last run into the stored badge and list counts. Runs every minute; the badges add up what is not folded yet as well, so it keeps the reads cheap and is not what makes the numbers right |
 | `app:mail:send-draft [message-id]` | Send a draft message (picker if no ID given) |
 | `app:mail:test-connection` | Probe an account's IMAP/SMTP settings |
+| `app:mail:import-mbox <account> <paths...> [--dry-run]` | Import Thunderbird mbox archives (or any mbox files) into an account's Inbox/Sent/Drafts, skipping duplicates; Trash is never imported |
 | `app:contacts:harvest [account-id]` | Harvest contact addresses from synced messages |
 | `app:sender-pictures:backfill [user-id]` | Queue sender picture lookups for the people who wrote to one user, or every user, in the last 90 days. Only queues; what may be asked is decided on the maintenance worker, as for arriving mail |
 | `app:sender-pictures:refresh [--limit=N]` | Re-check stale sender pictures, forget senders not seen for six months and delete the files nothing uses. Runs daily |

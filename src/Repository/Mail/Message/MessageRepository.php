@@ -117,6 +117,30 @@ class MessageRepository extends ServiceEntityRepository
     }
 
     /**
+     * Every Message-ID an account holds, for a caller that is about to store
+     * many messages and must skip the ones already here — an mbox import, say,
+     * where a third of the archive can be copies POP3 made of mail it had
+     * already fetched. One column, one account, one query: the per-message
+     * findOneBy() this sits beside would be a query per message on a run of
+     * hundreds.
+     *
+     * @return list<string>
+     */
+    public function messageIdsForAccount(Account $account): array
+    {
+        return $this->createQueryBuilder('m')
+            ->select('m.messageId')
+            ->innerJoin('m.account', 'a')
+            ->where('a = :account')
+            ->andWhere('m.messageId IS NOT NULL')
+            ->andWhere('m.messageId <> :empty')
+            ->setParameter('account', $account)
+            ->setParameter('empty', '')
+            ->getQuery()
+            ->getSingleColumnResult();
+    }
+
+    /**
      * How many messages are stored for an account.
      *
      * For the progress line of a Gmail import, which has no folders to add
