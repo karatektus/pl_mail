@@ -6217,6 +6217,51 @@ html:not(.sidebar-rail) body:not(.cursor-col-resize)
     }
 }
 
+/* ═══ Google Sans ══════════════════════════════════════════════════════════
+   The one interface typeface the app ships (SIL Open Font License 1.1,
+   assets/fonts/google-sans-OFL.txt), for people who pick it under Appearance
+   → Typeface. See App\Domain\Enum\Theme\FontFamily.
+
+   Declaring a face downloads nothing: a browser fetches a slice when text in
+   that family needs it. So everybody else pays for these few lines and no
+   more. The slices are the ones Google Fonts serves, for the scripts the
+   interface is translated into that this font has; Chinese, Japanese and
+   Korean fall through to the system's own.
+
+   Its ligatures are off: they join the two t's of "Settings", which reads as
+   a flourish in a heading and as a smudge at the interface's 12 and 14px.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+@font-face {
+    font-family: 'Google Sans';
+    font-style: normal;
+    font-weight: 400 700;
+    font-feature-settings: 'liga' 0;
+    font-display: swap;
+    src: url('../fonts/google-sans.latin.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+    font-family: 'Google Sans';
+    font-style: normal;
+    font-weight: 400 700;
+    font-feature-settings: 'liga' 0;
+    font-display: swap;
+    src: url('../fonts/google-sans.latin-ext.woff2') format('woff2');
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+    font-family: 'Google Sans';
+    font-style: normal;
+    font-weight: 400 700;
+    font-feature-settings: 'liga' 0;
+    font-display: swap;
+    src: url('../fonts/google-sans.cyrillic.woff2') format('woff2');
+    unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
 /* ═══ Emoji ════════════════════════════════════════════════════════════════
    Noto Color Emoji (SIL Open Font License 1.1 — assets/fonts/OFL.txt),
    vendored rather than linked: this app makes no runtime request to a CDN,

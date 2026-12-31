@@ -138,6 +138,23 @@ account:
     updated: Compte mis à jour
 
 admin:
+    default_look:
+        heading: 'Apparence par défaut'
+        intro: 'Ce avec quoi les nouveaux comptes commencent : thème, couleurs, arrière-plan, liste des messages et CSS. Chacun peut ensuite changer la sienne. Les comptes existants gardent leur apparence ; la réinitialisation dans Paramètres → Apparence leur donne celle-ci, sans la liste des messages ni le CSS.'
+        state:
+            set: 'Les nouveaux comptes commencent avec l''apparence enregistrée ici.'
+            none: 'Les nouveaux comptes commencent avec l''apparence de plMail.'
+        use_mine: 'Utiliser mon apparence'
+        replace_confirm: 'Remplacer l''apparence par défaut, CSS compris, par la vôtre ?'
+        forget: 'Revenir à celle de plMail'
+        forget_confirm: 'Supprimer l''apparence par défaut et son CSS ?'
+        saved:
+            mine: 'Enregistré. Les nouveaux comptes commencent avec votre apparence.'
+            forget: 'Les nouveaux comptes commencent de nouveau avec l''apparence de plMail.'
+            css: 'CSS enregistré. Les nouveaux comptes commencent avec.'
+        css:
+            heading: 'CSS des nouveaux comptes'
+            intro: 'Copié dans Paramètres → CSS personnalisé de chaque nouveau compte. « Utiliser mon apparence » place ici votre propre CSS.'
     mailboxes:
         key:
             heading: 'Clé de chiffrement'
@@ -1298,6 +1315,7 @@ admin:
         page: 'Page'
         refresh: 'Actualiser'
     nav:
+        default_look: 'Apparence par défaut'
         mailboxes: 'Boîtes aux lettres'
         group:
             admin: 'Administration'
@@ -1581,6 +1599,7 @@ admin:
         label: 'Rechercher dans l’administration'
         placeholder: 'Trouver une page…'
         keywords:
+            default_look: 'thème apparence css nouveaux comptes design marque'
             mailboxes: 'boîtes partagées équipe info support accès membres droits lire organiser envoyer en tant que de la part de gérer'
             groups: 'équipes services membres personnes sso claim'
             policies: 'règles politiques verrouiller restreindre fonctions droits autoriser interdire oauth boîtes limite policies'
@@ -4574,6 +4593,21 @@ session:
         reload: Recharger cette page
 
 settings:
+    custom_css:
+        heading: 'CSS personnalisé'
+        subheading: 'Votre propre CSS, ajouté après celui de plMail. Vous seul le voyez.'
+        warning: 'Ne collez que du CSS de confiance : il peut masquer ou déguiser des parties de plMail. Cette page s''ouvre toujours sans lui ; vous pouvez donc y revenir (/settings/custom-css) et le retirer.'
+        save: 'Enregistrer'
+        saved: 'Enregistré. Ouvrez une autre page pour voir le résultat.'
+        copy_for_ai: 'Copier pour l''IA'
+        copied: 'Copié. Collez-le dans une IA et écrivez à la fin ce que vous voulez changer.'
+        ai_hint: '« Copier pour l''IA » copie ce qu''il faut à une IA pour écrire ce CSS : les règles, vos couleurs et réglages, le CSS ci-dessus et des liens vers le code de plMail sur GitHub. L''IA doit pouvoir ouvrir des liens. Rien de vos messages ni de vos comptes n''y figure.'
+        insert_default: 'Insérer le CSS par défaut de ce serveur'
+        copy_by_hand: 'Votre navigateur n''a pas autorisé la copie. Copiez le texte ici :'
+        error:
+            too_long: 'C''est trop long. La limite est de 64 Ko.'
+            not_text: 'Ce n''est pas du texte brut.'
+            loads: 'Le CSS ne peut rien charger ici. Retirez @import et url(), sauf url(data:…).'
     synced_only:
         turn_on: "Activer"
         turn_off: "Désactiver"
@@ -5268,8 +5302,18 @@ settings:
             subheading: Jeu de couleurs de toute l’interface.
             system: Système
         typography:
+            custom:
+                error_missing: 'Aucun fichier n’est arrivé. Choisissez un fichier de police et réessayez.'
+                error_size: 'Cette police dépasse 10 Mo. Même une police qui couvre le chinois, le japonais et le coréen est en général plus petite ; essayez la version WOFF2.'
+                error_type: 'Ce fichier n’est pas une police que plMail peut utiliser. Il doit s’agir d’une seule police WOFF2, WOFF, TTF ou OTF, pas d’une collection.'
+                help: 'Un fichier de police à vous, pour l’interface : WOFF2, WOFF, TTF ou OTF, jusqu’à 10 Mo. Vous seul le recevez, depuis ce serveur. Les applications mobiles gardent la police choisie avant.'
+                name: 'La vôtre'
+                remove: 'Supprimer votre police'
+                replace: 'Remplacer votre police'
+                upload: 'Importer une police…'
             family: Police
             font:
+                google_sans: 'Google Sans'
                 grotesk: Grotesque
                 monospace: Chasse fixe
                 serif: Avec empattement
@@ -6357,6 +6401,7 @@ settings:
         show_hint: 'Désactivé : rien ne s’ouvre après une mise à jour, et le ? de la barre du haut n’affiche aucun point. Les notes restent sous ? → Nouveautés.'
         subheading: 'Ce que plMail vous montre après une mise à jour.'
     nav:
+        custom_css: 'CSS personnalisé'
         accounts: "Comptes"
         ai: 'Assistant'
         aliases: Alias
@@ -6406,6 +6451,7 @@ settings:
         hint_open: "pour ouvrir"
         keyword: "Mot-clé"
         keywords:
+            custom_css: 'css style feuille de style thème design personnaliser ia code'
             accent: "couleur accent surbrillance"
             accounts: "imap smtp pop3 jmap serveur ajouter boîte surnom renommer nom"
             ai: "ia intelligence artificielle résumé aide rédaction modèle ai traduction traduire translation"

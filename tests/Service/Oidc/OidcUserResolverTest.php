@@ -10,6 +10,7 @@ use App\Repository\User\User\UserRepository;
 use App\Service\Oidc\OidcIdentity;
 use App\Service\Oidc\OidcLoginFailed;
 use App\Service\Oidc\OidcSettings;
+use App\Service\Appearance\DefaultLooks;
 use App\Service\Oidc\OidcUserResolver;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
@@ -185,6 +186,7 @@ final class OidcUserResolverTest extends KernelTestCase
             $this->users,
             $this->em,
             new NullLogger(),
+            static::getContainer()->get(DefaultLooks::class),
         );
     }
 

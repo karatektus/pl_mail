@@ -98,6 +98,16 @@ final class AppVersion
         return '' === $commit ? null : $commit;
     }
 
+    /**
+     * What to open the source at, on GitHub: the commit this was built from,
+     * else the release its version starts with, else the main branch.
+     */
+    public function sourceRef(): string
+    {
+        return $this->fullCommit()
+            ?? (1 === preg_match('/^v?(\d+\.\d+\.\d+)/', $this->label(), $release) ? 'v' . $release[1] : 'main');
+    }
+
     /** Whether there is anything worth rendering at all. */
     public function isKnown(): bool
     {

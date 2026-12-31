@@ -594,6 +594,8 @@ final readonly class ConfigBackupUsers
             'locale'     => $user->locale,
             'timezone'   => $user->timezone,
             'appearance' => $user->appearance->toArray(),
+            // Not in toArray(), which is also the theme file people pass on.
+            'customCss'  => $user->appearance->customCss,
             // Beside appearance and for the same reason: it is a fixed,
             // validated set with its own toArray(), so a field added to it
             // travels without a line being added here. That is exactly what

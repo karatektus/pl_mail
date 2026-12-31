@@ -14,6 +14,8 @@ use App\Domain\Enum\Mail\MailRight;
 use App\Domain\Enum\Mail\SendRight;
 use App\Domain\Enum\Policy\PolicyKey;
 use App\Domain\Enum\System\UpdateChannel;
+use App\Entity\Embeddable\Appearance;
+use App\Entity\Embeddable\MessageList;
 use App\Entity\Ai\AiSettings;
 use App\Entity\Integration\IntegrationProviderConfig;
 use App\Entity\Integration\MailProviderConfig;
@@ -41,6 +43,7 @@ use App\Repository\Template\SignaturePreset\SignaturePresetRepository;
 use App\Service\Template\SignaturePresets;
 use App\Service\Mail\MailBodySanitizer;
 use App\Repository\Monitoring\LogSettings\LogSettingsRepository;
+use App\Repository\System\DefaultLook\DefaultLookRepository;
 use App\Repository\System\SenderPictureSettings\SenderPictureSettingsRepository;
 use App\Repository\System\SystemMailSettings\SystemMailSettingsRepository;
 use App\Repository\System\WorkerSettings\WorkerSettingsRepository;
@@ -56,6 +59,7 @@ use App\Twig\SenderAvatarExtension;
 use Doctrine\ORM\EntityManagerInterface;
 use InvalidArgumentException;
 use App\Domain\Enum\Crypto\MailboxKeyOrigin;
+use App\Domain\Helper\CustomCss;
 use App\Domain\Enum\Crypto\MailboxKeyStatus;
 use App\Entity\Crypto\MailboxKey;
 use App\Entity\Crypto\MailboxKeyCopy;
@@ -151,6 +155,7 @@ final readonly class ConfigBackupDatabase
      * data, found again by the first refresh.
      */
     public const string SENDER_PICTURE_SETTINGS = 'senderPictureSettings';
+    public const string DEFAULT_LOOK = 'defaultLook';
 
     /**
      * The switches in the headings of Administration — team features and
@@ -253,6 +258,7 @@ final readonly class ConfigBackupDatabase
         self::TRUSTED_HOSTS,
         self::WORKER_SETTINGS,
         self::SENDER_PICTURE_SETTINGS,
+        self::DEFAULT_LOOK,
         self::INSTANCE_FEATURES,
         self::SYSTEM_MAIL,
         self::GROUPS,
@@ -276,6 +282,7 @@ final readonly class ConfigBackupDatabase
         private TrustedHostRepository               $trustedHosts,
         private WorkerSettingsRepository            $workerSettings,
         private SenderPictureSettingsRepository     $senderPictureSettings,
+        private DefaultLookRepository               $defaultLooks,
         private InstanceFeaturesRepository          $instanceFeatures,
         private SystemMailSettingsRepository        $systemMail,
         private GroupRepository                     $groups,
@@ -314,6 +321,7 @@ final readonly class ConfigBackupDatabase
             self::TRUSTED_HOSTS         => $this->exportTrustedHosts(),
             self::WORKER_SETTINGS       => $this->exportWorkerSettings(),
             self::SENDER_PICTURE_SETTINGS => $this->exportSenderPictureSettings(),
+            self::DEFAULT_LOOK          => $this->exportDefaultLook(),
             self::INSTANCE_FEATURES     => $this->exportInstanceFeatures(),
             self::SYSTEM_MAIL           => $this->exportSystemMail(),
             self::GROUPS                => $this->exportGroups(),
@@ -655,6 +663,48 @@ final readonly class ConfigBackupDatabase
 
         if (null === $settings->id) {
             $this->entityManager->persist($settings);
+        }
+    }
+
+    /**
+     * Without the picture, which is a file in the storage volume, as a
+     * person's own background is.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function exportDefaultLook(): ?array
+    {
+        $look = $this->defaultLooks->current();
+
+        return null === $look ? null : [
+            'appearance'  => $look->appearance,
+            'messageList' => $look->messageList,
+            'customCss'   => $look->customCss,
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $values
+     */
+    public function restoreDefaultLook(array $values): void
+    {
+        $look = $this->defaultLooks->currentOrNew();
+        $css  = $this->string($values, 'customCss');
+
+        // Through applyArray() and back, so that a value it would refuse is
+        // refused by the restore and not by the next account to be made.
+        $look->appearance  = true === is_array($values['appearance'] ?? null)
+            ? new Appearance()->applyArray($values['appearance'])->toArray()
+            : null;
+        $look->messageList = true === is_array($values['messageList'] ?? null)
+            ? new MessageList()->applyArray($values['messageList'])->toArray()
+            : null;
+        $look->customCss   = null === CustomCss::problem($css) ? $css : null;
+        // The picture here now belongs to the look this one replaces.
+        $look->backgroundFile = null;
+
+        if (null === $look->id) {
+            $this->entityManager->persist($look);
         }
     }
 
