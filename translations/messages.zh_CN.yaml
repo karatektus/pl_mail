@@ -5935,8 +5935,6 @@ settings:
         subheading: '添加到所写邮件底部的内容。'
     categories:
         add: '添加'
-        built_in: '内置'
-        built_in_off: '内置 · 已关闭，邮件位于“主要”'
         created: '已创建“%name%”。'
         delete: '删除分类'
         delete_confirm: '要删除“%name%”吗？其中的邮件会回到原本应归入的选项卡，不会删除任何邮件。'
@@ -5947,6 +5945,7 @@ settings:
             reserved: '此名称已由内置选项卡使用。'
             taken: '你已有同名分类。'
             too_long: '名称过长，最多 40 个字符。'
+            primary_fixed: '主要会保留：不属于任何其他选项卡的邮件都会进入这里。'
         filters_link: '设置 → 过滤器。'
         heading: '选项卡'
         hint: '自定义选项卡中有邮件时，会显示在收件箱中。通过操作为“归入分类”的过滤器，可将邮件分到其中。请前往以下位置设置：'
@@ -5961,6 +5960,9 @@ settings:
         renamed: '已重命名为“%name%”。'
         reorder: '拖动以排序'
         subheading: '开启或关闭内置选项卡，添加自定义选项卡，并拖动调整顺序。'
+        description_too_long: '说明过长，最多 200 个字符。'
+        description_label: '这里放什么（助手会读取）'
+        description_hint: '用一两句话说明什么该放在这里、什么不该。没有说明的标签只会由筛选器和拖放来填充。'
     sorting:
         account_tabs:
             hint: '在侧边栏点击账户时，也在该账户的收件箱中显示选项卡。关闭后，该账户的整个收件箱会显示为一个列表。'

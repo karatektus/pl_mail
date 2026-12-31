@@ -6690,8 +6690,6 @@ settings:
         subheading: 'Was am Ende der Nachrichten steht, die du schreibst.'
     categories:
         add: Hinzufügen
-        built_in: "Eingebaut"
-        built_in_off: "Eingebaut · ausgeschaltet — die Mail liegt in Allgemein"
         created: 'Kategorie „%name%“ angelegt.'
         delete: Kategorie löschen
         delete_confirm: 'Kategorie „%name%“ löschen? Die dort abgelegte Mail kommt zurück in den Tab, in dem sie sonst wäre. Es wird keine Mail gelöscht.'
@@ -6702,20 +6700,24 @@ settings:
             reserved: 'Dieser Name gehört zu einem der eingebauten Tabs.'
             taken: 'Du hast bereits eine Kategorie mit diesem Namen.'
             too_long: 'Dieser Name ist zu lang (höchstens 40 Zeichen).'
+            primary_fixed: 'Primär bleibt: alles, was zu keinem anderen Tab passt, landet dort.'
         filters_link: 'Einstellungen → Filter.'
         heading: "Tabs"
-        hint: "Ein eigener Tab erscheint im Posteingang, solange er Mail enthält. Mail kommt über einen Filter mit der Aktion „In Kategorie ablegen“ hinein — richte einen ein unter"
+        hint: "Ein Tab erscheint im Posteingang, solange er Mail enthält — die sechs mitgelieferten ebenso wie deine eigenen. Mail kommt über einen Filter (Aktion „In Kategorie ablegen“), durch Ziehen einer Unterhaltung darauf oder durch den Assistenten hinein — die Beschreibung unten ist, wonach er entscheidet. Filter richtest du ein unter"
         move_down: "%tab% nach unten"
         move_up: "%tab% nach oben"
         name_label: Name
         off: "Aus"
         on: "An"
         placeholder: 'z. B. Sendungen'
-        primary_fixed: "Immer zuerst und immer an — Mail aus einem Tab, den du ausschaltest, landet hier."
+        primary_fixed: "Immer zuerst, und weder umbenennbar noch entfernbar — alles, was zu keinem anderen Tab passt, landet hier."
         rename: Umbenennen
         renamed: 'Umbenannt in „%name%“.'
         reorder: "Zum Umsortieren ziehen"
-        subheading: "Schalte die eingebauten Tabs ein oder aus, leg eigene an und zieh sie in die Reihenfolge, die du willst."
+        subheading: "Tabs umbenennen, beschreiben, umsortieren oder entfernen. Primär bleibt — alles, was zu keinem anderen Tab passt, landet dort."
+        description_too_long: 'Diese Beschreibung ist zu lang (höchstens 200 Zeichen).'
+        description_label: 'Was hineingehört (der Assistent liest das)'
+        description_hint: 'Ein oder zwei Sätze: was hier hineingehört und was nicht. Ein Tab ohne Beschreibung wird nur von Filtern und durch Ziehen gefüllt.'
     sorting:
         account_tabs:
             hint: Zeigt die Tabs auch im eigenen Posteingang eines Kontos, wenn du das Konto in der Seitenleiste anklickst. Aus zeigt den ganzen Posteingang dieses Kontos als eine Liste.

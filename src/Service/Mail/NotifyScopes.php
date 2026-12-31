@@ -184,11 +184,13 @@ final readonly class NotifyScopes
 
     private function tabScope(Message $message, User $user): string
     {
-        // The filter's tab first, as the web lists it: a message one of the
-        // reader's filters filed under "Shipping" is Shipping mail, whatever
-        // built-in category it also has.
-        if (null !== $message->ruleCategory) {
-            return NotifyScope::ofTab($message->ruleCategory->tabKey());
+        // The reader's own tab first, as the web lists it: a message filed
+        // under "Shipping" — by a filter, or by the assistant where it may
+        // decide — is Shipping mail, whatever built-in category it also has.
+        $filed = $message->filedTab();
+
+        if (null !== $filed) {
+            return NotifyScope::ofTab($filed->tabKey());
         }
 
         $category = $message->category ?? MessageCategory::Primary;

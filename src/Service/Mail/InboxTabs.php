@@ -7,13 +7,14 @@ namespace App\Service\Mail;
 use App\Domain\DTO\Mail\InboxTab;
 use App\Domain\Enum\Mail\MessageCategory;
 use App\Entity\Embeddable\CategorySorting;
+use App\Entity\Mail\InboxCategory;
 use App\Entity\User\User;
 use App\Repository\Mail\InboxCategory\InboxCategoryRepository;
 use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Contracts\Service\ResetInterface;
 
 /**
- * The tabs a reader has: the five built-in ones and the ones they made.
+ * The tabs a reader has: the built-in ones and the ones they made.
  *
  * One place that knows how a tab key in a URL, a drop target or a posted body
  * becomes a tab, because each of those is untrusted input and each of them used
@@ -48,6 +49,9 @@ final class InboxTabs implements ResetInterface
     /** @var array<string, list<InboxTab>> user identifier => their own tabs, then the shared ones */
     private array $custom = [];
 
+    /** @var array<string, list<InboxCategory>> user identifier => every row they have */
+    private array $rows = [];
+
     /** @var array<string, array<int, InboxTab>> user identifier => every category id the tabs stand for */
     private array $byId = [];
 
@@ -60,6 +64,7 @@ final class InboxTabs implements ResetInterface
     public function reset(): void
     {
         $this->custom = [];
+        $this->rows   = [];
         $this->byId   = [];
     }
 
@@ -101,21 +106,43 @@ final class InboxTabs implements ResetInterface
      */
     public function managedFor(UserInterface $user): array
     {
+        // THE ROWS ARE THE TABS, all six of them. They used to be drawn from
+        // the enum with the rows laid over them, which made deleting a Gmail
+        // tab impossible: the enum case put it straight back, and a row that
+        // was not there could hold no name. The enum now supplies only the
+        // KEY of a built-in — see InboxTab::builtIn() — so a removed tab's key
+        // is simply absent, and rung the bell for a removed key is nothing.
         $byKey = [];
 
-        foreach (MessageCategory::cases() as $category) {
-            $byKey[$category->value] = InboxTab::builtIn($category);
-        }
+        foreach ($this->categoriesFor($user) as $category) {
+            $provider = null === $category->providerKey ? null : MessageCategory::tryFrom($category->providerKey);
 
-        // The reader's own only: a shared mailbox's tab is not theirs to
-        // order or switch off (#1096).
-        foreach ($this->customFor($user) as $tab) {
-            if (false === $tab->shared) {
-                $byKey[$tab->value] = $tab;
+            if (null !== $provider) {
+                $byKey[$provider->value] = InboxTab::builtIn(
+                    $provider,
+                    (int) $category->id,
+                    $category->description,
+                    (string) $category->name,
+                );
+
+                continue;
             }
+
+            $tab = InboxTab::custom((int) $category->id, (string) $category->name, $category->description);
+
+            // The reader's own rows only: a shared mailbox's tab is not theirs
+            // to order or switch off (#1096).
+            $byKey[$tab->value] = $tab;
         }
 
-        $ordered = [MessageCategory::Primary->value => $byKey[MessageCategory::Primary->value]];
+        // Primary is the one tab that cannot be removed, so no legal row set
+        // lacks it; a reader whose rows have somehow lost it still gets a strip
+        // rather than an error, and the next flush's absence is visible in the
+        // settings page. See InboxCategoryManager::remove().
+        $head = $byKey[MessageCategory::Primary->value]
+            ?? InboxTab::builtIn(MessageCategory::Primary);
+
+        $ordered = [MessageCategory::Primary->value => $head];
 
         foreach (self::sorting($user)->tabOrder as $key) {
             if (true === isset($byKey[$key]) && false === isset($ordered[$key])) {
@@ -136,7 +163,14 @@ final class InboxTabs implements ResetInterface
      */
     public function switchedOffFor(UserInterface $user): array
     {
-        return self::sorting($user)->switchedOff();
+        return array_values(array_filter(
+            self::sorting($user)->switchedOff(),
+            fn (MessageCategory $category): bool => false === in_array(
+                $category->value,
+                $this->removedFor($user),
+                true,
+            ),
+        ));
     }
 
     /**
@@ -168,9 +202,15 @@ final class InboxTabs implements ResetInterface
         $builtIn = MessageCategory::tryFrom($key);
 
         if (null !== $builtIn) {
+            if (true === in_array($builtIn->value, $this->removedFor($user), true)) {
+                return null;
+            }
+
             // Switched off is no tab, like a deleted category: a stale link
             // opens Primary and a drop onto it is refused.
-            return true === self::sorting($user)->isSwitchedOff($builtIn) ? null : InboxTab::builtIn($builtIn);
+            return true === self::sorting($user)->isSwitchedOff($builtIn)
+                ? null
+                : $this->tabNamedByRow($user, $builtIn);
         }
 
         if (false === InboxTab::looksCustom($key)) {
@@ -184,6 +224,54 @@ final class InboxTabs implements ResetInterface
         return $this->byId[$user->getUserIdentifier()][(int) substr($key, strlen(InboxTab::CUSTOM_PREFIX))] ?? null;
     }
 
+    /**
+     * The tab a built-in key names for this reader, from their ROW.
+     *
+     * The row is where the name and the description live, and the caller wants
+     * the tab as the reader sees it — the settings page renames it by id.
+     */
+    private function tabNamedByRow(UserInterface $user, MessageCategory $category): InboxTab
+    {
+        foreach ($this->managedFor($user) as $tab) {
+            if ($tab->builtIn === $category) {
+                return $tab;
+            }
+        }
+
+        return InboxTab::builtIn($category);
+    }
+
+    /**
+     * The built-in keys the reader has removed.
+     *
+     * Removal cannot fall back on the enum any more, so `?tab=promotions` on a
+     * reader who deleted Promotions is no longer a tab they have. What the
+     * reader loses is small — a stale link opens the inbox, and a drop onto the
+     * key is refused — and what they gain is that Delete means delete.
+     *
+     * @return list<string>
+     */
+    public function removedFor(UserInterface $user): array
+    {
+        $present = [];
+
+        foreach ($this->categoriesFor($user) as $category) {
+            if (null !== $category->providerKey) {
+                $present[$category->providerKey] = true;
+            }
+        }
+
+        $removed = [];
+
+        foreach (MessageCategory::cases() as $category) {
+            if (false === isset($present[$category->value])) {
+                $removed[] = $category->value;
+            }
+        }
+
+        return $removed;
+    }
+
     /** The reader's sorting choices; the shipped ones for anything not a User. */
     private static function sorting(UserInterface $user): CategorySorting
     {
@@ -191,16 +279,34 @@ final class InboxTabs implements ResetInterface
     }
 
     /**
-     * @return list<InboxTab>
+     * Every row the reader has — provider-keyed ones included.
+     *
+     * Memoised like customFor() and for the same reason: managedFor() and
+     * read() both want it, and the inbox's query budget counts it once.
+     *
+     * @return list<InboxCategory>
      */
+    private function categoriesFor(UserInterface $user): array
+    {
+        return $this->rows[$user->getUserIdentifier()] ??= $this->categories->findForUserOrdered($user);
+    }
+
     private function read(UserInterface $user): array
     {
         $tabs   = [];
         $byName = [];
         $byId   = [];
 
-        foreach ($this->categories->findForUserOrdered($user) as $category) {
-            $tab    = InboxTab::custom((int) $category->id, (string) $category->name);
+        foreach ($this->categoriesFor($user) as $category) {
+            // A row carrying a PROVIDER KEY stands for one of the enum's
+            // categories, which managedFor() draws from the enum with that
+            // row's id. Listing it here as well would give every reader two
+            // Promotions tabs.
+            if (null !== $category->providerKey) {
+                continue;
+            }
+
+            $tab    = InboxTab::custom((int) $category->id, (string) $category->name, $category->description);
             $tabs[] = $tab;
 
             $byName[mb_strtolower($category->name)] = $tab;

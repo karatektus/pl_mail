@@ -231,8 +231,12 @@ class MessageAiRepository extends ServiceEntityRepository
     }
 
     /**
-     * The newest message ids across one person's active accounts.
+     * The newest message ids across every one of one person's accounts.
      *
+     * EVERY account, not just the ones fetching mail: mail_enabled is about
+     * fetching, and a switched-off account's mail is still theirs and still
+     * listed (see unclassifiedIdsForUser()). Filtering here too would make
+     * "ask again" quietly skip an archive nobody fetches any more.
      * Ids and not entities: the only caller hands them to a Messenger envelope
      * a batch at a time, and hydrating a few hundred messages to read their
      * primary keys would be a waste of an identity map.
@@ -253,7 +257,6 @@ class MessageAiRepository extends ServiceEntityRepository
               FROM message m
               JOIN account a ON a.id = m.account_id
              WHERE a.usr_id = :userId
-               AND a.mail_enabled = true
              ORDER BY m.received_at DESC NULLS LAST, m.id DESC
              LIMIT :limit
             SQL,
@@ -330,20 +333,39 @@ class MessageAiRepository extends ServiceEntityRepository
      * it the walk would reach past the limit once the recent mail was done,
      * and queue envelopes the handler would only throw away.
      *
+     * $reask INCLUDES the mail that has been asked about already, so a whole
+     * mailbox can be put through a prompt that has changed. Nothing else here
+     * picks that mail up — the stamp is the progress marker and the only way
+     * past it is ClassifyMailMessage::$force — and until this flag existed the
+     * only route to it was the "Sort recent mail again" button, capped at 500
+     * messages. A reader who rewrote the categories had no way to re-file
+     * the archive.
+     *
+     * EVERY ACCOUNT OF THE PERSON'S, switched off ones included. mail_enabled
+     * is about FETCHING (and about which accounts the inbox lists), and the
+     * mail of a switched-off account is still theirs and still readable — the
+     * six orphaned mailboxes this installation carries hold 252 messages that
+     * exist nowhere else, and under the old filter a re-sort silently skipped
+     * every one of them. Nothing here fetches anything; sorting a row is a
+     * model call and a column write.
+     *
      * @param DateTimeImmutable|null $since nothing older than this; null for any age
+     * @param bool                   $reask include mail already asked about, newest first
      *
      * @return list<int>
      */
-    public function unclassifiedIdsForUser(int $userId, int $limit, ?DateTimeImmutable $since = null): array
+    public function unclassifiedIdsForUser(int $userId, int $limit, ?DateTimeImmutable $since = null, bool $reask = false): array
     {
         $sql = <<<'SQL'
             SELECT m.id
               FROM message m
               JOIN account a ON a.id = m.account_id
              WHERE a.usr_id = :userId
-               AND a.mail_enabled = true
-               AND m.ai_categorised_at IS NULL
             SQL;
+
+        if (false === $reask) {
+            $sql .= "\n" . '   AND m.ai_categorised_at IS NULL';
+        }
 
         $parameters = ['userId' => $userId, 'limit' => $limit];
         $types      = ['userId' => ParameterType::INTEGER, 'limit' => ParameterType::INTEGER];

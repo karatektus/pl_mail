@@ -731,6 +731,10 @@ Three things keep sorting from getting in the way of mail arriving:
   everything. To have the older mail sorted once, when you choose, run
   `php bin/console app:ai:classify-backlog --any-age --limit=20000` (add `--email=` for one person's
   mail). Lowering the number also stops older mail that was already waiting in the queue.
+  Every message is asked about **once**, and never again — not even after you change the prompt or
+  the categories. `--reask` is the run that asks about answered mail too, newest first: the one to
+  use after changing how mail is sorted ("Sort recent mail again" in the settings does the same for
+  only the newest 500).
 - **Wait for the assistant before showing new mail in a tab.** For people who let the assistant sort
   their mail, new mail is kept out of the inbox tabs for the moment the assistant needs, so it shows
   up once, in the right tab, instead of appearing in one and moving to another. **Wait at most** is

@@ -9,6 +9,7 @@ use App\Domain\Enum\Mail\MessageCategory;
 use App\Entity\Ai\AiFeature;
 use App\Domain\Helper\ReadableBody;
 use App\Entity\Mail\Message;
+use App\Entity\Mail\InboxCategory;
 use App\Infrastructure\Messaging\Message\ClassifyMailMessage;
 use App\Repository\Mail\Message\MessageRepository;
 use App\Repository\Mail\Contact\ContactRepository;
@@ -109,6 +110,7 @@ final readonly class ClassifyMailHandler
         private LoggerInterface        $logger,
         private \App\Jmap\State\StateManager $stateManager,
         private SyncNotifier           $syncNotifier,
+        private \App\Repository\Mail\InboxCategory\InboxCategoryRepository $categories,
         private ?DecryptedMailPolicy   $decrypted = null
     ) {
     }
@@ -134,6 +136,12 @@ final readonly class ClassifyMailHandler
         $settings = $this->ai->settings();
         $bulk     = $this->sortedInBulk($message, $queue);
         $touched  = [];
+
+        // The tabs the prompt offers, once per envelope rather than per
+        // message: it is a query, and a batch is one person's arriving mail.
+        // Empty when nobody described a tab, which is what keeps the old
+        // five-word prompt in force until somebody does.
+        $tabs = $this->describedTabs($message);
 
         foreach ($this->messages->findByIds($message->messageIds) as $mail) {
             if (false === $this->worthAsking($mail, $message->force)) {
@@ -188,8 +196,19 @@ final readonly class ClassifyMailHandler
                 ? min(self::MAX_QUEUE_MS, max(0, (int) round(($askedAt - $heldAt->getTimestamp()) * 1000)))
                 : null;
 
-            $result  = $this->ask($mail);
-            $verdict = null === $result?->content ? null : $this->interpret($result->content);
+            $result  = $this->ask($mail, $tabs);
+            $answer  = null === $result?->content ? null : $this->interpret($result->content, $tabs);
+            // A KEY ANSWER IS STILL A VERDICT when the key names a built-in:
+            // `updates` and the row that stands for Updates are the same answer, and
+            // leaving $aiCategory null would report "the model said nothing"
+            // for every message it sorted correctly.
+            $verdict = match (true) {
+                $answer instanceof MessageCategory => $answer,
+                $answer instanceof InboxCategory  => null === $answer->providerKey
+                    ? null
+                    : MessageCategory::tryFrom($answer->providerKey),
+                default => null,
+            };
             $callMs  = (int) round((microtime(true) - $askedAt) * 1000);
 
             if (true === $held) {
@@ -213,6 +232,11 @@ final readonly class ClassifyMailHandler
             }
 
             $mail->aiCategory = $verdict;
+
+            // The reader's own tab the model named, when it named one. Cleared
+            // on every ask, so a tab the previous answer named does not
+            // outlive an answer that no longer does.
+            $mail->aiCategoryTab = $answer instanceof InboxCategory ? $answer : null;
 
             // Where the time went — see Message::$aiQueueMs. After the refresh
             // above, which would otherwise have discarded them.
@@ -276,7 +300,7 @@ final readonly class ClassifyMailHandler
             // usually one account's arriving mail, and this is a query.
             $correspondents[$userId] ??= $this->contacts->findCorrespondentEmails($user);
 
-            $row->category = $this->categorizer->categorize(
+            $this->categorizer->file(
                 $row,
                 $correspondents[$userId],
                 $user->categorySorting,
@@ -436,14 +460,14 @@ final readonly class ClassifyMailHandler
      * language rule appended, because the answer wanted is one English token and
      * not prose. See the library.
      */
-    private function ask(Message $mail): ?AiChatResult
+    private function ask(Message $mail, array $tabs = []): ?AiChatResult
     {
         return $this->ai->ask(
             AiFeature::Categorise,
             [
                 [
                     'role'    => 'system',
-                    'content' => $this->prompts->forCategorisation(),
+                    'content' => [] === $tabs ? $this->prompts->forCategorisation() : $this->prompts->forTabChoice($tabs),
                 ],
                 [
                     'role'    => 'user',
@@ -500,6 +524,68 @@ final readonly class ClassifyMailHandler
         return OllamaClient::ERROR_HTTP_STATUS === $result->errorKind
             && null !== $status
             && (in_array($status, self::RETRY_STATUSES, true) || $status >= 500);
+    }
+
+    /**
+     * The tabs this message's owner has described, Primary included.
+     *
+     * EMPTY IS MEANINGFUL: no described tab means the reader has not asked for
+     * this feature, and the five-word prompt stays in force. A tab with no
+     * description is not offered — see PromptLibrary::forTabChoice().
+     *
+     * Primary is always in the list even with no description: it is the
+     * fallback, and a tab set of nothing but descriptions with no fallback
+     * would leave mail with nowhere to go.
+     *
+     * @return list<InboxCategory>
+     */
+    private function describedTabs(ClassifyMailMessage $message): array
+    {
+        $user = null;
+
+        foreach ($this->messages->findByIds(array_slice($message->messageIds, 0, 1)) as $mail) {
+            $user = $mail->account->usr ?? null;
+        }
+
+        if (null === $user) {
+            return [];
+        }
+
+        $described = [];
+        $primary   = null;
+        $off       = $user->categorySorting->switchedOff();
+
+        foreach ($this->categories->findForUserOrdered($user) as $tab) {
+            if (true === $tab->isPrimary) {
+                $primary = $tab;
+            }
+
+            // A TAB THE READER SWITCHED OFF IS NOT AN ANSWER. It is still a row
+            // with its seeded description, but the strip does not draw it and
+            // its mail is shown under Primary, so filing new mail there would
+            // put it somewhere the reader cannot see. Matched by provider key,
+            // which is the only kind a switch applies to.
+            $provider = null === $tab->providerKey ? null : MessageCategory::tryFrom($tab->providerKey);
+
+            if (null !== $provider && true === in_array($provider, $off, true)) {
+                continue;
+            }
+
+            if (null !== $tab->description && '' !== trim($tab->description)) {
+                $described[] = $tab;
+            }
+        }
+
+        // Nothing described: the old prompt, which offers Primary by name.
+        if ([] === $described) {
+            return [];
+        }
+
+        if (null !== $primary && false === in_array($primary, $described, true)) {
+            array_unshift($described, $primary);
+        }
+
+        return $described;
     }
 
     private function describe(Message $mail): string
@@ -587,8 +673,18 @@ final readonly class ClassifyMailHandler
      * question, and null is the honest result — it leaves the message where the
      * rules put it rather than picking whichever matched first.
      */
-    private function interpret(string $answer): ?MessageCategory
+    private function interpret(string $answer, array $tabs = []): MessageCategory|InboxCategory|null
     {
+        // A TAB KEY FIRST, when the reader has described tabs. A `c12` is
+        // nothing but a key; a built-in's key is an ordinary word, so it is
+        // matched as the WHOLE answer and only then, which leaves a sentence
+        // mentioning several tabs to the containment pass below.
+        $key = $this->interpretTabKey($answer, $tabs);
+
+        if (null !== $key) {
+            return $key;
+        }
+
         $lowered = mb_strtolower($answer);
         $found   = null;
 
@@ -611,5 +707,73 @@ final readonly class ClassifyMailHandler
         }
 
         return $found;
+    }
+
+    /**
+     * The tab an answer names, by key.
+     *
+     * Matched by exact key rather than by name, and only against the tabs the
+     * prompt actually offered — a hallucinated `c999` is nothing, and names are
+     * free text in any language that a model may answer with instead.
+     *
+     * @param list<InboxCategory> $tabs
+     */
+    private function interpretTabKey(string $answer, array $tabs): InboxCategory|MessageCategory|null
+    {
+        if ([] === $tabs) {
+            return null;
+        }
+
+        $byKey = [];
+
+        foreach ($tabs as $tab) {
+            $byKey[$tab->tabKey()] = $tab;
+        }
+
+        // A BUILT-IN TAB'S KEY IS A WORD, so it is answered as one. Only a
+        // reader's own tab has a `c<id>` key, and matching only that shape meant
+        // a correct `updates` recorded the category and never the row — the mail
+        // sorted right and the tab it was filed into went unrecorded.
+        //
+        // The prompt asks for the key and nothing else, so the exact answer is
+        // tried first, with the full stop a model adds sometimes trimmed off.
+        $trimmed = mb_strtolower(trim($answer, " \t\n\r\0\x0B.!"));
+
+        if (true === isset($byKey[$trimmed])) {
+            // A BUILT-IN ANSWERS AS ITS ENUM, not as its row. The two are the
+            // same tab, and the enum is what the mask column already holds —
+            // recording the row as well would report a move for mail the answer
+            // agrees with, and an open inbox would re-read itself for nothing.
+            $named = $byKey[$trimmed];
+
+            return null === $named->providerKey
+                ? $named
+                : MessageCategory::tryFrom($named->providerKey);
+        }
+
+        // Word-bounded, so `c1` does not match inside `c12`. ANY number of
+        // matches, not exactly one: "c12. c12" is one key said twice, and the
+        // distinct count below is what tells that apart from "c12 or c13".
+        if (0 === (int) preg_match_all('/\bc([1-9][0-9]*)\b/', mb_strtolower($answer), $matches)) {
+            return null;
+        }
+
+        $keys = array_unique(array_map(static fn (string $digits): string => 'c' . $digits, $matches[1]));
+
+        if (1 !== count($keys)) {
+            $this->logger->info('ClassifyMailHandler: ambiguous tab answer', ['answer' => mb_substr($answer, 0, 120)]);
+
+            return null;
+        }
+
+        $key = $keys[0];
+
+        if (false === isset($byKey[$key])) {
+            $this->logger->info('ClassifyMailHandler: answer named a tab that was not offered', ['answer' => mb_substr($answer, 0, 120), 'key' => $key]);
+
+            return null;
+        }
+
+        return $byKey[$key];
     }
 }

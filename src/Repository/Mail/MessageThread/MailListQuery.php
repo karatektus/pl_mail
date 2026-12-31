@@ -515,22 +515,36 @@ final readonly class MailListQuery
             return;
         }
 
+        // FILED THROUGH THE ROW THAT STANDS FOR THIS TAB IS IN THIS TAB. A
+        // built-in is also a row now, so the assistant (or a filter, or a
+        // drag) files mail into it by id, and those conversations carry a
+        // userCategory. Requiring NULL would list them in no tab at all — and
+        // when the row and the enum column disagree, the ROW is the answer,
+        // because it is the one the strip and JMAP name.
+        $qb->leftJoin('t.userCategory', 'uc');
+
         // Primary also holds whatever is in a category the reader switched
         // off. The re-sort a switch queues moves those messages for good, but
         // it takes minutes on a big mailbox, and a conversation somebody
         // pinned there is not its to move: until then they would be in no tab
         // at all.
         if (MessageCategory::Primary === $tab->builtIn && [] !== $absorbed) {
-            $qb->andWhere('t.userCategory IS NULL')
-                ->andWhere('t.category IN (:categories)')
-                ->setParameter('categories', [MessageCategory::Primary->value, ...$absorbed]);
+            $qb->andWhere($qb->expr()->orX(
+                $qb->expr()->andX('t.userCategory IS NULL', 't.category IN (:categories)'),
+                $qb->expr()->andX('uc.providerKey IS NOT NULL', 'uc.providerKey IN (:providerKeys)'),
+            ))
+                ->setParameter('categories', [MessageCategory::Primary->value, ...$absorbed])
+                ->setParameter('providerKeys', [MessageCategory::Primary->value, ...$absorbed]);
 
             return;
         }
 
-        $qb->andWhere('t.userCategory IS NULL')
-            ->andWhere('t.category = :category')
-            ->setParameter('category', $tab->builtIn);
+        $qb->andWhere($qb->expr()->orX(
+            $qb->expr()->andX('t.userCategory IS NULL', 't.category = :category'),
+            'uc.providerKey = :providerKey',
+        ))
+            ->setParameter('category', $tab->builtIn)
+            ->setParameter('providerKey', $tab->builtIn->value);
     }
 
     /**

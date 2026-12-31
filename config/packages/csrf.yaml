@@ -90,3 +90,18 @@ framework:
             - tasks_toggle
             - thread_summary
             - web-push
+            # The tabs card's drag-to-reorder posts this one from JavaScript, so a
+            # page held open across a restart must not carry a stale token.
+            - settings-categories
+            # The rest of the JavaScript-posted tokens, all of them with the same
+            # staleness as the four above: the guard test used to look only for
+            # `data-…-token-value`, so a page that spells its attribute
+            # `-csrf-value` was never checked. That spelling is now matched too.
+            - account_reorder
+            - admin-ai-warmup
+            - integration-browser-login
+            - keyring
+            - mail_rule_preview
+            - mail_rule_reorder
+            - settings-inboxes
+            - tasks_list_order

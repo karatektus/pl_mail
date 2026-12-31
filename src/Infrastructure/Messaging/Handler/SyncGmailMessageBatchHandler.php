@@ -719,7 +719,7 @@ final readonly class SyncGmailMessageBatchHandler
         // re-derive the category from the shipped default and quietly undo the
         // choice of anybody who asked plMail to overrule Google — on the very
         // account where they asked for it.
-        $existing->category = $this->categorizer->categorize(
+        $this->categorizer->file(
             $existing,
             [],
             $existing->account->usr?->categorySorting,

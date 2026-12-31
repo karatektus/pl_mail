@@ -86,7 +86,7 @@ final readonly class RuleCategoryFiler
             // tab off, and the categorizer is what knows that. No
             // correspondents: the filter is the cascade's first step, and
             // they are only read below it.
-            $message->category = $this->categorizer->categorize($message, [], $rule->actingUser?->categorySorting);
+            $this->categorizer->file($message, [], $rule->actingUser?->categorySorting);
         } else {
             $message->ruleCategory = $category;
         }

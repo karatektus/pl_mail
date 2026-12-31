@@ -464,6 +464,114 @@ final class ClassificationHoldFlowTest extends KernelTestCase
     }
 
     /**
+     * A BUILT-IN TAB'S KEY IS A WORD, and an answer that names one is that tab.
+     *
+     * The prompt asks for a key; for the seeded tabs the key IS the enum
+     * word (`forums`), and only a reader's own tab is `c<id>`. Matching only the
+     * `c` shape filed the mail under the right category and recorded no row, so
+     * the very tab the answer named never showed it.
+     */
+    public function testAnAnswerNamingABuiltInTabsKeyFilesTheMessageInThatTab(): void
+    {
+        $this->assistantSorts(hold: false);
+        $this->importFinished();
+
+        $message = $this->message('owed', '-1 minute');
+        $this->ingest($message);
+
+        ($this->handlerWithAModelThatSays('forums'))(new ClassifyMailMessage([(int) $message->id]));
+
+        $this->em->refresh($message);
+        $this->em->refresh($message->thread);
+
+        // The VERDICT is what a built-in answer records: the row beside it is
+        // not a second fact, and writing it would report a move for mail the
+        // rules already had right.
+        self::assertSame(MessageCategory::Forums, $message->aiCategory, 'the answer named a tab and it was not read');
+        self::assertNull($message->aiCategoryTab);
+        self::assertSame(MessageCategory::Forums, $message->thread->category, 'the conversation is in the tab the answer named');
+    }
+
+    /**
+     * A reader's own tab is answered by its `c<id>` key — said once, or said
+     * twice, which a model does ("c12. c12") and which is still one key.
+     */
+    public function testAnAnswerNamingTheReadersOwnTabFilesTheConversationThere(): void
+    {
+        $this->assistantSorts(hold: false);
+        $this->importFinished();
+
+        $tab     = $this->ownTab();
+        $message = $this->message('school', '-1 minute');
+        $this->ingest($message);
+
+        $key = $tab->tabKey();
+        ($this->handlerWithAModelThatSays($key . '. ' . $key))(new ClassifyMailMessage([(int) $message->id]));
+
+        $this->em->refresh($message);
+        $this->em->refresh($message->thread);
+
+        self::assertSame($tab->id, $message->aiCategoryTab?->id, 'the answer named the tab and it was not read');
+        self::assertTrue($message->aiTabDecides);
+        self::assertSame($tab->id, $message->thread->userCategory?->id, 'the conversation is in the tab the answer named');
+    }
+
+    /**
+     * SORTING BY RULES MEANS THE ASSISTANT MOVES NOTHING, its own tabs
+     * included. The answer is kept — switching back must not need the mail
+     * asked again — and counts the moment the reader chooses the assistant.
+     */
+    public function testAReaderSortingByRulesIsNotMovedIntoTheirOwnTabByTheAssistant(): void
+    {
+        $this->assistantSorts(source: CategorySource::Rules, hold: false);
+        $this->importFinished();
+
+        $tab     = $this->ownTab();
+        $message = $this->message('rules', '-1 minute');
+        $this->ingest($message);
+
+        ($this->handlerWithAModelThatSays($tab->tabKey()))(new ClassifyMailMessage([(int) $message->id]));
+
+        $this->em->refresh($message);
+        $this->em->refresh($message->thread);
+
+        self::assertSame($tab->id, $message->aiCategoryTab?->id, 'the answer is still recorded');
+        self::assertFalse($message->aiTabDecides);
+        self::assertNull($message->thread->userCategory, 'a rules reader\'s mail was moved by the assistant');
+
+        $this->assistantSorts(hold: false);
+        self::getContainer()->get(MessageCategorizer::class)->file($message, [], $this->user->categorySorting);
+        $this->em->flush();
+        self::getContainer()->get(MessageThreadCategoryRepository::class)->recomputeCategoriesForThreads([(int) $message->thread->id]);
+        $this->em->refresh($message->thread);
+
+        self::assertSame($tab->id, $message->thread->userCategory?->id, 'choosing the assistant did not let its answer count');
+    }
+
+    /** A filter into a built-in tab outranks the assistant's tab, as it outranks its category. */
+    public function testAFilterIntoABuiltInTabOutranksTheAssistantsOwnTab(): void
+    {
+        $this->assistantSorts(hold: false);
+        $this->importFinished();
+
+        $tab     = $this->ownTab();
+        $message = $this->message('filtered', '-1 minute');
+        $this->ingest($message);
+
+        $message->ruleBuiltinCategory = MessageCategory::Promotions;
+        $this->em->flush();
+
+        ($this->handlerWithAModelThatSays($tab->tabKey()))(new ClassifyMailMessage([(int) $message->id]));
+
+        $this->em->refresh($message);
+        $this->em->refresh($message->thread);
+
+        self::assertFalse($message->aiTabDecides);
+        self::assertNull($message->thread->userCategory, 'the assistant overruled the reader\'s filter');
+        self::assertSame(MessageCategory::Promotions, $message->thread->category);
+    }
+
+    /**
      * What Admin → AI shows beside the switch: how long holding delayed mail,
      * and how often the wait ran out with nothing to show for it.
      */
@@ -761,6 +869,7 @@ final class ClassificationHoldFlowTest extends KernelTestCase
             new NullLogger(),
             $container->get(\App\Jmap\State\StateManager::class),
             new SyncNotifier($this->hub, new NullLogger()),
+            $container->get(\App\Repository\Mail\InboxCategory\InboxCategoryRepository::class),
         );
     }
 
@@ -841,6 +950,19 @@ final class ClassificationHoldFlowTest extends KernelTestCase
         $this->em->flush();
 
         return $message;
+    }
+
+    /** A tab of the reader's own, described so the assistant is offered it. */
+    private function ownTab(): \App\Entity\Mail\InboxCategory
+    {
+        $tab              = new \App\Entity\Mail\InboxCategory();
+        $tab->usr         = $this->user;
+        $tab->name        = 'Kids';
+        $tab->description = 'Mail from the school.';
+        $this->em->persist($tab);
+        $this->em->flush();
+
+        return $tab;
     }
 
     /** Persisted and flushed, which is the pipeline's stated precondition. */

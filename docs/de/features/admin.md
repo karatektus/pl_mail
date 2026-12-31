@@ -1,4 +1,4 @@
-<!-- translated-from: features/admin.md sha1:5229418b6b8d224764f04e41ca04b5588f2cb536 -->
+<!-- translated-from: features/admin.md sha1:afc6292b7c33533b61d290bc222c87fefd5bc80d -->
 
 # Administration
 
@@ -803,6 +803,11 @@ Drei Dinge sorgen dafür, dass das Einsortieren ankommender Mail nicht im Weg st
   `0` sortiert alles ein. Um die ältere Mail einmal einsortieren zu lassen, wann du willst, führe
   `php bin/console app:ai:classify-backlog --any-age --limit=20000` aus (mit `--email=` für die Mail
   einer Person). Eine kleinere Zahl hält auch ältere Mail an, die schon in der Warteschlange steht.
+  Jede Nachricht wird **einmal** gefragt, und danach nie wieder — auch nicht, wenn du die Anweisung
+  oder die Kategorien geändert hast. Dafür gibt es `--reask`: derselbe Durchlauf, aber auch für Mail,
+  die schon beantwortet wurde, die neueste zuerst. Nach einer Änderung an der Einsortierung ist das
+  der Lauf, der das ganze Postfach neu einsortiert („Neu einsortieren" in den Einstellungen kann das
+  nur für die neuesten 500).
 - **Auf den Assistenten warten, bevor neue Mail in einem Tab erscheint.** Für alle, die ihre Mail
   vom Assistenten sortieren lassen, bleibt neue Mail für den Moment, den der Assistent braucht, aus
   den Posteingangs-Tabs heraus — sie erscheint dann einmal, im richtigen Tab, statt in einem

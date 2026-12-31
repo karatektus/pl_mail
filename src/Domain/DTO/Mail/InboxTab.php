@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace App\Domain\DTO\Mail;
 
+use App\Domain\Enum\Mail\DefaultTab;
 use App\Domain\Enum\Mail\MessageCategory;
 
 /**
- * One tab of the inbox: either one of the five built-in categories, or one the
+ * One tab of the inbox: either one of the built-in categories, or one the
  * reader made themselves.
  *
  * The two live in different columns on purpose — a built-in is
@@ -36,18 +37,36 @@ final readonly class InboxTab
         public ?MessageCategory $builtIn,
         public ?int $categoryId,
         public ?string $name,
+        public ?string $description = null,
         public bool $shared = false,
     ) {
     }
 
-    public static function builtIn(MessageCategory $category): self
+    /**
+     * A built-in tab, drawn from the enum.
+     *
+     * $categoryId is the id of the ROW that stands for it, when the caller has
+     * it: the settings page edits every tab by id, and a null there builds
+     * /settings/categories//rename — a 404 in production and an exception in
+     * dev. Null is still allowed for callers that only name the tab.
+     *
+     * $name is the reader's own name for it, when the row carries one. A
+     * built-in's name is editable like any other tab's now (only Primary's is
+     * not); the fallback is the translated `tabs.<key>`, which is what a tab
+     * nobody renamed should read as in their own language.
+     *
+     * $isBuiltIn is about the KEY, not the privileges: a built-in answers to an
+     * enum word because that is what a provider label and every JMAP client
+     * name it by, and the row may still be renamed, described and deleted.
+     */
+    public static function builtIn(MessageCategory $category, ?int $categoryId = null, ?string $description = null, ?string $name = null): self
     {
-        return new self($category->value, $category, null, null);
+        return new self($category->value, $category, $categoryId, $name, $description);
     }
 
-    public static function custom(int $categoryId, string $name): self
+    public static function custom(int $categoryId, string $name, ?string $description = null): self
     {
-        return new self(self::CUSTOM_PREFIX . $categoryId, null, $categoryId, $name);
+        return new self(self::CUSTOM_PREFIX . $categoryId, null, $categoryId, $name, $description);
     }
 
     /**
@@ -57,7 +76,7 @@ final readonly class InboxTab
      */
     public static function shared(int $categoryId, string $name): self
     {
-        return new self(self::CUSTOM_PREFIX . $categoryId, null, $categoryId, $name, true);
+        return new self(self::CUSTOM_PREFIX . $categoryId, null, $categoryId, $name, shared: true);
     }
 
     /**
@@ -72,13 +91,15 @@ final readonly class InboxTab
      * was deleted, simply is not a tab here.
      *
      * @param array<int,string> $namesById the reader's own categories, id => name
+     * @param list<string>      $removed   built-in keys the reader deleted; one
+     *                                     of them is no longer a tab they have
      */
-    public static function parse(string $key, array $namesById): ?self
+    public static function parse(string $key, array $namesById, array $removed = []): ?self
     {
         $category = MessageCategory::tryFrom($key);
 
         if (null !== $category) {
-            return self::builtIn($category);
+            return true === in_array($category->value, $removed, true) ? null : self::builtIn($category);
         }
 
         if (false === self::looksCustom($key, $match)) {
@@ -111,9 +132,52 @@ final readonly class InboxTab
         return 1 === preg_match('/^' . self::CUSTOM_PREFIX . '([1-9][0-9]*)$/', $key, $match);
     }
 
+    /**
+     * Not "has an id": a built-in now has one too, the row that stands for it.
+     * What makes a tab custom is that it answers to no built-in category.
+     */
     public function isCustom(): bool
     {
-        return null !== $this->categoryId;
+        return null === $this->builtIn;
+    }
+
+    /**
+     * Whether a built-in still goes by the English name it was seeded with.
+     *
+     * A SHIPPED NAME IS NOT A RENAME. Built-ins are seeded with `Primary`,
+     * `Promotions`, …, so a reader who never touched the box has a row whose
+     * name says exactly that — and a surface that treats every non-null name as
+     * the reader's own word overrules the interface language with the English
+     * seed. That is how the German strip came to read "Promotions" beside
+     * "Allgemein": the translation was right, and the row's name won.
+     *
+     * The test is against the seed, not against "no name", because the seed is
+     * what a reader who renamed a tab BACK to `Promotions` typed, and that is
+     * no more their word than the day it was written. A tab of the reader's own
+     * is never unrenamed: its name is the only one it has.
+     */
+    public function isUnrenamed(): bool
+    {
+        if (null === $this->name) {
+            return true;
+        }
+
+        if (null === $this->builtIn) {
+            return false;
+        }
+
+        return $this->name === DefaultTab::tryFrom($this->builtIn->value)?->shippedName();
+    }
+
+    /**
+     * The name to SHOW, which is none when the tab has none of its own.
+     *
+     * Every surface's rule in one place: a name the reader gave, else null and
+     * the caller translates `tabs.<key>`.
+     */
+    public function displayName(): ?string
+    {
+        return $this->isUnrenamed() ? null : $this->name;
     }
 
     /** The same tab, whatever it has since been renamed. */

@@ -4929,8 +4929,6 @@ settings:
         subheading: 'Ce que le volet de lecture affiche une fois que la conversation lue a quitté la liste.'
     categories:
         add: "Ajouter"
-        built_in: "Intégré"
-        built_in_off: "Intégré · désactivé — son courrier est dans Principal"
         created: "Catégorie « %name% » créée."
         delete: "Supprimer la catégorie"
         delete_confirm: "Supprimer « %name% » ? Le courrier qui y est classé retourne dans l’onglet où il serait sinon. Aucun courrier n’est supprimé."
@@ -4941,6 +4939,7 @@ settings:
             reserved: "Ce nom appartient à l’un des onglets intégrés."
             taken: "Vous avez déjà une catégorie de ce nom."
             too_long: "Ce nom est trop long (40 caractères au maximum)."
+            primary_fixed: 'Principal reste : tout ce qui ne correspond à aucun autre onglet y arrive.'
         filters_link: "Réglages → Filtres."
         heading: "Onglets"
         hint: "Un onglet personnel apparaît dans la boîte de réception tant qu’il contient du courrier. Le courrier y arrive par un filtre dont l’action est « Classer dans une catégorie » — configurez-en un dans"
@@ -4955,6 +4954,9 @@ settings:
         renamed: "Renommée en « %name% »."
         reorder: "Faire glisser pour réordonner"
         subheading: "Activez ou désactivez les onglets intégrés, ajoutez les vôtres et faites-les glisser dans l’ordre que vous voulez."
+        description_too_long: 'Cette description est trop longue (200 caractères au maximum).'
+        description_label: "Ce qui va dedans (l'assistant le lit)"
+        description_hint: "Une ou deux phrases : ce qui va ici, et ce qui n'y va pas. Un onglet sans description n'est rempli que par des filtres et par glisser-déposer."
     clock:
         heading: Horloge
         subheading: Si les heures s’écrivent au format 12 ou 24 heures, et où l’heure actuelle s’affiche. Rien n’est stocké différemment — seuls les chiffres changent.

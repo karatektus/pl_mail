@@ -111,9 +111,14 @@ final readonly class ClassificationCatchUp
      * here with the flag and carries it on each envelope, because the handler
      * checks the limit again when it takes the envelope off the queue.
      *
+     * $reask asks again about mail that has already been answered, which is
+     * what a changed prompt or a changed category set needs: see
+     * MessageAiRepository::unclassifiedIdsForUser(). It travels on the
+     * envelope too, because the handler is what skips a stamped message.
+     *
      * @return int how many messages were queued
      */
-    public function sweep(User $user, int $limit, bool $anyAge = false): int
+    public function sweep(User $user, int $limit, bool $anyAge = false, bool $reask = false): int
     {
         $userId = (int) $user->id;
 
@@ -129,14 +134,20 @@ final readonly class ClassificationCatchUp
         // one inbox to them and one queue to the model, and starting on the
         // finished account's history while another is still importing would
         // put old mail in front of that import's recent mail.
-        $accounts = $this->accounts->findBy(['usr' => $user, 'mailEnabled' => true]);
+        //
+        // INCLUDING the ones switched off for fetching. mail_enabled is about
+        // polling a server, and a switched-off account's mail is still the
+        // reader's — it is listed, it is searchable, and on this installation
+        // the orphaned mailboxes hold 252 messages that exist nowhere else.
+        // Gating on enabled accounts alone left exactly that mail unsorted.
+        $accounts = $this->accounts->findBy(['usr' => $user]);
 
         if (false === $this->importState->allComplete($accounts)) {
             return 0;
         }
 
         $since = true === $anyAge ? null : $this->settings->currentOrDefault()->bulkSortCutoff();
-        $ids   = $this->messageAiRepository->unclassifiedIdsForUser($userId, $limit, $since);
+        $ids   = $this->messageAiRepository->unclassifiedIdsForUser($userId, $limit, $since, $reask);
 
         if ([] === $ids) {
             return 0;
@@ -145,7 +156,7 @@ final readonly class ClassificationCatchUp
         // CHUNKED BY BackfillPolicy::$batchSize, the tuned answer to "how long
         // may one job hold the host before something else gets a turn".
         foreach (array_chunk($ids, $this->policy->batchSize) as $chunk) {
-            $this->bus->dispatch(new ClassifyMailMessage(array_values($chunk), anyAge: $anyAge), EnrichmentRouter::backlog());
+            $this->bus->dispatch(new ClassifyMailMessage(array_values($chunk), force: $reask, anyAge: $anyAge), EnrichmentRouter::backlog());
         }
 
         $this->logger->info('ClassificationCatchUp: queued old mail for the assistant', [

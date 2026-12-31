@@ -124,7 +124,7 @@ final readonly class CategoryBackfillTask implements BackfillTaskInterface
             foreach ($messages as $message) {
                 $lastId = (int) $message->id;
 
-                $message->category = $this->categorizer->categorize($message, $correspondents, $account->usr?->categorySorting);
+                $this->categorizer->file($message, $correspondents, $account->usr?->categorySorting);
 
                 ++$processed;
                 $io->progressAdvance();

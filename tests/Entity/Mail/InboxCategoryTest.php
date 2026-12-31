@@ -61,8 +61,10 @@ final class InboxCategoryTest extends KernelTestCase
 
         $this->em->clear();
 
+        // The reader's own two, which is what this is about: the six built-in
+        // rows every reader starts with are beside them, by design.
         $rows = $this->connection->fetchAllAssociative(
-            'SELECT name FROM inbox_category WHERE usr_id = :usr ORDER BY id',
+            'SELECT name FROM inbox_category WHERE usr_id = :usr AND provider_key IS NULL ORDER BY id',
             ['usr' => $account->usr->id],
         );
 

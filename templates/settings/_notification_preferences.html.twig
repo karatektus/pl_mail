@@ -38,7 +38,7 @@ Accepts:
                 {% set scope = switch.scope %}
                 {% set name = switch.tab is null
                     ? 'settings.notifications.inbox'|trans
-                    : (switch.tab.isCustom ? switch.tab.name : ('tabs.' ~ switch.tab.value)|trans) %}
+                    : (switch.tab.displayName ?: ('tabs.' ~ switch.tab.value)|trans) %}
                 <label class="inline-flex items-center gap-2 text-sm text-ink cursor-pointer">
                     <input type="checkbox" name="scopes[]" value="{{ scope }}"
                            class="rounded border-line accent-accent"

@@ -663,7 +663,13 @@ class MailCountRepository implements ResetInterface
             $categories = [MessageCategory::Primary->value, ...$absorbed];
         }
 
-        $rows = array_filter($rows, static fn (array $row): bool => null === $row['user_category_id'] && true === in_array($row['category'], $categories, true));
+        // Mail filed into the row that stands for a built-in is in that
+        // built-in, as MailListQuery::narrowToCategory() lists it.
+        $providers = $this->providerKeysOf($rows);
+
+        $rows = array_filter($rows, static fn (array $row): bool => null === $row['user_category_id']
+            ? true === in_array($row['category'], $categories, true)
+            : true === in_array($providers[(int) $row['user_category_id']] ?? null, $categories, true));
 
         return $this->sum($rows, $level, $unreadOnly, true);
     }
@@ -687,9 +693,12 @@ class MailCountRepository implements ResetInterface
             array_values(array_unique(array_map('intval', array_filter(array_column($rows, 'user_category_id'))))),
         );
 
+        $providers = $this->providerKeysOf($rows);
+
         $folded = array_map(static fn (array $row): array => [
             'category'     => $row['category'],
             'userCategory' => null === $row['user_category_id'] ? null : ($mapped[(int) $row['user_category_id']] ?? (int) $row['user_category_id']),
+            'userProvider' => null === $row['user_category_id'] ? null : ($providers[(int) $row['user_category_id']] ?? null),
             'threadCount'  => self::value($row, $level, false, true),
             'unreadCount'  => self::value($row, $level, true, true),
         ], $rows);
@@ -744,6 +753,39 @@ class MailCountRepository implements ResetInterface
         }
 
         return $mapped;
+    }
+
+    /**
+     * The built-in each of these rows' tabs stands for, keyed by tab id: the
+     * rows that are a built-in's own tab row (InboxCategory::$providerKey).
+     * A reader's own tab has none and is left out.
+     *
+     * @param list<array<string, mixed>> $rows
+     *
+     * @return array<int, string>
+     */
+    private function providerKeysOf(array $rows): array
+    {
+        $ids = array_values(array_unique(array_map('intval', array_filter(array_column($rows, 'user_category_id')))));
+
+        if ([] === $ids) {
+            return [];
+        }
+
+        $keys = [];
+
+        foreach ($this->em->createQueryBuilder()
+            ->select('c.id AS id', 'c.providerKey AS providerKey')
+            ->from(InboxCategory::class, 'c')
+            ->where('c.id IN (:ids)')
+            ->andWhere('c.providerKey IS NOT NULL')
+            ->setParameter('ids', $ids, ArrayParameterType::INTEGER)
+            ->getQuery()
+            ->getArrayResult() as $row) {
+            $keys[(int) $row['id']] = (string) $row['providerKey'];
+        }
+
+        return $keys;
     }
 
     /** @return list<int> every custom tab of this name, whoever made it */

@@ -5882,8 +5882,6 @@ settings:
         subheading: '작성하는 메일의 끝에 서명을 붙입니다.'
     categories:
         add: 추가
-        built_in: '기본 제공'
-        built_in_off: '기본 제공 · 꺼짐 — 메일은 기본 탭에 표시됩니다'
         created: '‘%name%’을 만들었습니다.'
         delete: '카테고리 삭제'
         delete_confirm: '‘%name%’을 삭제할까요? 이 탭에 분류된 메일은 원래 표시될 탭으로 돌아갑니다. 메일은 삭제되지 않습니다.'
@@ -5894,6 +5892,7 @@ settings:
             reserved: '기본 제공 탭과 같은 이름입니다.'
             taken: '이미 같은 이름의 카테고리가 있습니다.'
             too_long: '이름은 40자까지 입력할 수 있습니다.'
+            primary_fixed: '기본 탭은 남습니다. 다른 탭에 맞지 않는 메일은 모두 여기로 들어갑니다.'
         filters_link: '설정 → 필터'
         heading: 탭
         hint: '직접 만든 탭은 메일이 있을 때 받은편지함에 표시됩니다. 메일을 이 탭으로 보내려면 ‘카테고리로 분류’ 필터를 만드세요.'
@@ -5908,6 +5907,9 @@ settings:
         renamed: '‘%name%’로 이름을 변경했습니다.'
         reorder: '끌어서 순서 변경'
         subheading: '기본 탭을 켜거나 끄고 직접 탭을 추가하세요. 드래그해 순서를 바꿀 수 있습니다.'
+        description_too_long: '설명이 너무 깁니다(최대 200자).'
+        description_label: '여기에 들어갈 메일(어시스턴트가 읽습니다)'
+        description_hint: '한두 문장으로 무엇이 여기에 속하고 무엇이 속하지 않는지 적으세요. 설명이 없는 탭은 필터와 드래그로만 채워집니다.'
     sorting:
         account_tabs:
             hint: '사이드바에서 계정을 선택하면 해당 계정의 받은편지함에도 탭을 표시합니다. 끄면 전체 메일을 한 목록에 표시합니다.'

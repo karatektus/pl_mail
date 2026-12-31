@@ -84,7 +84,7 @@ final readonly class ResortMailboxHandler
 
                 foreach ($batch as $row) {
                     $lastId        = (int) $row->id;
-                    $row->category = $this->categorizer->categorize($row, $correspondents, $sorting);
+                    $this->categorizer->file($row, $correspondents, $sorting);
                     ++$filed;
                 }
 

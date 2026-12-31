@@ -94,6 +94,68 @@ final readonly class PromptLibrary
     }
 
     /**
+     * The system message that asks the model to choose one of the reader's
+     * TABS, built from the tabs themselves.
+     *
+     * THIS IS WHERE A TAB'S DESCRIPTION EARNS ITS KEEP. Each described tab is
+     * one line — its key, its name, what belongs in it — and the reader's own
+     * words are what the model reasons from, so adding, renaming or rewriting a
+     * tab changes the classifier with no rebuild and no global prompt to
+     * maintain. A tab with no description is not offered at all: it is filled
+     * by a filter or by dragging, and offering it would invite the model to
+     * guess at a tab its owner never defined.
+     *
+     * The answer is a KEY, never a name: names are free text in any language,
+     * they can be renamed, and two of them can be alike ("Receipts", "Receipts
+     * 2024"). The keys cannot.
+     *
+     * Primary is always offered and is always the fallback, described or not —
+     * a tab set where everything described is a poor fit must still have
+     * somewhere to put the mail.
+     *
+     * The administrator's override still applies and is still the whole header:
+     * the tab list is APPENDED to it. An installation that writes its own
+     * instructions keeps them, and gains the reader's tabs underneath.
+     *
+     * @param list<\App\Entity\Mail\InboxCategory> $tabs the reader's tabs, Primary included
+     */
+    public function forTabChoice(array $tabs): string
+    {
+        $lines = [];
+
+        foreach ($tabs as $tab) {
+            $description = trim((string) $tab->description);
+
+            if ('' === $description && true !== $tab->isPrimary) {
+                continue;
+            }
+
+            $lines[] = sprintf(
+                '%s — %s%s',
+                $tab->tabKey(),
+                $tab->name,
+                '' === $description ? '' : ': ' . $description,
+            );
+        }
+
+        // No described tab at all: nothing to choose between, and the old
+        // prompt is the honest answer rather than a list holding only Primary.
+        if (1 === count($lines)) {
+            return $this->text(PromptSlot::Categorise);
+        }
+
+        // THE LIST ABOVE THIS ONE IS STALE FOR THIS READER, and the words it
+        // offers include tabs they may not have. Said plainly, because the two
+        // instructions disagree about the answer's shape — one word from a
+        // fixed set, or one of these keys, one of which is not a word at all
+        // (`c12`).
+        return $this->text(PromptSlot::Categorise)
+            . "\n\nFor this reader the words above do not apply; their tabs are these,"
+            . " and the answer is one tab's key as written here and nothing else:\n"
+            . implode("\n", $lines);
+    }
+
+    /**
      * The whole system message the translator is sent — with NO language rule,
      * like categorisation, and for a sharper reason: the rule says "never
      * translate the message into another language", which is this job's whole

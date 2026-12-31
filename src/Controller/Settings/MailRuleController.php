@@ -392,11 +392,28 @@ final class MailRuleController extends AbstractController
         // may edit its rules file into them, the built-ins and its own.
         $personal     = null === $mailbox || $mailbox->usr === $user;
         $organisation = null !== $mailbox && null !== $mailbox->usr && true === $mailbox->isOrganisation;
-        $categories   = match (true) {
+        $all          = match (true) {
             $personal     => $this->categoryRepository->findForUserOrdered($user),
             $organisation => $this->categoryRepository->findForUserOrdered($mailbox->usr),
             default       => [],
         };
+
+        // The tabs' OWN rows: a built-in is chosen by key from its own list
+        // (builtInCategories below), so listing its row here would offer every
+        // built-in twice — once by name and once by id.
+        $categories = array_values(array_filter(
+            $all,
+            static fn (\App\Entity\Mail\InboxCategory $category): bool => null === $category->providerKey,
+        ));
+
+        $rowIds = [];
+
+        foreach ($all as $category) {
+            if (null !== $category->providerKey) {
+                $rowIds[$category->providerKey] = $category->id;
+            }
+        }
+
         $sorting    = (null !== $mailbox && null !== $mailbox->usr ? $mailbox->usr : $user)->categorySorting;
 
         return $this->render('settings/filters/_editor.html.twig', [
@@ -420,13 +437,18 @@ final class MailRuleController extends AbstractController
             'actionTypes' => $this->offeredActionTypes($rule, $categories, $sorting->tabs, $personal, $organisation),
             // The built-in tabs "File in category" can file into, keyed the way
             // InboxTab keys them and named by the template through `tabs.*`.
-            // All five, each saying whether the reader switched it off: the
-            // editor offers only the ones that are on — mail filed into one
-            // that is off lands in Primary — but keeps a stored one listed.
+            // Every built-in category, each saying whether the reader
+            // switched it off: the editor offers only the ones that are on —
+            // mail filed into one that is off lands in Primary — but keeps a
+            // stored one listed.
             'builtInCategories' => array_map(
                 static fn (MessageCategory $category): array => [
                     'key' => $category->value,
                     'off' => $sorting->isSwitchedOff($category),
+                    // The ROW that stands for it. Older rules file into that id,
+                    // so the editor needs it to show such a rule honestly rather
+                    // than falling back to the first option (rule_builder).
+                    'rowId' => $rowIds[$category->value] ?? null,
                 ],
                 MessageCategory::cases(),
             ),
@@ -467,6 +489,11 @@ final class MailRuleController extends AbstractController
                 && RuleActionExecutor::FILE_IN_CATEGORY === ($action['type'] ?? null),
         );
 
+        // $categories arrives as the reader's OWN tabs (see editor()), so an
+        // empty list means none: every reader has built-in rows now, and asking
+        // whether those were empty would always offer the action — including to
+        // somebody who switched the tabs off and made none, for whom it files
+        // into nothing they can see.
         // A member editing a mailbox's rule (#1016): the owner's categories
         // and connections are not theirs to add, but one the rule carries
         // stays listed, for the reason below.

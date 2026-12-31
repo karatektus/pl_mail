@@ -333,8 +333,11 @@ final class EmailFilterCompiler
      *    ownership check is needed in PHP: a category is filed into only by
      *    its owner's filters and drops, so another person's id matches none of
      *    this reader's conversations.
-     *  - A built-in tab holds its category, minus what was filed into one of
-     *    the reader's own tabs.
+     *  - A built-in tab holds its category, and a conversation filed through
+     *    the ROW that stands for it — every built-in is a row now, so the
+     *    assistant's answer and a drag both land on a user_category_id that
+     *    names the same tab. A row standing for a different built-in has left
+     *    this one.
      *  - Primary also holds the categories the reader switched off, and a
      *    switched-off tab holds nothing — read from the reader's settings in
      *    the same statement, so this compiler stays free of who is asking.
@@ -370,13 +373,27 @@ final class EmailFilterCompiler
 
         // jsonb_exists() rather than the `?` operator, which PDO would read as
         // a positional placeholder.
+        // A SET-RETURNING function in an IN list takes its own subquery. Written
+        // inline beside the scalar, Postgres reads the whole list as a scalar
+        // and raises 21000 at the first thread that reaches it — which is how
+        // `threadInboxTab: primary` came to fail while the other keys worked.
         $condition = MessageCategory::Primary === $category
-            ? sprintf('(mt.category = :%1$s OR jsonb_exists(u.category_disabled::jsonb, mt.category))', $name)
-            : sprintf('mt.category = :%1$s AND NOT jsonb_exists(u.category_disabled::jsonb, :%1$s)', $name);
+            ? sprintf(
+                '((mt.user_category_id IS NULL AND (mt.category = :%1$s OR jsonb_exists(u.category_disabled::jsonb, mt.category)))'
+                . ' OR uc.provider_key = :%1$s'
+                . ' OR uc.provider_key IN (SELECT e FROM jsonb_array_elements_text(u.category_disabled::jsonb) AS e))',
+                $name,
+            )
+            : sprintf(
+                '((mt.user_category_id IS NULL AND mt.category = :%1$s) OR uc.provider_key = :%1$s)'
+                . ' AND NOT jsonb_exists(u.category_disabled::jsonb, :%1$s)',
+                $name,
+            );
 
         return sprintf(
             'EXISTS (SELECT 1 FROM message_thread mt JOIN account ta ON ta.id = mt.account_id JOIN "user" u ON u.id = ta.usr_id'
-            . ' WHERE mt.id = m.thread_id AND mt.user_category_id IS NULL AND %s)',
+            . ' LEFT JOIN inbox_category uc ON uc.id = mt.user_category_id'
+            . ' WHERE mt.id = m.thread_id AND %s)',
             $condition,
         );
     }

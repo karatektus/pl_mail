@@ -33,6 +33,14 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * passes it, so older mail is sorted only when somebody asks. It is bounded by
  * --limit like every run, and the next scheduled run goes back to the limit —
  * so a whole history wants one run with a --limit as large as the history.
+ *
+ * `--reask` is the other half of that, and it exists because the STAMP is the
+ * only progress marker: a message the assistant has answered is never offered
+ * again, so changing the prompt — or the set of categories the parser knows —
+ * left the whole archive sorted by the old rules with no way to re-file it.
+ * The "Sort recent mail again" button re-asks, but only the newest 500. This
+ * asks about everything --limit reaches, newest first: the run to use once
+ * after changing either.
  */
 #[AsCommand(
     name: 'app:ai:classify-backlog',
@@ -64,7 +72,8 @@ final class ClassifyBacklogCommand extends Command
         $this
             ->addOption('limit', null, InputOption::VALUE_REQUIRED, 'Messages per mailbox', self::DEFAULT_LIMIT)
             ->addOption('email', null, InputOption::VALUE_REQUIRED, 'One mailbox instead of every mailbox')
-            ->addOption('any-age', null, InputOption::VALUE_NONE, 'Include mail older than the age limit in Admin → AI');
+            ->addOption('any-age', null, InputOption::VALUE_NONE, 'Include mail older than the age limit in Admin → AI')
+            ->addOption('reask', null, InputOption::VALUE_NONE, 'Ask again about mail already answered, instead of only never-asked mail');
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
@@ -89,6 +98,7 @@ final class ClassifyBacklogCommand extends Command
         $limit  = max(1, (int) $input->getOption('limit'));
         $email  = $input->getOption('email');
         $anyAge = true === $input->getOption('any-age');
+        $reask  = true === $input->getOption('reask');
 
         if (null !== $email) {
             $user = $this->users->findOneBy(['email' => (string) $email]);
@@ -99,7 +109,7 @@ final class ClassifyBacklogCommand extends Command
                 return Command::FAILURE;
             }
 
-            $queued = $this->catchUp->sweep($user, $limit, $anyAge);
+            $queued = $this->catchUp->sweep($user, $limit, $anyAge, $reask);
 
             $io->success(sprintf('Queued %d message(s) from %s.', $queued, (string) $user->email));
 
@@ -121,7 +131,7 @@ final class ClassifyBacklogCommand extends Command
             foreach ($page as $user) {
                 $lastId = (int) $user->id;
 
-                $queued += $this->catchUp->sweep($user, $limit, $anyAge);
+                $queued += $this->catchUp->sweep($user, $limit, $anyAge, $reask);
                 $mailboxes++;
             }
         }

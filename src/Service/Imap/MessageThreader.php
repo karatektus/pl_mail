@@ -540,7 +540,7 @@ final class MessageThreader
         // reader's own: the filter that would file it has not run yet either.
         $thread->userCategory = true === $message->isCategoryHeld()
             ? null
-            : $message->ruleCategory;
+            : $message->filedTab();
         $thread->attachmentCount = 0;
 
         // The new-mail marker starts null — nobody has been shown this row yet
@@ -773,6 +773,6 @@ final class MessageThreader
         // has a category counts — an uncategorised draft is not an opinion
         // about where the conversation belongs. See
         // MessageThread::$userCategory.
-        $thread->userCategory = $message->ruleCategory;
+        $thread->userCategory = $message->filedTab();
     }
 }

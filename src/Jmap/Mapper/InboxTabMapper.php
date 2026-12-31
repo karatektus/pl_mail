@@ -49,7 +49,12 @@ final class InboxTabMapper
     {
         return [
             'id'        => $tab->value,
-            'name'      => $tab->isCustom() ? $tab->name : null,
+            // THE READER'S NAME, built-in or not: a built-in can be renamed now,
+            // and a client that showed the enum's word would disagree with the
+            // web about the same tab key. Null when the tab has no name of the
+            // reader's — never renamed, or renamed back to the seed — which is
+            // then the client's own translation of `builtIn`, as documented.
+            'name'      => $tab->displayName(),
             'builtIn'   => $tab->builtIn?->value,
             'isEnabled' => null === $tab->builtIn || false === $user->categorySorting->isSwitchedOff($tab->builtIn),
             'sortOrder' => $sortOrder,
@@ -61,9 +66,27 @@ final class InboxTabMapper
         // The reader's tab for it, which for a shared mailbox's conversation
         // is their own of the same name or the shared one (#1096).
         if (null !== $thread->userCategory) {
-            $tab = $this->tabs->resolve($user, $thread->userCategory->tabKey());
+            // A row that stands for a built-in answers with its enum word, from
+            // tabKey() — the same key InboxTab/get lists and the strip draws.
+            // A later switch-off still folds it onto Primary, which is what the
+            // reader is shown.
+            $key = $thread->userCategory->tabKey();
 
-            return null !== $tab ? $tab->value : $thread->userCategory->tabKey();
+            $provider = null === $thread->userCategory->providerKey
+                ? null
+                : MessageCategory::tryFrom($thread->userCategory->providerKey);
+
+            if (null !== $provider) {
+                return true === $user->categorySorting->isSwitchedOff($provider)
+                    ? MessageCategory::Primary->value
+                    : $key;
+            }
+
+            // A custom tab: a shared mailbox's owner's tab reads as the
+            // reader's own tab of that name, when they have one (#1096).
+            $tab = $this->tabs->resolve($user, $key);
+
+            return null !== $tab ? $tab->value : $key;
         }
 
         if (null === $thread->category) {

@@ -97,6 +97,46 @@ final class ClassificationCatchUpTest extends KernelTestCase
         self::assertSame([$ids[1], $ids[0]], $this->queuedIds());
     }
 
+    /**
+     * A switched-off account's mail is sorted too.
+     *
+     * mail_enabled means "fetch this", not "this is not mine": the six
+     * orphaned mailboxes here hold mail that exists nowhere else, and a
+     * re-sort that skipped them left it filed by rules nobody wants.
+     */
+    public function testMailInASwitchedOffAccountIsQueuedToo(): void
+    {
+        $this->mail(2);
+        $this->importFinished();
+
+        $quiet = $this->mail(2);
+        $this->em->createQuery('UPDATE App\Entity\Mail\Account a SET a.mailEnabled = false')->execute();
+        $this->em->clear();
+
+        self::assertSame(4, $this->catchUp()->sweep($this->user, 100, reask: true));
+        self::assertContains($quiet[0], $this->queuedIds(), 'the switched-off account is still sorted');
+    }
+
+    /**
+     * The way past the stamp: a changed prompt or a changed category set has
+     * to be able to re-file mail the assistant already answered, newest first,
+     * and the envelope must say so or the handler skips it again.
+     */
+    public function testReaskQueuesMailThatWasAlreadyAnswered(): void
+    {
+        $ids = $this->mail(3);
+        $this->importFinished();
+
+        $this->connection->executeStatement('UPDATE message SET ai_categorised_at = NOW()');
+
+        self::assertSame(3, $this->catchUp()->sweep($this->user, 100, reask: true));
+        self::assertSame(array_reverse($ids), $this->queuedIds());
+
+        foreach ($this->backlog()->getSent() as $envelope) {
+            self::assertTrue($envelope->getMessage()->force, 'a re-ask must say so, or the handler skips it');
+        }
+    }
+
     public function testTheWorkIsChunkedIntoJobsThatAreShort(): void
     {
         $this->mail(5);
@@ -216,7 +256,6 @@ final class ClassificationCatchUpTest extends KernelTestCase
             $message = $envelope->getMessage();
 
             self::assertInstanceOf(ClassifyMailMessage::class, $message);
-            self::assertFalse($message->force);
             self::assertSame($anyAge, $message->anyAge);
 
             $ids = [...$ids, ...$message->messageIds];

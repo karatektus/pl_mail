@@ -6658,8 +6658,6 @@ settings:
         subheading: 'What is added to the bottom of the messages you write.'
     categories:
         add: Add
-        built_in: "Built in"
-        built_in_off: "Built in · switched off — its mail is in Primary"
         created: 'Created "%name%".'
         delete: Delete category
         delete_confirm: 'Delete "%name%"? Mail filed there goes back to the tab it would otherwise be in. No mail is deleted.'
@@ -6670,20 +6668,24 @@ settings:
             reserved: 'That name belongs to one of the built-in tabs.'
             taken: 'You already have a category with that name.'
             too_long: 'That name is too long (40 characters at most).'
+            primary_fixed: 'Primary stays: everything that matches no other tab lands in it.'
         filters_link: 'Settings → Filters.'
         heading: "Tabs"
-        hint: "A tab of your own shows in the inbox while it holds mail. Mail goes into it through a filter whose action is \"File in category\" — set one up under"
+        hint: "A tab shows in the inbox while it holds mail — the six it came with, and any you make. Mail goes into it through a filter whose action is \"File in category\", by dragging a conversation onto it, or by the assistant when they sort your mail — the description below is what it decides by. Filters are set up under"
         move_down: "Move %tab% down"
         move_up: "Move %tab% up"
         name_label: Name
         off: "Off"
         on: "On"
         placeholder: 'e.g. Shipping'
-        primary_fixed: "Always first and always on — mail from a tab you switch off lands here."
+        primary_fixed: "Always first, and cannot be renamed or removed — everything that matches no other tab lands here."
         rename: Rename
         renamed: 'Renamed to "%name%".'
         reorder: "Drag to reorder"
-        subheading: "Switch the built-in tabs on or off, add your own, and drag them into the order you want."
+        subheading: "Rename, describe, reorder or remove your tabs. Primary stays — everything that matches nothing lands in it."
+        description_too_long: 'That description is too long (200 characters at most).'
+        description_label: 'What goes in it (the assistant reads this)'
+        description_hint: 'One or two sentences: what belongs here, and what does not. A tab with no description is only filled by filters and by dragging.'
     sorting:
         account_tabs:
             hint: Shows the tabs on an account's own inbox too, when you click the account in the sidebar. Off shows that account's whole inbox as one list.

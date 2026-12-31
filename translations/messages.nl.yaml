@@ -5911,8 +5911,6 @@ settings:
         subheading: 'Wat er onderaan de berichten wordt toegevoegd die je schrijft.'
     categories:
         add: Toevoegen
-        built_in: Ingebouwd
-        built_in_off: 'Ingebouwd · uitgeschakeld — de mail ervan staat in Primair'
         created: '“%name%” aangemaakt.'
         delete: 'Categorie verwijderen'
         delete_confirm: '“%name%” verwijderen? Mail die daar staat, gaat terug naar het tabblad waar hij anders in zou staan. Er wordt geen mail verwijderd.'
@@ -5923,6 +5921,7 @@ settings:
             reserved: 'Die naam hoort bij een van de ingebouwde tabbladen.'
             taken: 'Je hebt al een categorie met die naam.'
             too_long: 'Die naam is te lang (hoogstens 40 tekens).'
+            primary_fixed: 'Primair blijft: alles wat bij geen ander tabblad past, komt daarin terecht.'
         filters_link: 'Instellingen → Filters.'
         heading: Tabbladen
         hint: 'Een eigen tabblad verschijnt in Postvak IN zolang er mail in staat. Mail komt erin via een filter met de actie “In categorie zetten” — stel er een in onder'
@@ -5937,6 +5936,9 @@ settings:
         renamed: 'Naam gewijzigd in “%name%”.'
         reorder: 'Sleep om de volgorde te wijzigen'
         subheading: 'Schakel de ingebouwde tabbladen in of uit, voeg je eigen toe en sleep ze in de volgorde die je wilt.'
+        description_too_long: 'Die beschrijving is te lang (hoogstens 200 tekens).'
+        description_label: 'Wat erin hoort (de assistent leest dit)'
+        description_hint: 'Een of twee zinnen: wat hier hoort en wat niet. Een tabblad zonder beschrijving wordt alleen gevuld door filters en door slepen.'
     sorting:
         account_tabs:
             hint: 'Toont de tabbladen ook in het eigen Postvak IN van een account, als je in de zijbalk op het account klikt. Uit toont het hele Postvak IN van dat account als één lijst.'

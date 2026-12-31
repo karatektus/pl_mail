@@ -5858,8 +5858,6 @@ settings:
         subheading: 'O que é adicionado no fim das mensagens que escreve.'
     categories:
         add: 'Adicionar'
-        built_in: 'Integrado'
-        built_in_off: 'Integrado · desativado — o correio está em Principal'
         created: 'Categoria “%name%” criada.'
         delete: 'Eliminar categoria'
         delete_confirm: 'Eliminar “%name%”? O correio aí colocado volta ao separador em que estaria de outro modo. Nenhum email é eliminado.'
@@ -5870,6 +5868,7 @@ settings:
             reserved: 'Esse nome pertence a um dos separadores integrados.'
             taken: 'Já tem uma categoria com esse nome.'
             too_long: 'Esse nome é demasiado longo (máximo de 40 carateres).'
+            primary_fixed: 'O Principal fica: tudo o que não corresponde a nenhum outro separador vai para lá.'
         filters_link: 'Definições → Filtros.'
         heading: 'Separadores'
         hint: 'Um separador seu aparece na caixa de entrada enquanto tiver correio. O correio entra nele através de um filtro com a ação “Colocar na categoria” — configure um em'
@@ -5879,11 +5878,14 @@ settings:
         'off': 'Desativado'
         'on': 'Ativado'
         placeholder: 'p. ex. Envios'
-        primary_fixed: 'Sempre em primeiro e sempre ativado — o correio de um separador que desative vem para aqui.'
+        primary_fixed: "Sempre o primeiro, e não pode ser mudado de nome nem removido — tudo o que não corresponde a nenhum outro separador vem para aqui."
         rename: 'Mudar o nome'
         renamed: 'Nome alterado para “%name%”.'
         reorder: 'Arrastar para reordenar'
-        subheading: 'Ative ou desative os separadores integrados, adicione os seus e arraste-os para a ordem que quiser.'
+        subheading: "Mude o nome, descreva, reordene ou remova os seus separadores. O Principal fica — tudo o que não corresponde a nada vai para lá."
+        description_too_long: 'Essa descrição é demasiado longa (200 caracteres no máximo).'
+        description_label: 'O que vai para lá (o assistente lê isto)'
+        description_hint: 'Uma ou duas frases: o que pertence aqui e o que não pertence. Um separador sem descrição só é preenchido por filtros e arrastando.'
     sorting:
         account_tabs:
             hint: 'Mostra os separadores também na caixa de entrada de cada conta, quando clica na conta na barra lateral. Desativado mostra toda a caixa de entrada dessa conta como uma única lista.'

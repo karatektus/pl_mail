@@ -84,4 +84,25 @@ final class InboxTabTest extends TestCase
         self::assertFalse(InboxTab::custom(12, 'Shipping')->is(InboxTab::builtIn(MessageCategory::Primary)));
         self::assertTrue(InboxTab::builtIn(MessageCategory::Primary)->is(InboxTab::builtIn(MessageCategory::Primary)));
     }
+
+    /**
+     * A SHIPPED NAME IS NOT THE READER'S, and "renamed back to the seed" is not
+     * either: both read as no name, so every surface translates `tabs.<key>` in
+     * the interface language instead of showing the English seed.
+     */
+    public function testTheSeededNameIsNotARename(): void
+    {
+        self::assertTrue(InboxTab::builtIn(MessageCategory::Promotions, name: 'Promotions')->isUnrenamed());
+        self::assertTrue(InboxTab::builtIn(MessageCategory::Promotions)->isUnrenamed());
+        self::assertTrue(InboxTab::builtIn(MessageCategory::Updates, name: 'Updates')->isUnrenamed());
+        self::assertFalse(InboxTab::builtIn(MessageCategory::Promotions, name: 'Deals')->isUnrenamed());
+        self::assertFalse(InboxTab::builtIn(MessageCategory::Updates, name: 'Alerts')->isUnrenamed());
+
+        self::assertNull(InboxTab::builtIn(MessageCategory::Promotions, name: 'Promotions')->displayName());
+        self::assertSame('Deals', InboxTab::builtIn(MessageCategory::Promotions, name: 'Deals')->displayName());
+
+        // A tab of the reader's own always has its name to show, seed word or not.
+        self::assertSame('Promotions', InboxTab::custom(12, 'Promotions')->displayName());
+        self::assertFalse(InboxTab::custom(12, 'Promotions')->isUnrenamed());
+    }
 }

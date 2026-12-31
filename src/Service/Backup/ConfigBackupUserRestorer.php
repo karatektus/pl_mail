@@ -22,6 +22,7 @@ use App\Domain\Enum\Calendar\CalendarRole;
 use App\Domain\Enum\Calendar\ShareWindow;
 use App\Domain\Enum\Integration\Provider;
 use App\Domain\Enum\Mail\LabelRole;
+use App\Domain\Enum\Mail\MessageCategory;
 use App\Entity\Calendar\BookingPage;
 use App\Entity\Embeddable\MessageList;
 use App\Entity\Crypto\AddressKey;
@@ -1158,6 +1159,32 @@ final readonly class ConfigBackupUserRestorer
             $category->usr      = $user;
             $category->name     = $name;
 
+            // A BUILT-IN ROW KEEPS ITS KEY, and with it its description — the
+            // reader's own wording, which is what the assistant chooses by. It
+            // is also what stops the row from being a second Promotions tab:
+            // the strip draws those from the enum, and a row without a key is a
+            // tab of the reader's own with the same name.
+            $providerKey = $this->text($row, 'providerKey');
+
+            if (null !== $providerKey && null !== MessageCategory::tryFrom($providerKey)) {
+                $category->providerKey = $providerKey;
+                $category->isPrimary   = 'primary' === $providerKey;
+
+                $description = $this->text($row, 'description');
+
+                $category->description = null === $description
+                    ? null
+                    : mb_substr($description, 0, InboxCategory::DESCRIPTION_MAX_LENGTH);
+            } else {
+                // A FILE WRITTEN BEFORE TABS WERE ROWS carries the six seeded
+                // rows with only a name: restored as they stand they would all
+                // come back as tabs of the reader's own — a second "Primary",
+                // six `c<id>` keys instead of the built-in words, and no tab
+                // for the provider labels to land in. The NAME is the same
+                // evidence the migration used, so it adopts them here too.
+                $this->adoptByDefaultName($category);
+            }
+
             $this->entityManager->persist($category);
 
             $sourceId = $this->number($row, 'id');
@@ -1168,6 +1195,28 @@ final readonly class ConfigBackupUserRestorer
         }
 
         return $created;
+    }
+
+    /**
+     * Give a restored row the provider key of the built-in it is named after.
+     *
+     * Only when this file carried no key at all for it, and only for a name
+     * that is a built-in's shipped name — the reader's own "Shipping" stays
+     * theirs. The name is matched case-insensitively, as the migration does.
+     */
+    private function adoptByDefaultName(InboxCategory $category): void
+    {
+        foreach (\App\Domain\Enum\Mail\DefaultTab::cases() as $tab) {
+            if (mb_strtolower($tab->shippedName()) !== mb_strtolower($category->name)) {
+                continue;
+            }
+
+            $category->providerKey = $tab->value;
+            $category->isPrimary   = $tab->isPrimary();
+            $category->description ??= $tab->shippedDescription();
+
+            return;
+        }
     }
 
     /**

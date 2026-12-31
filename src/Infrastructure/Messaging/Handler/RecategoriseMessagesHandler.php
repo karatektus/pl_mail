@@ -53,7 +53,7 @@ final readonly class RecategoriseMessagesHandler
                 continue;
             }
 
-            $row->category = $this->categorizer->categorize($row, $correspondents, $sorting);
+            $this->categorizer->file($row, $correspondents, $sorting);
 
             if (null !== $row->thread?->id) {
                 $threadIds[$row->thread->id] = $row->thread->id;

@@ -155,7 +155,7 @@ final readonly class PostIngestPipeline
                 $arrivals[] = [$message, $message->isInInbox()];
             }
 
-            $message->category = $this->categorizer->categorize($message, $correspondents, $user?->categorySorting);
+            $this->categorizer->file($message, $correspondents, $user?->categorySorting);
 
             // BEFORE THREADING, because the thread is where a hold takes
             // effect: assignThread() gives a held message's new thread no

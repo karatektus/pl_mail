@@ -249,6 +249,13 @@ final class SettingsController extends AbstractController
             'categoryTabs'       => 'categories' === $section && $user instanceof User
                 ? $this->inboxTabs->managedFor($user)
                 : [],
+            // Which of them are switched off, from the same place the strip
+            // reads it: a tab the reader DELETED is not "switched off", it is
+            // gone, and the page would otherwise offer to switch back on a tab
+            // that is not in the list at all.
+            'categorySwitchedOff' => 'categories' === $section && $user instanceof User
+                ? $this->inboxTabs->switchedOffFor($user)
+                : [],
             // The unified inboxes and where each account is listed (#265),
             // only where they are drawn, like the tabs above.
             ...$this->inboxesSectionData($section, $user),

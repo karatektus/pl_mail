@@ -49,17 +49,36 @@ final class MessageThreadListCriteria
      * key a tab identically or the strip's numbers and its dots describe
      * different tabs. The key is InboxTab's, which for a built-in is the value
      * it always was.
+     *
+     * @param list<string>     $absorbed   switched-off built-ins, counted as Primary
+     * @param string|null      $providerKey the key of the row $userCategoryId
+     *                                      names, when it stands for a built-in —
+     *                                      read in the same query as the count,
+     *                                      so no caller has to fetch it
      */
-    /**
-     * @param list<string> $absorbed switched-off built-ins, counted as Primary
-     */
-    public static function tabKeyOf(mixed $category, mixed $userCategoryId, array $absorbed = []): string
+    public static function tabKeyOf(mixed $category, mixed $userCategoryId, array $absorbed = [], ?string $providerKey = null): string
     {
+        $value = $category instanceof MessageCategory ? $category->value : (string) $category;
+
         if (null !== $userCategoryId) {
+            // A ROW THAT STANDS FOR A BUILT-IN IS THAT BUILT-IN. The strip and
+            // JMAP name it by its enum word, so a conversation filed through
+            // the row must be counted under the same key — otherwise it lands
+            // in a tab nobody draws and the strip's totals stop adding up.
+            // $providerKey comes from the grouped query's own join; a row
+            // without one is the reader's own tab and keys as `c<id>`.
+            // AND A ROW WHOSE TAB IS SWITCHED OFF IS PRIMARY, exactly as the
+            // enum branch below falls to Primary and as narrowToCategory()
+            // already lists it — the list and the count have to agree, or the
+            // strip says four and the tab opens five.
+            if (null !== $providerKey) {
+                return true === in_array($providerKey, $absorbed, true)
+                    ? MessageCategory::Primary->value
+                    : $providerKey;
+            }
+
             return InboxTab::CUSTOM_PREFIX . (int) $userCategoryId;
         }
-
-        $value = $category instanceof MessageCategory ? $category->value : (string) $category;
 
         return true === in_array($value, $absorbed, true) ? MessageCategory::Primary->value : $value;
     }
@@ -82,7 +101,9 @@ final class MessageThreadListCriteria
         $counts = [];
 
         foreach ($rows as $row) {
-            $key = self::tabKeyOf($row['category'], self::tabCategoryOf($row), $absorbed);
+            // The row's own provider key, selected beside the count by every
+            // grouped query, and by MailCountRepository::foldTabs().
+            $key = self::tabKeyOf($row['category'], self::tabCategoryOf($row), $absorbed, $row['userProvider'] ?? null);
 
             $counts[$key] = ($counts[$key] ?? 0) + (int) $row[$countField];
         }

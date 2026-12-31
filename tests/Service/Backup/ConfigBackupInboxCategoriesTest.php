@@ -91,10 +91,16 @@ final class ConfigBackupInboxCategoriesTest extends KernelTestCase
 
         $categories = static::getContainer()->get(InboxCategoryRepository::class)->findForUserOrdered($user);
 
-        // Order is the order of the strip, and it must survive.
-        self::assertSame(['Shipping', 'Receipts'], array_map(static fn (InboxCategory $c): string => (string) $c->name, $categories));
+        // Order is the order of the strip, and it must survive. The reader's own
+        // two, which is what this list is about: the six built-in rows come
+        // with every reader and are the strip's, not this section's.
+        $own = array_values(array_filter(
+            $categories,
+            static fn (InboxCategory $c): bool => null === $c->providerKey,
+        ));
+        self::assertSame(['Shipping', 'Receipts'], array_map(static fn (InboxCategory $c): string => (string) $c->name, $own));
 
-        $shippingId = $categories[0]->id;
+        $shippingId = $own[0]->id;
         self::assertNotContains($shippingId, $sourceIds, 'the fixture is void unless the restored ids differ from the source ones');
 
         $rules = static::getContainer()->get(MailRuleRepository::class)->findForUserOrdered($user);
@@ -126,7 +132,10 @@ final class ConfigBackupInboxCategoriesTest extends KernelTestCase
         $user = static::getContainer()->get(UserRepository::class)->findOneBy(['email' => self::EMAIL]);
         self::assertInstanceOf(User::class, $user);
 
-        [$shipping, $receipts] = static::getContainer()->get(InboxCategoryRepository::class)->findForUserOrdered($user);
+        [$shipping, $receipts] = array_values(array_filter(
+            static::getContainer()->get(InboxCategoryRepository::class)->findForUserOrdered($user),
+            static fn (InboxCategory $c): bool => null === $c->providerKey,
+        ));
 
         self::assertSame([$receipts->tabKey(), 'promotions', $shipping->tabKey()], $user->categorySorting->tabOrder);
         self::assertSame(['forums'], $user->categorySorting->disabled);
@@ -157,7 +166,10 @@ final class ConfigBackupInboxCategoriesTest extends KernelTestCase
 
     /**
      * Every backup written before this existed has no such key, and every one of
-     * them has to keep restoring: no categories, no error.
+     * them has to keep restoring: no error, and the reader gets the tabs every
+     * reader starts with. Empty is no longer the right answer — a person with no
+     * Primary row has no tab to open on and nothing for the assistant to file
+     * into (SeedDefaultTabsOnUserCreated seeds everybody).
      */
     public function testABackupWithoutCategoriesStillRestoresTheUser(): void
     {
@@ -175,7 +187,13 @@ final class ConfigBackupInboxCategoriesTest extends KernelTestCase
 
         $user = static::getContainer()->get(UserRepository::class)->findOneBy(['email' => self::EMAIL]);
         self::assertInstanceOf(User::class, $user);
-        self::assertSame([], static::getContainer()->get(InboxCategoryRepository::class)->findForUserOrdered($user));
+        self::assertSame(
+            array_column(\App\Domain\Enum\Mail\DefaultTab::cases(), 'value'),
+            array_map(
+                static fn (InboxCategory $c): string => (string) $c->tabKey(),
+                static::getContainer()->get(InboxCategoryRepository::class)->findForUserOrdered($user),
+            ),
+        );
     }
 
     /**
@@ -203,10 +221,56 @@ final class ConfigBackupInboxCategoriesTest extends KernelTestCase
         $user  = static::getContainer()->get(UserRepository::class)->findOneBy(['email' => self::EMAIL]);
         $names = array_map(
             static fn (InboxCategory $c): string => $c->name,
+            array_filter(
+                static::getContainer()->get(InboxCategoryRepository::class)->findForUserOrdered($user),
+                static fn (InboxCategory $c): bool => null === $c->providerKey,
+            ),
+        );
+
+        self::assertSame([str_repeat('x', 40), 'Receipts'], array_values($names));
+    }
+
+    /**
+     * A backup written BEFORE tabs were rows carries none of them, and the
+     * restored reader must still end up with Primary.
+     *
+     * Without it the settings page builds a rename URL with no id and there is
+     * nowhere for mail that matches no tab to land. The seeding listener stands
+     * down for a restore that brings its own rows, so it has to ask for PRIMARY
+     * rather than for any row at all.
+     */
+    public function testABackupWithNoBuiltInRowsStillGivesTheRestoredReaderPrimary(): void
+    {
+        $this->seedReader();
+
+        $document = $this->exporter->document();
+
+        // As a file from before the feature looked: the reader's own tabs
+        // only, no provider key anywhere.
+        $document['users'][self::EMAIL]['inboxCategories'] = [
+            ['id' => 1, 'name' => 'Shipping'],
+        ];
+        $document['users'][self::EMAIL]['rules'][0]['actions'] = [['type' => 'markRead']];
+
+        $this->becomeADifferentInstallation();
+        $this->importer->apply($document);
+        $this->entityManager->flush();
+        $this->entityManager->clear();
+
+        $user = static::getContainer()->get(UserRepository::class)->findOneBy(['email' => self::EMAIL]);
+        self::assertInstanceOf(User::class, $user);
+
+        $keys = array_map(
+            static fn (InboxCategory $c): string => $c->tabKey(),
             static::getContainer()->get(InboxCategoryRepository::class)->findForUserOrdered($user),
         );
 
-        self::assertSame([str_repeat('x', 40), 'Receipts'], $names);
+        self::assertContains('primary', $keys, 'the restored reader has no Primary row');
+        self::assertSame(
+            1,
+            count(array_filter($keys, static fn (string $key): bool => str_starts_with($key, 'c'))),
+            'the reader\'s own tab went missing',
+        );
     }
 
     // ── fixtures ─────────────────────────────────────────────────────────────

@@ -1,4 +1,4 @@
-<!-- translated-from: internals/mail-ingest.md sha1:73fc298045d472cde9b9aa5d0a6a8c81f60383a0 -->
+<!-- translated-from: internals/mail-ingest.md sha1:aed2634a114d3b39ad0ca20e19ab99e47a5c86f0 -->
 # Mail-Ingest
 
 Vom Anbieter in die Datenbank: wie aus Bytes eine Zeile `Message` wird, was mit ihr geschieht,
@@ -316,7 +316,10 @@ ein ganzes Postfach als live einreihen würde.
 `app:ai:classify-backlog` gestartet, reiht die neueste Mail, nach der der Assistent noch nie
 gefragt wurde, auf `enrich_backlog` ein — aber erst, wenn jedes Konto dieser Person fertig
 importiert ist, und nur, solange die Warteschlange leer ist; das ersetzt einen eigenen Zustand.
-`Message::$aiCategorisedAt` ist die Fortschrittsmarke.
+`Message::$aiCategorisedAt` ist die Fortschrittsmarke — und deshalb wird eine markierte Nachricht
+nie wieder angeboten. `--reask` ist die Ausnahme: es wählt auch beantwortete Mail aus und setzt
+`ClassifyMailMessage::$force`, womit eine geänderte Anweisung oder ein geänderter Kategoriensatz auf
+ein bereits einsortiertes Postfach angewendet wird.
 
 **Wie weit zurück.** Das Einsortieren in großen Mengen — `enrich` und `enrich_backlog` — hält an
 `AiSettings::$categoriseBacklogDays`, 30 als Vorgabe, 0 für keine Grenze (#208). Die Grenze greift

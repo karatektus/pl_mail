@@ -65,6 +65,53 @@ final class InboxCategoryControllerTest extends WebTestCase
     }
 
     /**
+     * A SHIPPED NAME IS NOT A RENAME, so the card shows the translated word
+     * rather than the English seed: a German reader's strip and card say
+     * "Werbung", not "Promotions". Renaming the tab to something of their own
+     * changes both, which is the other half of the same rule.
+     */
+    public function testAnUnrenamedBuiltInIsShownInTheReadersLanguage(): void
+    {
+        $client = $this->signIn();
+        $this->user->locale = 'de';
+        $this->em->flush();
+
+        $crawler = $client->request('GET', '/settings/categories');
+
+        self::assertResponseIsSuccessful();
+        self::assertSame(
+            'Werbung',
+            $crawler->filter('[data-tab-key="promotions"] input[name="name"]')->attr('value'),
+        );
+        // The switch beside it names the tab too, so "on/off" says which one.
+        self::assertSame(
+            'Werbung',
+            $crawler->filter('[data-tab-key="promotions"] [role="radiogroup"]')->attr('aria-label'),
+        );
+
+        // Renaming it to the reader's own word changes what both surfaces say.
+        $client->request('POST', '/settings/categories/' . $this->categoryId('promotions') . '/rename', [
+            '_token' => $this->token($client),
+            'name'   => 'Angebote',
+        ]);
+
+        self::assertResponseRedirects('/settings/categories');
+        self::assertSame(
+            'Angebote',
+            $client->request('GET', '/settings/categories')
+                ->filter('[data-tab-key="promotions"] input[name="name"]')->attr('value'),
+        );
+    }
+
+    private function categoryId(string $key): int
+    {
+        return (int) $this->connection->fetchOne(
+            'SELECT id FROM inbox_category WHERE provider_key = :key AND usr_id = :usr',
+            ['key' => $key, 'usr' => $this->user->id],
+        );
+    }
+
+    /**
      * Off releases the conversations dragged into the category — the re-sort
      * skips pinned ones, and one pinned to a tab that is not there would be in
      * no tab for ever — and queues the re-sort. A conversation pinned to a
@@ -168,7 +215,11 @@ final class InboxCategoryControllerTest extends WebTestCase
 
         self::assertResponseRedirects('/settings/categories');
 
-        $rows = $this->connection->fetchFirstColumn('SELECT name FROM inbox_category WHERE usr_id = :id', ['id' => $this->user->id]);
+        // The reader's OWN tab, beside the six rows every reader starts with.
+        $rows = $this->connection->fetchFirstColumn(
+            'SELECT name FROM inbox_category WHERE usr_id = :id AND provider_key IS NULL',
+            ['id' => $this->user->id],
+        );
         self::assertSame(['Shipping'], $rows);
 
         $client->followRedirect();
@@ -190,7 +241,10 @@ final class InboxCategoryControllerTest extends WebTestCase
         self::assertStringContainsString('You already have a category with that name', (string) $client->getResponse()->getContent());
         self::assertSame(
             1,
-            (int) $this->connection->fetchOne('SELECT COUNT(*) FROM inbox_category WHERE usr_id = :id', ['id' => $this->user->id]),
+            (int) $this->connection->fetchOne(
+                'SELECT COUNT(*) FROM inbox_category WHERE usr_id = :id AND provider_key IS NULL',
+                ['id' => $this->user->id],
+            ),
         );
     }
 
@@ -240,7 +294,10 @@ final class InboxCategoryControllerTest extends WebTestCase
         $client->request('POST', '/settings/categories', ['name' => 'Sneaky']);
 
         self::assertResponseStatusCodeSame(403);
-        self::assertSame(0, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM inbox_category WHERE usr_id = :id', ['id' => $this->user->id]));
+        self::assertSame(0, (int) $this->connection->fetchOne(
+            'SELECT COUNT(*) FROM inbox_category WHERE usr_id = :id AND provider_key IS NULL',
+            ['id' => $this->user->id],
+        ));
     }
 
     /**

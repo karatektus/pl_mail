@@ -58,6 +58,10 @@ final class InboxCategoryManagerTest extends KernelTestCase
 
         $this->user    = $this->seedUser();
         $this->account = $this->seedAccount();
+
+        // Every reader has one row per built-in (the seeding listener makes
+        // them for a real one), and "reserved" is about the tabs they HAVE.
+        $this->em->flush();
         $this->inbox   = $this->seedLabel('Inbox', LabelRole::Inbox);
     }
 
@@ -88,8 +92,10 @@ final class InboxCategoryManagerTest extends KernelTestCase
         yield 'forty-one characters'  => [str_repeat('x', 41), 'settings.categories.error.too_long'];
         yield 'a built-in name'       => ['Primary', 'settings.categories.error.reserved'];
         yield 'a built-in in capitals' => ['FORUMS', 'settings.categories.error.reserved'];
-        // A built-in's label in any interface language, not only the reader's:
-        // the German Promotions tab is "Werbung", the French Primary "Principal".
+        // A built-in's label in any interface language, not only the reader's,
+        // AND ONLY WHILE THEY HAVE THAT TAB. A built-in the reader removed is
+        // not taken: naming a new tab after it restores it (InboxCategoryManager).
+        // The German Promotions tab is "Werbung", the French Primary "Principal".
         yield 'a German label'        => ['Werbung', 'settings.categories.error.reserved'];
         yield 'a French label'        => ['principal', 'settings.categories.error.reserved'];
         yield 'a two-word label'      => ['Soziale Netzwerke', 'settings.categories.error.reserved'];
@@ -219,6 +225,64 @@ final class InboxCategoryManagerTest extends KernelTestCase
      * a job, and the job re-resolves them a batch at a time. The test takes the
      * list off the job and runs the step the worker runs.
      */
+    /**
+     * A BUILT-IN CAN BE REMOVED, and removing one retires its word so the rules
+     * do not file the next Gmail label back under a tab that is not drawn.
+     *
+     * The merge of the reader's existing switched-off tabs is the part worth a
+     * test: array_unique() compares its entries as strings, and a
+     * MessageCategory case has no __toString() — the delete threw a 500 and the
+     * row stayed, which looked from the browser like "something went wrong".
+     */
+    public function testRemovingABuiltInRetiresItsWordBesideTheTabsAlreadyOff(): void
+    {
+        $this->user->categorySorting->switchOff([MessageCategory::Forums]);
+        $this->em->flush();
+
+        $social = $this->connection->fetchAssociative(
+            'SELECT id FROM inbox_category WHERE usr_id = ? AND provider_key = \'social\'',
+            [$this->user->id],
+        );
+
+        self::assertIsArray($social, 'the reader has no Social row to remove');
+
+        $this->manager->remove($this->em->find(\App\Entity\Mail\InboxCategory::class, (int) $social['id']));
+
+        self::assertSame(0, $this->rows('inbox_category', 'id = ' . (int) $social['id']), 'the row is still there');
+        self::assertSame(
+            [MessageCategory::Forums, MessageCategory::Social],
+            $this->em->find(\App\Entity\User\User::class, (int) $this->user->id)->categorySorting->switchedOff(),
+            'the removed built-in was not retired, or the tabs already off were forgotten',
+        );
+    }
+
+    /**
+     * Naming a tab after a built-in the reader removed restores it — and a
+     * restored tab is switched on again, or it is a row whose mail still goes
+     * to Primary and which the assistant is never offered.
+     */
+    public function testRestoringARemovedBuiltInSwitchesItBackOn(): void
+    {
+        $this->user->categorySorting->switchOff([MessageCategory::Forums]);
+        $this->em->flush();
+
+        $social = $this->connection->fetchOne(
+            'SELECT id FROM inbox_category WHERE usr_id = ? AND provider_key = \'social\'',
+            [$this->user->id],
+        );
+
+        $this->manager->remove($this->em->find(\App\Entity\Mail\InboxCategory::class, (int) $social));
+
+        $restored = $this->manager->create($this->user, 'Social');
+
+        self::assertSame('social', $restored->providerKey);
+        self::assertSame(
+            [MessageCategory::Forums],
+            $this->em->find(\App\Entity\User\User::class, (int) $this->user->id)->categorySorting->switchedOff(),
+            'the restored built-in is still switched off',
+        );
+    }
+
     public function testAConversationPinnedIntoARemovedCategoryIsResolvedAgainAfterwards(): void
     {
         $c = $this->manager->create($this->user, 'Shipping');

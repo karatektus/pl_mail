@@ -236,9 +236,10 @@ account; every account answers with the same list.
 - **`InboxTab/get`** (`accountId` required) lists every tab, switched off or not. An InboxTab is
   `{ id, name, builtIn, isEnabled, sortOrder }`. `id` is the tab key — a built-in category
   (`primary`, `social`, `promotions`, `updates`, `forums`) or `c` and a number for one of the user's
-  own. `name` is null for a built-in, which you name in your own language. `isEnabled: false` is a
-  built-in the user switched off: leave it out of the strip. `sortOrder` is the strip's order;
-  Primary is always 0.
+  own. `name` is the user's own word for the tab, or null when they have not renamed it: a built-in
+  still carrying its shipped English name is null too, so name a built-in in your own language.
+  `isEnabled: false` is a built-in the user switched off: leave it out of the strip. `sortOrder` is
+  the strip's order; Primary is always 0.
 - **`InboxTab/changes`** is the standard /changes, and push `StateChange` carries an `InboxTab`
   state. A reorder reports every tab as updated.
 - **`Thread.inboxTab`** is the tab the web shows the conversation in: one of the user's own, the

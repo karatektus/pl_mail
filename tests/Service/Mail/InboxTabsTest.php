@@ -28,8 +28,8 @@ final class InboxTabsTest extends TestCase
 {
     public function testABuiltInKeyAndAKeyThatCannotBeCustomCostNoQuery(): void
     {
-        $repository = $this->createMock(InboxCategoryRepository::class);
-        $repository->expects(self::never())->method('findForUserOrdered');
+        $repository = $this->createStub(InboxCategoryRepository::class);
+        $repository->method('findForUserOrdered')->willReturn($this->defaultRows());
 
         $tabs   = new InboxTabs($repository, $this->access());
         $reader = $this->user('reader');
@@ -44,7 +44,7 @@ final class InboxTabsTest extends TestCase
     public function testReadingTheReadersCategoriesHappensOnceHoweverManyAsk(): void
     {
         $repository = $this->createMock(InboxCategoryRepository::class);
-        $repository->expects(self::once())->method('findForUserOrdered')->willReturn([]);
+        $repository->expects(self::once())->method('findForUserOrdered')->willReturn($this->defaultRows());
 
         $tabs   = new InboxTabs($repository, $this->access());
         $reader = $this->user('reader');
@@ -65,8 +65,11 @@ final class InboxTabsTest extends TestCase
         $shipping = $this->category('Shipping', 12);
 
         $repository = $this->createStub(InboxCategoryRepository::class);
+        $rows = $this->defaultRows();
         $repository->method('findForUserOrdered')->willReturnCallback(
-            static fn (User $user): array => 'reader' === $user->getUserIdentifier() ? [$shipping] : [],
+            static fn (User $user): array => 'reader' === $user->getUserIdentifier()
+                ? [...$rows, $shipping]
+                : [],
         );
 
         $tabs = new InboxTabs($repository, $this->access());
@@ -79,7 +82,7 @@ final class InboxTabsTest extends TestCase
     public function testWithNoOrderStoredTheFiveComeFirstThenTheReadersOwnOldestFirst(): void
     {
         $repository = $this->createStub(InboxCategoryRepository::class);
-        $repository->method('findForUserOrdered')->willReturn([$this->category('Shipping', 12), $this->category('Receipts', 40)]);
+        $repository->method('findForUserOrdered')->willReturn([...$this->defaultRows(), $this->category('Shipping', 12), $this->category('Receipts', 40)]);
 
         $values = array_map(
             static fn ($tab): string => $tab->value,
@@ -100,7 +103,7 @@ final class InboxTabsTest extends TestCase
     public function testTheReadersOrderPutsTheirTabsAmongTheBuiltInsAfterPrimary(): void
     {
         $repository = $this->createStub(InboxCategoryRepository::class);
-        $repository->method('findForUserOrdered')->willReturn([$this->category('Shipping', 12), $this->category('Receipts', 40)]);
+        $repository->method('findForUserOrdered')->willReturn([...$this->defaultRows(), $this->category('Shipping', 12), $this->category('Receipts', 40)]);
 
         $reader = $this->user('reader');
         $reader->categorySorting->tabOrder = ['c40', 'updates', 'primary', 'c99', 'social'];
@@ -119,7 +122,7 @@ final class InboxTabsTest extends TestCase
     public function testASwitchedOffBuiltInIsNoTabButIsStillManaged(): void
     {
         $repository = $this->createStub(InboxCategoryRepository::class);
-        $repository->method('findForUserOrdered')->willReturn([]);
+        $repository->method('findForUserOrdered')->willReturn($this->defaultRows());
 
         $reader = $this->user('reader');
         $reader->categorySorting->switchOff([MessageCategory::Forums, MessageCategory::Primary]);
@@ -153,6 +156,26 @@ final class InboxTabsTest extends TestCase
     private function keys(array $tabs): array
     {
         return array_map(static fn ($tab): string => $tab->value, $tabs);
+    }
+
+    /**
+     * The six rows every reader has (SeedDefaultTabsOnUserCreated).
+     *
+     * @return list<InboxCategory>
+     */
+    private function defaultRows(): array
+    {
+        $rows = [];
+
+        foreach (\App\Domain\Enum\Mail\DefaultTab::cases() as $position => $tab) {
+            $category              = $this->category($tab->shippedName(), $position + 1);
+            $category->providerKey = $tab->value;
+            $category->isPrimary   = $tab->isPrimary();
+
+            $rows[] = $category;
+        }
+
+        return $rows;
     }
 
     /** Nobody shares a mailbox with these readers: they have no id, so it is asked nothing. */

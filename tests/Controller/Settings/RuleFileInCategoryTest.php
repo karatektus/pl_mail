@@ -24,7 +24,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  *    time the filter is opened.
  *  - Another person's category cannot be stored, whatever the posted id says.
  *  - A built-in tab can be filed into too — "Amazon goes to Notifications" —
- *    and only one of the five is storable.
+ *    and only a built-in one is storable.
  *  - Somebody with the inbox tabs off and no categories of their own sees the
  *    editor EXACTLY as it was before this action existed: the action is not
  *    offered, because there is no tab for it to file into.

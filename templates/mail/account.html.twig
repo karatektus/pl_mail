@@ -25,7 +25,7 @@ it and from the account's other folders beside it.
 
     {# The category tabs, for this account's mail.
 
-       The same tabs as the unified inbox — the five and the reader's own — and
+       The same tabs as the unified inbox — the built-ins and the reader's own — and
        chosen by the same rule (MailController::visibleTabs()): one exists while
        it holds mail in THIS account, the one you are on stays. But deliberately
        plainer: an icon, a name and the unread count. What the unified strip
@@ -49,7 +49,7 @@ it and from the account's other folders beside it.
        Links go to THIS page with `?tab=`, carrying whatever else narrows the
        list and dropping `page`, because page four of Primary is not page four
        of Social. The strip scrolls inside itself rather than squeezing, since
-       five tabs are wider than a phone, and ui--scroll-active brings the open
+       the tabs are wider than a phone, and ui--scroll-active brings the open
        tab into view the way it does on the unified strip (#53). #}
     {% set tabQuery = app.request.query.all|filter((v, k) => k not in ['tab', 'page']) %}
 
@@ -75,7 +75,7 @@ it and from the account's other folders beside it.
                                data-category-tab-link
                                {% if isActive %}aria-current="page"{% endif %}
                                class="{{ tabLinks.tab_link_classes() }}"
-                            >{{ tabCase.isCustom ? tabCase.name : ('tabs.' ~ tabCase.value)|trans }}</a>
+                            >{{ tabCase.displayName ?: ('tabs.' ~ tabCase.value)|trans }}</a>
                             {{ tabLinks.tab_unread_count(
                                 tab_unread[tabCase.value]|default(0),
                                 path('app_mail_account', {account: account.id}|merge(tabQuery)|merge({tab: tabCase.value, unread: 1})),

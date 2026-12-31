@@ -75,6 +75,8 @@ final class InboxTabTest extends JmapTestCase
         $byId = array_column($result['list'], null, 'id');
 
         self::assertSame(['id' => $this->shipping->tabKey(), 'name' => 'Shipping', 'builtIn' => null, 'isEnabled' => true, 'sortOrder' => 1], $byId[$this->shipping->tabKey()]);
+        // Still its seeded name, so no name of the reader's: the client names
+        // the tab in its own language, as the contract promises.
         self::assertSame(['id' => 'forums', 'name' => null, 'builtIn' => 'forums', 'isEnabled' => false, 'sortOrder' => 5], $byId['forums']);
     }
 
@@ -124,7 +126,7 @@ final class InboxTabTest extends JmapTestCase
      * Thread.inboxTab is where the web shows the conversation: the reader's
      * own tab when filed in one, Primary for a category switched off, the
      * category otherwise. Thread.category stays the built-in, for clients that
-     * know only the five.
+     * know only the built-ins.
      */
     public function testThreadInboxTabIsWhereTheWebShowsTheConversation(): void
     {
@@ -168,6 +170,37 @@ final class InboxTabTest extends JmapTestCase
         self::assertEqualsCanonicalizing([(string) $off->id, (string) $primary->id], $this->query('primary'));
         self::assertSame([(string) $promo->id], $this->query('promotions'), 'a conversation filed in the reader\'s own tab is not also in its built-in one');
         self::assertSame([], $this->query('forums'), 'a switched-off tab holds nothing');
+    }
+
+    /**
+     * Primary holds the switched-off categories' mail, and the SET of them is
+     * read in the same statement.
+     *
+     * One switched-off tab hid this: a set-returning function in an IN list
+     * yields a single row and Postgres accepts it, while two or more raise
+     * 21000 — "more than one row returned by a subquery used as an expression".
+     * A reader with four tabs switched off, which is the ordinary case, could
+     * not query Primary at all.
+     */
+    public function testPrimaryHoldsMoreThanOneSwitchedOffTabsMail(): void
+    {
+        $forums = $this->inThread(MessageCategory::Forums);
+        $social = $this->inThread(MessageCategory::Social);
+        $plain  = $this->inThread(MessageCategory::Primary);
+
+        // A SECOND conversation, because one message is not enough to show it:
+        // Postgres only reaches the IN list's subquery once it has a second
+        // message subplan to run it against, which is the shape a real mailbox
+        // always has.
+        $extra = $this->inThread(MessageCategory::Social);
+
+        $this->user->categorySorting->switchOff([MessageCategory::Forums, MessageCategory::Social]);
+        $this->em->flush();
+
+        self::assertEqualsCanonicalizing(
+            [(string) $forums->id, (string) $social->id, (string) $plain->id, (string) $extra->id],
+            $this->query('primary'),
+        );
     }
 
     public function testAKeyThatIsNoTabIsRefused(): void

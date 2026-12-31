@@ -164,7 +164,7 @@ readonly class GmailTwinMerger
 
         // No correspondents, for enrichExisting()'s reason: with Gmail's labels
         // on the row the categorizer reads those.
-        $row->category = $this->categorizer->categorize($row, [], $row->account->usr->categorySorting);
+        $this->categorizer->file($row, [], $row->account->usr->categorySorting);
 
         if (null !== $row->thread) {
             $this->threader->refreshCategory($row, $row->thread);

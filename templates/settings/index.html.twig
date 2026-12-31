@@ -465,7 +465,7 @@ the links that leave the app (a provider's consent screen, an .ics download).
                                                 {% block body %}
                                                     {% include 'settings/_inbox_tabs.html.twig' with {
                                                         tabs:        categoryTabs,
-                                                        switchedOff: app.user.categorySorting.switchedOff(),
+                                                        switchedOff: categorySwitchedOff,
                                                     } %}
                                                 {% endblock %}
                                             {% endembed %}

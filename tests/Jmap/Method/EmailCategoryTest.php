@@ -363,9 +363,9 @@ final class EmailCategoryTest extends KernelTestCase
 
     /**
      * A custom tab's key is no category to JMAP: refused like any other value
-     * outside the five, and the refusal still names only the five.
+     * outside the enum, and the refusal names the categories there are.
      */
-    public function testACustomTabKeyIsRefusedAndTheVocabularyStaysTheFive(): void
+    public function testACustomTabKeyIsRefusedAndTheVocabularyStaysTheEnums(): void
     {
         $category = $this->ownCategory('Shipping');
         $this->em->flush();

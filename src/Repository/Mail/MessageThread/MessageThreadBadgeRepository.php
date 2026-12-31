@@ -529,13 +529,15 @@ class MessageThreadBadgeRepository extends ServiceEntityRepository
     public function countNewByCategoryForUnifiedInbox(UserInterface $user, \DateTimeImmutable $now, ?array $accountIds = null): array
     {
         $qb = $this->createQueryBuilder('t')
-            ->select('t.category AS category', 'IDENTITY(t.userCategory) AS userCategory', 'COUNT(DISTINCT t.id) AS newCount')
+            ->select('t.category AS category', 'IDENTITY(t.userCategory) AS userCategory', 'uc.providerKey AS userProvider', 'COUNT(DISTINCT t.id) AS newCount')
+            ->leftJoin('t.userCategory', 'uc')
             ->join('t.account', 'a')
             ->join('t.labels', 'l')
             ->where(MessageThreadListCriteria::inboxReaders())
             ->andWhere('l.role = :inbox')
             ->groupBy('t.category')
             ->addGroupBy('t.userCategory')
+            ->addGroupBy('uc.providerKey')
             ->setParameter('user', $user)
             ->setParameter('inbox', LabelRole::Inbox);
 
@@ -544,7 +546,11 @@ class MessageThreadBadgeRepository extends ServiceEntityRepository
         MessageThreadListCriteria::narrowToAccounts($qb, $accountIds);
         MessageThreadListCriteria::selectTabCategory($qb);
 
-        return MessageThreadListCriteria::foldByTab($qb->getQuery()->getResult(), 'newCount', MessageThreadListCriteria::switchedOffBy($user));
+        return MessageThreadListCriteria::foldByTab(
+            $qb->getQuery()->getResult(),
+            'newCount',
+            MessageThreadListCriteria::switchedOffBy($user),
+        );
     }
 
     /**
@@ -579,6 +585,7 @@ class MessageThreadBadgeRepository extends ServiceEntityRepository
                 't.id AS threadId',
                 't.category AS category',
                 'IDENTITY(t.userCategory) AS userCategory',
+                'uc.providerKey AS userProvider',
                 't.lastMessageAt AS arrivedAt',
                 'm.fromName AS fromName',
                 'm.fromAddress AS fromAddress',
@@ -586,6 +593,7 @@ class MessageThreadBadgeRepository extends ServiceEntityRepository
                 // closes it, so every message has an instant to compare on.
                 'COALESCE(m.receivedAt, m.sentAt, m.createdAt) AS messageAt',
             )
+            ->leftJoin('t.userCategory', 'uc')
             ->join('t.account', 'a')
             ->join('t.labels', 'l')
             ->join(Message::class, 'm', 'ON', 'm.thread = t')
@@ -619,7 +627,7 @@ class MessageThreadBadgeRepository extends ServiceEntityRepository
             }
 
             $threads[$id] = [
-                'category'  => MessageThreadListCriteria::tabKeyOf($row['category'], MessageThreadListCriteria::tabCategoryOf($row), $absorbed),
+                'category'  => MessageThreadListCriteria::tabKeyOf($row['category'], MessageThreadListCriteria::tabCategoryOf($row), $absorbed, $row['userProvider'] ?? null),
                 'arrivedAt' => $row['arrivedAt'],
                 'name'      => $name,
                 'at'        => $at,

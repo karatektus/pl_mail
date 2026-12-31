@@ -50,6 +50,24 @@ Accepts:
                 <p class="text-sm font-medium text-ink">{{ ('tabs.' ~ primary.value)|trans }}</p>
                 <p class="text-[11px] text-ink-faint">{{ 'settings.categories.primary_fixed'|trans }}</p>
             </div>
+            {# Primary's DESCRIPTION is editable even though its name is not:
+               it is what the assistant falls back to when nothing else fits,
+               and a reader may want that worded for their own mail. #}
+            <form method="post" action="{{ path('app_settings_categories_rename', { id: primary.categoryId }|merge(_scope)) }}"
+                  class="flex min-w-0 shrink-0 items-center gap-2" style="max-width: 55%">
+                <input type="hidden" name="_token" value="{{ csrf_token('settings-categories') }}">
+                <input type="hidden" name="name" value="{{ ('tabs.' ~ primary.value)|trans }}">
+                <input type="text" name="description" value="{{ primary.description }}"
+                       maxlength="200"
+                       placeholder="{{ 'settings.categories.description_label'|trans }}"
+                       aria-label="{{ 'settings.categories.description_label'|trans }}"
+                       title="{{ 'settings.categories.description_hint'|trans }}"
+                       class="min-w-0 flex-1 h-8 rounded-pane border border-line bg-surface px-2 text-xs text-ink">
+                <button type="submit"
+                        class="shrink-0 h-8 px-2.5 rounded-pane border border-line text-xs text-ink-muted hover:text-ink hover:bg-hover cursor-pointer transition-colors">
+                    {{ 'settings.categories.rename'|trans }}
+                </button>
+            </form>
         </div>
 
         <ul class="divide-y divide-line"
@@ -58,7 +76,10 @@ Accepts:
             data-settings--tab-order-csrf-value="{{ csrf_token('settings-categories') }}"
             data-settings--tab-order-target="list">
             {% for tab in tabs|slice(1) %}
-                {% set label = tab.builtIn ? ('tabs.' ~ tab.value)|trans : tab.name %}
+                {# A built-in's NAME is the row's, like any other tab's; the
+                   translated word is only what it was seeded with. Primary is
+                   the one name that stays the enum's. #}
+                {% set label = tab.displayName ?: ('tabs.' ~ tab.value)|trans %}
                 {% set isOff = tab.builtIn and tab.builtIn in switchedOff %}
                 <li class="flex items-center gap-3 px-3 py-2.5" data-tab-key="{{ tab.value }}">
                     {# Buttons as well as a handle, as on the account list: a drag
@@ -80,14 +101,31 @@ Accepts:
                         </button>
                     </div>
 
-                    {% if tab.builtIn %}
-                        <div class="min-w-0 flex-1">
-                            <p class="truncate text-sm font-medium {{ isOff ? 'text-ink-faint' : 'text-ink' }}">{{ label }}</p>
-                            <p class="text-[11px] text-ink-faint">
-                                {{ (isOff ? 'settings.categories.built_in_off' : 'settings.categories.built_in')|trans }}
-                            </p>
-                        </div>
+                    {# ONE EDITOR FOR EVERY TAB BUT PRIMARY. A built-in's name and
+                       description are the reader's as much as their own tab's —
+                       only the key is fixed, which is what makes a provider
+                       label and a JMAP client name the same tab however it is
+                       renamed. The switch beside it stays built-in-only: a tab
+                       of the reader's own is on when it exists. #}
+                    <form method="post" action="{{ path('app_settings_categories_rename', { id: tab.categoryId }|merge(_scope)) }}"
+                          class="flex min-w-0 flex-1 items-center gap-2">
+                        <input type="hidden" name="_token" value="{{ csrf_token('settings-categories') }}">
+                        <input type="text" name="name" value="{{ label }}" required maxlength="40"
+                               aria-label="{{ 'settings.categories.name_label'|trans }}"
+                               class="min-w-0 flex-1 h-8 rounded-pane border border-line bg-surface px-2 text-sm text-ink">
+                        <input type="text" name="description" value="{{ tab.description }}"
+                               maxlength="200"
+                               placeholder="{{ 'settings.categories.description_label'|trans }}"
+                               aria-label="{{ 'settings.categories.description_label'|trans }}"
+                               title="{{ 'settings.categories.description_hint'|trans }}"
+                               class="min-w-0 flex-[2] h-8 rounded-pane border border-line bg-surface px-2 text-xs text-ink">
+                        <button type="submit"
+                                class="shrink-0 h-8 px-2.5 rounded-pane border border-line text-xs text-ink-muted hover:text-ink hover:bg-hover cursor-pointer transition-colors">
+                            {{ 'settings.categories.rename'|trans }}
+                        </button>
+                    </form>
 
+                    {% if tab.builtIn %}
                         <form method="post" action="{{ path('app_settings_categories_switch', _scope) }}" data-controller="ui--auto-submit" class="shrink-0">
                             <input type="hidden" name="_token" value="{{ csrf_token('settings-categories') }}">
                             <input type="hidden" name="key" value="{{ tab.value }}">
@@ -99,35 +137,23 @@ Accepts:
                                 action: 'change->ui--auto-submit#submit',
                             }) }}
                         </form>
-                    {% else %}
-                        <form method="post" action="{{ path('app_settings_categories_rename', { id: tab.categoryId }|merge(_scope)) }}"
-                              class="flex min-w-0 flex-1 items-center gap-2">
-                            <input type="hidden" name="_token" value="{{ csrf_token('settings-categories') }}">
-                            <input type="text" name="name" value="{{ tab.name }}" required maxlength="40"
-                                   aria-label="{{ 'settings.categories.name_label'|trans }}"
-                                   class="min-w-0 flex-1 h-8 rounded-pane border border-line bg-surface px-2 text-sm text-ink">
-                            <button type="submit"
-                                    class="shrink-0 h-8 px-2.5 rounded-pane border border-line text-xs text-ink-muted hover:text-ink hover:bg-hover cursor-pointer transition-colors">
-                                {{ 'settings.categories.rename'|trans }}
-                            </button>
-                        </form>
-
-                        {# Through Turbo, like every form on this page now — and
-                           this one could never be anything else: data-turbo-confirm
-                           is Turbo's, and with Turbo off the tab was deleted without
-                           the question being asked. #}
-                        <form method="post" action="{{ path('app_settings_categories_delete', { id: tab.categoryId }|merge(_scope)) }}"
-                              class="shrink-0"
-                              data-turbo-confirm="{{ 'settings.categories.delete_confirm'|trans({ '%name%': tab.name }) }}">
-                            <input type="hidden" name="_token" value="{{ csrf_token('settings-categories') }}">
-                            <button type="submit"
-                                    class="w-8 h-8 flex items-center justify-center rounded-lg text-ink-faint hover:text-danger hover:bg-hover cursor-pointer transition-colors"
-                                    aria-label="{{ 'settings.categories.delete'|trans }}"
-                                    title="{{ 'settings.categories.delete'|trans }}">
-                                <i class="sym sym-delete text-xs" aria-hidden="true"></i>
-                            </button>
-                        </form>
                     {% endif %}
+
+                    {# Through Turbo, like every form on this page now — and
+                       this one could never be anything else: data-turbo-confirm
+                       is Turbo's, and with Turbo off the tab was deleted without
+                       the question being asked. #}
+                    <form method="post" action="{{ path('app_settings_categories_delete', { id: tab.categoryId }|merge(_scope)) }}"
+                          class="shrink-0"
+                          data-turbo-confirm="{{ 'settings.categories.delete_confirm'|trans({ '%name%': label }) }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token('settings-categories') }}">
+                        <button type="submit"
+                                class="w-8 h-8 flex items-center justify-center rounded-lg text-ink-faint hover:text-danger hover:bg-hover cursor-pointer transition-colors"
+                                aria-label="{{ 'settings.categories.delete'|trans }}"
+                                title="{{ 'settings.categories.delete'|trans }}">
+                            <i class="sym sym-delete text-xs" aria-hidden="true"></i>
+                        </button>
+                    </form>
                 </li>
             {% endfor %}
         </ul>
@@ -139,6 +165,11 @@ Accepts:
                placeholder="{{ 'settings.categories.placeholder'|trans }}"
                aria-label="{{ 'settings.categories.name_label'|trans }}"
                class="min-w-0 flex-1 h-8 rounded-pane border border-line bg-surface px-2 text-sm text-ink">
+        <input type="text" name="description" maxlength="200"
+               placeholder="{{ 'settings.categories.description_label'|trans }}"
+               aria-label="{{ 'settings.categories.description_label'|trans }}"
+               title="{{ 'settings.categories.description_hint'|trans }}"
+               class="min-w-0 flex-[2] h-8 rounded-pane border border-line bg-surface px-2 text-xs text-ink">
         <button type="submit"
                 class="shrink-0 inline-flex items-center gap-1.5 px-2.5 h-8 rounded-lg text-xs font-medium bg-accent hover:bg-accent-strong text-accent-ink transition-colors cursor-pointer">
             <i class="sym sym-add text-[10px]" aria-hidden="true"></i>

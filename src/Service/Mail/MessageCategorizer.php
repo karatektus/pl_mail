@@ -73,6 +73,25 @@ final class MessageCategorizer
     }
 
     /**
+     * Decide where this message is filed and write it onto the row: the
+     * category, and whether the assistant's tab answer counts.
+     *
+     * EVERY WRITER OF $category CALLS THIS, not categorize(). The assistant's
+     * answer in a tab of the reader's own has no category to put through the
+     * cascade, so it is let through only where an assistant verdict would be —
+     * exactly the cases verdictCouldDecide() names. Written beside the category
+     * so the two cannot drift: a re-sort that changes one re-decides the other.
+     *
+     * @param array<string,true> $correspondentEmails
+     */
+    public function file(Message $message, array $correspondentEmails, ?CategorySorting $sorting = null): void
+    {
+        $message->category     = $this->categorize($message, $correspondentEmails, $sorting);
+        $message->aiTabDecides = null !== $message->aiCategoryTab
+            && $this->verdictCouldDecide($message, $correspondentEmails, $sorting);
+    }
+
+    /**
      * Whether a verdict that has not arrived yet could still change where this
      * message is filed.
      *

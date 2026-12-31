@@ -21,4 +21,4 @@ Variables:
     leaves:  true,
 } only %}
 
-{% include '_partials/_toast.stream.html.twig' with { message: 'toast.categorised'|trans({ '%category%': category.isCustom ? category.name : ('tabs.' ~ category.value)|trans }) } only %}
+{% include '_partials/_toast.stream.html.twig' with { message: 'toast.categorised'|trans({ '%category%': category.name ?: ('tabs.' ~ category.value)|trans }) } only %}

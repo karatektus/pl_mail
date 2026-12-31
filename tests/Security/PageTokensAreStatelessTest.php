@@ -30,9 +30,9 @@ final class PageTokensAreStatelessTest extends TestCase
         $found = [];
 
         foreach ((new Finder())->files()->in(\dirname(__DIR__, 2) . '/templates')->name('*.twig') as $file) {
-            preg_match_all('/data-[a-z0-9-]+-token-value="\{\{\s*csrf_token\(\'([^\']+)\'\)\s*\}\}"/', $file->getContents(), $matches);
+            preg_match_all('/data-[a-z0-9-]+-(token|csrf)-value="\{\{\s*csrf_token\(\'([^\']+)\'\)\s*\}\}"/', $file->getContents(), $matches);
 
-            foreach ($matches[1] as $id) {
+            foreach ($matches[2] as $id) {
                 $found[$id][] = $file->getRelativePathname();
             }
         }

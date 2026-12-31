@@ -120,7 +120,15 @@ final class InboxCategoryController extends AbstractController
         [$user, $mailbox] = $this->owner($request);
 
         try {
-            $category = $this->manager->create($user, (string) $request->request->get('name', ''));
+            $category = $this->manager->create(
+                $user,
+                (string) $request->request->get('name', ''),
+                // Null when the box is absent or empty: "no description" is a
+                // real answer, not a validation failure.
+                null === ($description = $request->request->get('description')) || false === is_string($description)
+                    ? null
+                    : $description,
+            );
         } catch (InvalidInboxCategoryException $e) {
             $this->addFlash('error', $this->translator->trans($e->translationKey));
 
@@ -176,7 +184,15 @@ final class InboxCategoryController extends AbstractController
         $this->assertCsrf($request, self::CSRF);
 
         try {
-            $this->manager->rename($category, (string) $request->request->get('name', ''));
+            $this->manager->rename(
+                $category,
+                (string) $request->request->get('name', ''),
+                // Null when the box is absent or empty: "no description" is a
+                // real answer, not a validation failure.
+                null === ($description = $request->request->get('description')) || false === is_string($description)
+                    ? null
+                    : $description,
+            );
         } catch (InvalidInboxCategoryException $e) {
             $this->addFlash('error', $this->translator->trans($e->translationKey));
 
@@ -197,8 +213,16 @@ final class InboxCategoryController extends AbstractController
         $name = $category->name;
 
         // The tab goes now; its conversations are re-sorted by a job when there
-        // were any (#672), and the message says so.
-        $resort = $this->manager->remove($category);
+        // were any (#672), and the message says so. Primary is refused by the
+        // manager — create() and rename() already report a refusal as a message,
+        // and a delete that escaped as a 500 would say nothing at all.
+        try {
+            $resort = $this->manager->remove($category);
+        } catch (InvalidInboxCategoryException $e) {
+            $this->addFlash('error', $this->translator->trans($e->translationKey));
+
+            return $this->back();
+        }
 
         $this->addFlash('success', $this->translator->trans(
             null === $resort ? 'settings.categories.deleted' : 'settings.categories.deleted_resorting',

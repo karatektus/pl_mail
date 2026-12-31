@@ -1111,9 +1111,19 @@ final readonly class ConfigBackupUsers
         $exported = [];
 
         foreach ($this->inboxCategories->findForUserOrdered($user) as $category) {
+            // THE BUILT-IN ROWS TRAVEL TOO, not only the tabs the reader made.
+            // Their description is the reader's own wording — the text the
+            // assistant chooses by — and a restore that dropped it would put
+            // every built-in back to the shipped sentence. `providerKey` is how
+            // the restorer knows the row stands for a category rather than
+            // being a tab of the reader's own, and `isPrimary` which one cannot
+            // be deleted.
             $exported[] = [
-                'id'   => $category->id,
-                'name' => $category->name,
+                'id'          => $category->id,
+                'name'        => $category->name,
+                'description' => $category->description,
+                'providerKey' => $category->providerKey,
+                'isPrimary'   => $category->isPrimary,
             ];
         }
 

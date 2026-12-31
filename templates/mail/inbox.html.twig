@@ -43,7 +43,7 @@
         forums:     'bg-violet-600 text-white',
     } %}
 
-    {# The same five identity colours as ink rather than as fill, for the icon
+    {# The same identity colours as ink rather than as fill, for the icon
        tint that says "there is unread mail behind this tab".
 
        The case that asked for it is the unread filter, where the strip is
@@ -74,7 +74,7 @@
     } %}
 
     {# The tabs the reader made themselves have no identity colour or glyph of
-       their own — the five above are Gmail's, and a category is a name somebody
+       their own — the built-ins above have one, and a category is a name somebody
        typed — so they share one neutral set. A folder because that is what a
        tab you made is: somewhere you put things. Slate rather than an accent
        tone, so a custom tab never reads as one of Gmail's. #}
@@ -140,7 +140,7 @@
              data-controller="ui--scroll-active">
             {% for tabCase in tabs %}
                 {% set isActive = tab is not null and tabCase.value == tab.value %}
-                {% set tabName = tabCase.isCustom ? tabCase.name : ('tabs.' ~ tabCase.value)|trans %}
+                {% set tabName = tabCase.displayName ?: ('tabs.' ~ tabCase.value)|trans %}
                 {% set newCount = newMail.forTab(tabCase) %}
 
                 {# Rendered on every tab except the one being looked at. The tint answers "where
@@ -159,7 +159,7 @@
                    the active tab is therefore also what stops a sync from
                    tinting the one tab the server deliberately left alone. The
                    tone travels in an attribute because the patcher has no way to
-                   know which of the five a given tab wears. #}
+                   know which of them a given tab wears. #}
                 {% set tintable  = false === isActive %}
                 {% set unreadHere = tintable ? (tab_unread[tabCase.value]|default(0)) : 0 %}
                 {% set iconTone  = tabIconTones[tabCase.value]|default(customIconTone) %}
@@ -335,7 +335,7 @@
                     class="flex items-center shrink-0 px-3 @xl:px-5 py-1.5 min-h-14 text-sm font-medium
                            text-ink-faint border-b-2 border-dashed border-transparent
                            whitespace-nowrap transition-colors"
-                >{{ tabCase.isCustom ? tabCase.name : ('tabs.' ~ tabCase.value)|trans }}</span>
+                >{{ tabCase.displayName ?: ('tabs.' ~ tabCase.value)|trans }}</span>
             {% endfor %}
         </nav>
     </div>

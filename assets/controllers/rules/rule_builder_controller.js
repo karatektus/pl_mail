@@ -811,12 +811,39 @@ export default class extends Controller {
     _categoryChoices(action) {
         const current = this._categoryKey(action)
 
-        return [
+        const choices = [
             ...this.categoriesValue.map((c) => ({ value: `c${c.id}`, name: c.name })),
             ...this.builtInCategoriesValue
                 .filter((c) => c.off !== true || c.key === current)
                 .map((c) => ({ value: c.key, name: c.name })),
         ]
+
+        // A RULE THAT NAMES A BUILT-IN'S ROW, not its key. Rules written before
+        // every built-in became a row could file into `c<id>` of one, and such an
+        // action is not in the list above — the row is a built-in, so it is
+        // offered by key. Keeping it listed means the select shows the tab the
+        // rule actually files into instead of silently falling back to the first
+        // option, while the stored action is left exactly as it is.
+        if ("" !== current && !choices.some((c) => c.value === current)) {
+            const tab = this.builtInCategoriesValue.find(
+                (c) => this._rowKeyOf(c) === current,
+            )
+            if (tab) {
+                choices.push({ value: current, name: tab.name })
+            }
+        }
+
+        return choices
+    }
+
+    /**
+     * The `c<id>` key a built-in's ROW answers to, when the editor was given one.
+     *
+     * `rowKey` is the tab's own key from InboxTab/get, which for a built-in is
+     * its enum word — the row id is only needed to recognise an older rule.
+     */
+    _rowKeyOf(category) {
+        return null === category.rowId || category.rowId === undefined ? null : `c${category.rowId}`
     }
 
     /** The InboxTab key a stored action names: "c5" for {categoryId: 5}, "updates" for {builtIn}. */

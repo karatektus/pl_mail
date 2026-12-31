@@ -1,4 +1,4 @@
-<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:97597351802edd7de41d8ae2cfc85485c1f8da3e -->
+<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:1174d2a0b447987e2d92b520841293a2d6b7cb1d -->
 # Einen Client für plMail bauen
 
 Alles, was eine Entwicklerin (oder ein Agent) braucht, um einen *neuen* plMail-Client zu schreiben
@@ -260,12 +260,14 @@ Die Tabs so, wie die Nutzerin sie eingerichtet hat: welche eingebauten Kategorie
 die sie selbst angelegt hat, und die Reihenfolge aller. Angekündigt oben in der Session und an jedem
 Konto; jedes Konto antwortet mit derselben Liste.
 
-- **`InboxTab/get`** (`accountId` nötig) listet jeden Tab, ausgeschaltet oder nicht. Ein InboxTab ist
-  `{ id, name, builtIn, isEnabled, sortOrder }`. `id` ist der Tab-Schlüssel — eine eingebaute
-  Kategorie (`primary`, `social`, `promotions`, `updates`, `forums`) oder `c` und eine Zahl für einen
-  eigenen. `name` ist bei eingebauten null; die benennst du in deiner eigenen Sprache.
-  `isEnabled: false` ist ein ausgeschalteter eingebauter Tab: Lass ihn aus der Leiste weg.
-  `sortOrder` ist die Reihenfolge der Leiste; Allgemein ist immer 0.
+- **`InboxTab/get`** (`accountId` nötig) listet jeden Tab, ausgeschaltet oder nicht. Ein InboxTab
+  ist `{ id, name, builtIn, isEnabled, sortOrder }`. `id` ist der Tab-Schlüssel — eine eingebaute
+  Kategorie (`primary`, `social`, `promotions`, `updates`, `forums`) oder `c` und eine Zahl für
+  einen eigenen. `name` ist das eigene Wort der Nutzerin für den Tab, oder null, solange sie ihn
+  nicht umbenannt hat: Ein eingebauter Tab, der noch seinen ausgelieferten englischen Namen trägt,
+  ist ebenfalls null, also benenne eingebaute in deiner eigenen Sprache. `isEnabled: false` ist ein
+  ausgeschalteter eingebauter Tab: Lass ihn aus der Leiste weg. `sortOrder` ist die Reihenfolge der
+  Leiste; Allgemein ist immer 0.
 - **`InboxTab/changes`** ist das übliche /changes, und ein Push-`StateChange` trägt einen
   `InboxTab`-State. Ein Umsortieren meldet jeden Tab als geändert.
 - **`Thread.inboxTab`** ist der Tab, in dem das Web die Konversation zeigt: ein eigener, die

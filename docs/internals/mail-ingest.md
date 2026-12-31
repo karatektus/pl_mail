@@ -276,7 +276,10 @@ an hour late — because the other mistake would queue a mailbox as live.
 `app:ai:classify-backlog` every quarter of an hour, queues the newest mail the assistant has
 never been asked about onto `enrich_backlog` — but only once every account of that person has
 finished importing, and only while the queue is empty, which is what stands in for state.
-`Message::$aiCategorisedAt` is the progress marker.
+`Message::$aiCategorisedAt` is the progress marker — and for that reason nothing offers a stamped
+message again, so `--reask` is the exception: it selects answered mail too and sets
+`ClassifyMailMessage::$force`, which is how a changed prompt or a changed category set is applied to
+a mailbox that has already been sorted.
 
 **How far back.** Bulk sorting — `enrich` and `enrich_backlog` — stops at
 `AiSettings::$categoriseBacklogDays`, 30 by default, 0 for no limit (#208). It is applied three

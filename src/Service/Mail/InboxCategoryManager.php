@@ -6,6 +6,7 @@ namespace App\Service\Mail;
 
 use App\Domain\Enum\AppLocale;
 use App\Domain\Enum\Job\JobKind;
+use App\Domain\Enum\Mail\DefaultTab;
 use App\Domain\Enum\Mail\MessageCategory;
 use App\Domain\Exception\InvalidInboxCategoryException;
 use App\Entity\Job\BackgroundJob;
@@ -13,6 +14,7 @@ use App\Entity\Mail\InboxCategory;
 use App\Entity\Mail\Message;
 use App\Entity\Mail\MessageThread;
 use App\Entity\User\User;
+use App\Infrastructure\Messaging\Message\ResortMailboxMessage;
 use App\Infrastructure\Messaging\Message\ResortRemovedCategoryMessage;
 use App\Repository\Mail\InboxCategory\InboxCategoryRepository;
 use App\Repository\Mail\MessageThread\MessageThreadCategoryRepository;
@@ -61,11 +63,31 @@ final readonly class InboxCategoryManager
     /**
      * @throws InvalidInboxCategoryException
      */
-    public function create(User $owner, string $name): InboxCategory
+    public function create(User $owner, string $name, ?string $description = null): InboxCategory
     {
-        $category           = new InboxCategory();
-        $category->usr      = $owner;
-        $category->name     = $this->validName($owner, $name, null);
+        $category              = new InboxCategory();
+        $category->usr         = $owner;
+        $category->name        = $this->validName($owner, $name, null);
+        $category->description = $this->validDescription($description);
+
+        // A BUILT-IN THE READER REMOVED COMES BACK AS ITSELF. Naming a new tab
+        // "Promotions" should restore Promotions — its key, its provider label
+        // and its place among the built-ins — rather than mint a tab of the
+        // reader's own that merely shares the word and receives none of the
+        // mail Gmail labels. Its description is the reader's, falling back to
+        // the shipped one when they leave the box empty.
+        $restored = $this->removedBuiltInNamed($owner, $category->name);
+
+        if (null !== $restored) {
+            $category->providerKey = $restored->value;
+            $category->isPrimary   = $restored->isPrimary();
+            $category->description ??= $restored->shippedDescription();
+
+            $owner->categorySorting->switchOff(array_values(array_filter(
+                $owner->categorySorting->switchedOff(),
+                static fn (MessageCategory $off): bool => $off !== $restored->category(),
+            )));
+        }
 
         $this->em->persist($category);
         $this->em->flush();
@@ -74,18 +96,59 @@ final readonly class InboxCategoryManager
         $this->tabChanges->created($owner, [$category->tabKey()]);
         $this->em->flush();
 
+        // A RESTORED BUILT-IN HAS MAIL WAITING. Everything that arrived while
+        // the tab was gone was folded onto Primary at ingest — the rules read
+        // "switched off" and moved on — and the evidence that would put it back
+        // (the Gmail label, an unsubscribe header) is still on the rows, but
+        // nothing re-reads it on its own. Without this the reader gets their tab
+        // back half empty while the mail they expected sits in Primary.
+        if (null !== $restored) {
+            $this->bus->dispatch(new ResortMailboxMessage((int) $owner->id));
+        }
+
         return $category;
     }
 
     /**
      * @throws InvalidInboxCategoryException
      */
-    public function rename(InboxCategory $category, string $name): void
+    public function rename(InboxCategory $category, string $name, ?string $description = null): void
     {
-        $category->name = $this->validName($category->usr, $name, $category);
+        // Primary is the only name that is fixed: it is where everything that
+        // matched nothing lands, and the inbox opens on it. Every other tab's
+        // name is the reader's, built-in or not — the KEY stays the enum word
+        // whatever they call it, so a provider label and a JMAP client still
+        // name the same tab.
+        if (true !== $category->isPrimary) {
+            $category->name = $this->validName($category->usr, $name, $category);
+        }
+
+        $category->description = $this->validDescription($description);
 
         $this->tabChanges->updated($category->usr, [$category->tabKey()]);
         $this->em->flush();
+    }
+
+    /**
+     * A description, trimmed and size-checked, or null.
+     *
+     * NULL IS NOT AN ERROR: a tab nobody describes is simply never chosen by
+     * the assistant, which is what every tab was before descriptions existed.
+     * An empty box means that.
+     */
+    private function validDescription(?string $description): ?string
+    {
+        $description = trim((string) preg_replace('/^\s+|\s+$/u', '', (string) $description));
+
+        if ('' === $description) {
+            return null;
+        }
+
+        if (mb_strlen($description) > InboxCategory::DESCRIPTION_MAX_LENGTH) {
+            throw new InvalidInboxCategoryException('settings.categories.error.description_too_long');
+        }
+
+        return $description;
     }
 
     /**
@@ -105,6 +168,12 @@ final readonly class InboxCategoryManager
      */
     public function remove(InboxCategory $category): ?BackgroundJob
     {
+        // PRIMARY IS THE ONE TAB THAT CANNOT GO: everything that matches no
+        // other tab falls in it, and the inbox opens on it.
+        if (true === $category->isPrimary) {
+            throw new InvalidInboxCategoryException('settings.categories.error.primary_fixed');
+        }
+
         $owner = $category->usr;
         $name  = $category->name;
 
@@ -138,8 +207,21 @@ final readonly class InboxCategoryManager
             }
 
             foreach ($loaded[Message::class] ?? [] as $message) {
-                if ($message instanceof Message && $message->ruleCategory === $category) {
+                if (false === $message instanceof Message) {
+                    continue;
+                }
+
+                if ($message->ruleCategory === $category) {
                     $message->ruleCategory = null;
+                }
+
+                // The assistant's own answer points at the same row, and a
+                // message already loaded would write the deleted id back on the
+                // next flush — a foreign key error, or a reference to a tab
+                // that no longer exists.
+                if ($message->aiCategoryTab === $category) {
+                    $message->aiCategoryTab = null;
+                    $message->aiTabDecides  = false;
                 }
             }
 
@@ -148,6 +230,29 @@ final readonly class InboxCategoryManager
 
             return $held;
         });
+
+        // THE ROW IS GONE, so the word it answered to is switched off. A
+        // built-in removed by the reader must not come back as the rules'
+        // answer for the next Gmail label that names it — MessageCategorizer
+        // folds a switched-off category onto Primary, and InboxTabs draws no
+        // tab for it, so the mail arrives in Primary.
+        $provider = null === $category->providerKey ? null : MessageCategory::tryFrom($category->providerKey);
+
+        if (null !== $provider && MessageCategory::Primary !== $provider) {
+            // Merged, not replaced: switchOff() sets the whole list, and the
+            // reader's other switched-off tabs are not this one's business.
+            // Deduplicated BY VALUE, not with array_unique() — that one compares
+            // the entries as strings, and an enum case has no __toString().
+            $off = $category->usr->categorySorting->switchedOff();
+
+            if (false === in_array($provider, $off, true)) {
+                $off[] = $provider;
+            }
+
+            $category->usr->categorySorting->switchOff($off);
+
+            $this->em->flush();
+        }
 
         if ([] === $held) {
             return null;
@@ -200,26 +305,92 @@ final readonly class InboxCategoryManager
         return $moved;
     }
 
-    /** A built-in tab's stored value, or its label in any interface language. */
-    private function isBuiltInName(string $name): bool
+    /** Whether the reader still has this built-in as a tab. */
+    private function hasBuiltIn(User $owner, DefaultTab $tab): bool
     {
-        $wanted = mb_strtolower($name);
-
-        foreach (MessageCategory::cases() as $category) {
-            if ($wanted === $category->value) {
+        foreach ($this->categories->findForUserOrdered($owner) as $existing) {
+            if ($existing->providerKey === $tab->value) {
                 return true;
-            }
-
-            foreach (AppLocale::cases() as $locale) {
-                $label = $this->translator->trans('tabs.' . $category->value, [], 'messages', $locale->value);
-
-                if ($wanted === mb_strtolower($label)) {
-                    return true;
-                }
             }
         }
 
         return false;
+    }
+
+    /**
+     * The built-in whose word or label this name is, when the reader no longer
+     * has it.
+     *
+     * Only a REMOVED one: while it is a tab they have, its name is taken and
+     * validName() has already refused the word.
+     */
+    private function removedBuiltInNamed(User $owner, string $name): ?DefaultTab
+    {
+        $present = [];
+
+        foreach ($this->categories->findForUserOrdered($owner) as $existing) {
+            if (null !== $existing->providerKey) {
+                $present[$existing->providerKey] = true;
+            }
+        }
+
+        $wanted = mb_strtolower($name);
+
+        foreach (DefaultTab::cases() as $tab) {
+            if (true === isset($present[$tab->value])) {
+                continue;
+            }
+
+            if (true === $tab->isPrimary()) {
+                continue;
+            }
+
+            if ($wanted === mb_strtolower($tab->shippedName())) {
+                return $tab;
+            }
+
+            foreach (AppLocale::cases() as $locale) {
+                $label = $this->translator->trans('tabs.' . $tab->value, [], 'messages', $locale->value);
+
+                if ($wanted === mb_strtolower($label)) {
+                    return $tab;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * The built-in whose stored value or interface label this name is, if any.
+     *
+     * Its own method rather than a bool, because two callers ask the same
+     * question and want different halves of it: validName() wants to know
+     * whether the tab is still the reader's, create() which tab to restore.
+     */
+    private function builtInNamed(string $name): ?DefaultTab
+    {
+        $wanted = mb_strtolower($name);
+
+        foreach (DefaultTab::cases() as $tab) {
+            if ($wanted === $tab->value) {
+                return $tab;
+            }
+
+            if ($wanted === mb_strtolower($tab->shippedName())) {
+                return $tab;
+            }
+
+            foreach (AppLocale::cases() as $locale) {
+                $label = $this->translator->trans('tabs.' . $tab->value, [], 'messages', $locale->value);
+
+                if ($wanted === mb_strtolower($label)) {
+                    return $tab;
+                }
+            }
+        }
+
+        return null;
     }
 
     private function validName(User $owner, string $name, ?InboxCategory $renaming): string
@@ -236,8 +407,19 @@ final readonly class InboxCategoryManager
             throw new InvalidInboxCategoryException('settings.categories.error.too_long');
         }
 
-        if (true === $this->isBuiltInName($name)) {
-            throw new InvalidInboxCategoryException('settings.categories.error.reserved');
+        // A BUILT-IN'S WORD IS TAKEN WHILE THE READER HAS THAT TAB, in any
+        // interface language: the strip would otherwise draw two tabs with one
+        // name. Once they have removed it the word is free — and create()
+        // reads it as "bring that built-in back", see removedBuiltInNamed().
+        //
+        // A built-in RENAMING ITSELF is exempt: calling Promotions "Promotions"
+        // is not an ambiguity, and the guard used to refuse it.
+        if (null === $renaming?->providerKey) {
+            $claimed = $this->builtInNamed($name);
+
+            if (null !== $claimed && true === $this->hasBuiltIn($owner, $claimed)) {
+                throw new InvalidInboxCategoryException('settings.categories.error.reserved');
+            }
         }
 
         foreach ($this->categories->findForUserOrdered($owner) as $existing) {

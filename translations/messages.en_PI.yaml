@@ -6457,8 +6457,6 @@ settings:
         subheading: 'What be carved at the foot o'' the scrolls ye write.'
     categories:
         add: Add
-        built_in: "Ship's own"
-        built_in_off: "Ship's own · struck — its loot be on the Main deck"
         created: 'Built the hold "%name%".'
         delete: Scuttle the hold
         delete_confirm: 'Scuttle "%name%"? Post stowed there goes back to the hold it would be in otherwise. No post goes over the side.'
@@ -6469,6 +6467,7 @@ settings:
             reserved: 'That name belongs to one o'' the holds the ship came with.'
             taken: 'Ye already have a hold by that name.'
             too_long: 'That name be too long (forty letters at most).'
+            primary_fixed: 'The Main deck stays: all loot that fits no other tab lands there.'
         filters_link: 'Settings → Sieves.'
         heading: "Tabs"
         hint: "A tab o' yer own shows in the inbox while it holds letters. Letters go into it through a filter whose order be \"File in category\" — rig one up under"
@@ -6483,6 +6482,9 @@ settings:
         renamed: 'Renamed to "%name%".'
         reorder: "Drag t' reorder"
         subheading: "Raise or strike the ship's own tabs, add yer own, an' haul 'em into whatever order ye fancy."
+        description_too_long: 'That description be too long (two hundred letters at most).'
+        description_label: 'What goes in her (the quartermaster reads this)'
+        description_hint: 'One or two sentences: what belongs here, and what does not. A tab with no description is only filled by filters and by hauling.'
     sorting:
         account_tabs:
             hint: "Shows the tabs on each ship's own hold too, when ye click the ship in the sidebar. Off shows that ship's whole hold as one pile."

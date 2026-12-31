@@ -43,6 +43,9 @@ use SortDirection;
 // nearly every row. Serves "which mail is in this category" and the SET NULL a
 // category's removal performs.
 #[ORM\Index(name: 'idx_message_rule_category', columns: ['rule_category_id'], options: ['where' => '(rule_category_id IS NOT NULL)'])]
+// The same for the assistant's answer, which Version20261206223000 creates: a
+// foreign-key column that is NULL on nearly every row, on the largest table.
+#[ORM\Index(name: 'idx_message_ai_category_tab', columns: ['ai_category_tab_id'], options: ['where' => '(ai_category_tab_id IS NOT NULL)'])]
 // Which mail a filter filed into a built-in tab, for when it is deleted or changed.
 #[ORM\Index(name: 'idx_message_rule_builtin_rule', columns: ['rule_builtin_rule_id'], options: ['where' => '(rule_builtin_rule_id IS NOT NULL)'])]
 // The sidebar's unsent-draft warning counts these on every refresh; partial,
@@ -911,6 +914,50 @@ class Message extends MessageModel
      */
     #[ORM\Column(name: 'ai_category', enumType: MessageCategory::class, nullable: true)]
     public ?MessageCategory $aiCategory = null;
+    /**
+     * The tab the ASSISTANT chose, when tabs were described to it.
+     *
+     * ALONGSIDE $aiCategory AND NOT INSTEAD OF IT. That one is the model's
+     * answer in the five Gmail words, and it is what the header cascade and the
+     * re-sort compare against; this one is an answer in the reader's own tabs,
+     * which is what a described tab set makes possible. Both are stored: the
+     * first is the fallback when the tab it named has since been deleted, and
+     * the comparison in the message panel still has something to say.
+     *
+     * ITS OWN COLUMN, NOT $ruleCategory. A filter the reader wrote outranks a
+     * model's guess (RuleCategoryFiler says so), so the two must not share a
+     * field: the thread resolution prefers the filter's id and falls back to
+     * this one — but only while $aiTabDecides says it may.
+     *
+     * THE RAW ANSWER, KEPT WHETHER OR NOT IT COUNTS. Whether it counts is the
+     * cascade's question and changes with the reader's settings; see
+     * $aiTabDecides.
+     *
+     * ON DELETE SET NULL: deleting the tab un-files the mail, which is what a
+     * deleted tab means.
+     */
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(name: 'ai_category_tab_id', nullable: true, onDelete: 'SET NULL')]
+    public ?InboxCategory $aiCategoryTab = null;
+
+    /**
+     * Whether $aiCategoryTab is where this message is filed, as of the last
+     * time the categorizer ran on it.
+     *
+     * WITHOUT THIS THE ASSISTANT'S TAB OUTRANKED EVERYTHING. $aiCategory goes
+     * through the cascade, which lets a filter, Gmail's own label, a person the
+     * reader writes to and the choice to sort by rules all win over the model.
+     * A tab of the reader's own has no MessageCategory to put through it, so it
+     * went straight to the thread and beat every one of them.
+     *
+     * Written only by MessageCategorizer::file(), beside $category and at every
+     * place $category is recomputed, so changing a setting re-decides it as the
+     * re-sort that setting queues reaches each message. A flag rather than
+     * clearing the answer: switching back to the assistant must not need the
+     * whole mailbox asked again.
+     */
+    #[ORM\Column(name: 'ai_tab_decides', options: ['default' => false])]
+    public bool $aiTabDecides = false;
 
     /**
      * The category a FILTER filed this message under, when it is one the
@@ -936,6 +983,18 @@ class Message extends MessageModel
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(name: 'rule_category_id', nullable: true, onDelete: 'SET NULL')]
     public ?InboxCategory $ruleCategory = null;
+
+    /**
+     * The tab of the reader's own this message is filed in: the filter's, else
+     * the assistant's while it is allowed to decide.
+     *
+     * The one PHP statement of that precedence. MessageThreadCategoryRepository
+     * says the same thing in SQL, and the two must agree.
+     */
+    public function filedTab(): ?InboxCategory
+    {
+        return $this->ruleCategory ?? (true === $this->aiTabDecides ? $this->aiCategoryTab : null);
+    }
 
     /**
      * The BUILT-IN tab a filter filed this message under — "Amazon goes to

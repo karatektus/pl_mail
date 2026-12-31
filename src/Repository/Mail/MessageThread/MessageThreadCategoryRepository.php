@@ -56,13 +56,21 @@ class MessageThreadCategoryRepository extends ServiceEntityRepository
                 -- rule in the same pass — and to NULL when that message was
                 -- filed nowhere, which is how a conversation leaves it. See
                 -- MessageThread::$userCategory.
-                user_category_id = sub.rule_category_id,
+                user_category_id = sub.tab_id,
                 category_decided_at = sub.decided_at
             FROM (
                 -- The filter's verdict as it stands, on Gmail mail too: a filter
                 -- the reader wrote outranks Google's categories whatever they
                 -- told plMail about Google's own sorting.
-                SELECT DISTINCT ON (m.thread_id) m.thread_id, m.category, m.rule_category_id,
+                SELECT DISTINCT ON (m.thread_id) m.thread_id, m.category,
+                       -- THE FILTER OUTRANKS THE ASSISTANT, and this COALESCE is
+                       -- where that is decided. A tab the reader filed mail into
+                       -- by a filter they wrote beats a model's guess, and a
+                       -- guess beats nothing; Primary is a tab like any other,
+                       -- so a message the assistant put there keeps it. The
+                       -- guess counts only where the categorizer let it
+                       -- (ai_tab_decides) — Message::filedTab() in PHP.
+                       COALESCE(m.rule_category_id, CASE WHEN m.ai_tab_decides THEN m.ai_category_tab_id END) AS tab_id,
                        CASE WHEN own.filed THEN NULL ELSE COALESCE(m.received_at, m.sent_at, m.created_at) END AS decided_at
                 FROM message m
                 CROSS JOIN LATERAL (
@@ -88,7 +96,7 @@ class MessageThreadCategoryRepository extends ServiceEntityRepository
               -- weighs the next arrival against the right message; those few
               -- conversations changed anyway, a message just joined them.
               AND (t.category IS DISTINCT FROM sub.category
-                   OR t.user_category_id IS DISTINCT FROM sub.rule_category_id
+                   OR t.user_category_id IS DISTINCT FROM sub.tab_id
                    OR t.category_decided_at IS DISTINCT FROM sub.decided_at)
             RETURNING t.id, t.account_id
             SQL,
@@ -134,10 +142,13 @@ class MessageThreadCategoryRepository extends ServiceEntityRepository
         $sql = <<<'SQL'
         UPDATE message_thread t
         SET category = sub.category,
-            user_category_id = sub.rule_category_id,
+            user_category_id = sub.tab_id,
             category_decided_at = sub.decided_at
         FROM (
-            SELECT DISTINCT ON (m.thread_id) m.thread_id, m.category, m.rule_category_id,
+            SELECT DISTINCT ON (m.thread_id) m.thread_id, m.category,
+                   -- The same precedence as the per-thread resolution above:
+                   -- the reader's filter outranks the assistant's guess.
+                   COALESCE(m.rule_category_id, CASE WHEN m.ai_tab_decides THEN m.ai_category_tab_id END) AS tab_id,
                    CASE WHEN own.filed THEN NULL ELSE COALESCE(m.received_at, m.sent_at, m.created_at) END AS decided_at
             FROM message m
             CROSS JOIN LATERAL (
@@ -157,7 +168,7 @@ class MessageThreadCategoryRepository extends ServiceEntityRepository
           AND t.account_id = :accountId
           AND t.category_pinned_at IS NULL
           AND (t.category IS DISTINCT FROM sub.category
-               OR t.user_category_id IS DISTINCT FROM sub.rule_category_id
+               OR t.user_category_id IS DISTINCT FROM sub.tab_id
                OR t.category_decided_at IS DISTINCT FROM sub.decided_at)
         RETURNING t.id
         SQL;

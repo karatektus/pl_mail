@@ -39,7 +39,7 @@ Variables:
               {# The reader's own categories, for the "File in category" row. #}
               data-rules--rule-builder-categories-value="{{ categories|json_encode|e('html_attr') }}"
               {# And the built-in tabs beside them, named as the tab strip names them. #}
-              data-rules--rule-builder-built-in-categories-value="{{ builtInCategories|map(c => { key: c.key, name: ('tabs.' ~ c.key)|trans, off: c.off })|json_encode|e('html_attr') }}"
+              data-rules--rule-builder-built-in-categories-value="{{ builtInCategories|map(c => { key: c.key, name: ('tabs.' ~ c.key)|trans, off: c.off, rowId: c.rowId })|json_encode|e('html_attr') }}"
               {# More than id and name: the editor opens the shared destination
                  picker for whichever connection is selected, so each one brings
                  the URL that chooser lives at and whether it is a photo library
