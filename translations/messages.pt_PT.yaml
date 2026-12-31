@@ -4458,7 +4458,7 @@ settings:
             icon: 'Clipe'
             label: 'Anexos'
         avatars:
-            hint: 'O círculo colorido com a inicial do remetente. Se for desativado, passa a ser um círculo simples em vez de desaparecer — é também a caixa de seleção da linha.'
+            hint: 'O círculo colorido com a inicial do remetente. Se for desativado, passa a ser uma pequena caixa de seleção quadrada.'
             label: 'Círculos dos remetentes'
         content:
             heading: 'Conteúdo'

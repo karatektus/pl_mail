@@ -4949,7 +4949,7 @@ settings:
             icon: 'Paperclip'
             label: 'Attachments'
         avatars:
-            hint: The coloured circle carrying the sender's initial. Switched off it becomes a plain circle rather than disappearing — it is also the row's checkbox.
+            hint: The coloured circle carrying the sender's initial. Switched off it becomes a small square checkbox.
             label: Sender discs
         content:
             heading: 'Content'

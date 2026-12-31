@@ -4941,7 +4941,7 @@ settings:
             icon: 'Büroklammer'
             label: 'Anhänge'
         avatars:
-            hint: Der farbige Kreis mit der Initiale des Absenders. Ausgeschaltet wird daraus ein schlichter Kreis, statt zu verschwinden — er ist zugleich das Auswahlkästchen der Zeile.
+            hint: Der farbige Kreis mit der Initiale des Absenders. Ausgeschaltet wird daraus ein kleines quadratisches Auswahlkästchen.
             label: Absenderkreise
         content:
             heading: 'Inhalt'

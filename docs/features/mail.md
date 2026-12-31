@@ -544,9 +544,8 @@ corner, sender discs, unread emphasis and number of preview lines from here.
 
 **Sender discs cannot be switched off, only emptied.** That disc *is* the row's checkbox: the real
 input sits behind it and every bulk action in the toolbar reads it. Switching it off paints over the
-identity — the colour and the letter go — and leaves a plain outlined circle in the same place, so
-the selection target and the row's geometry are exactly where they were. In a one-line row at
-[Dense density](appearance.md#density-and-giving-a-pane-its-own) it is a small square checkbox.
+identity — the colour and the letter go — and leaves a small square checkbox like the one in the
+toolbar. The area that takes the click stays as large as the disc, and the row keeps its height.
 
 **The account corner only ever appears in a list that mixes accounts.** On a single-account install
 it has never been drawn, and switching it on will not make it appear.

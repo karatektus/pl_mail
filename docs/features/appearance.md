@@ -199,9 +199,8 @@ choosing Compact or Dense on a phone never costs you tap-target area.
 
 **Dense** is for reading a long list on a wide screen. Where a row of the message list is one line
 (see [Mail → What a list row shows](mail.md#what-a-list-row-shows)) it is 28 pixels high, and the
-sender disc shrinks with it. With **Sender discs** off, the row has a small square checkbox instead
-of an empty circle. Labels set to a line of their own go in front of the subject there. Rows that
-stack their lines look as they do at Compact.
+sender disc, or the checkbox in its place, shrinks with it. Labels set to a line of their own go in
+front of the subject there. Rows that stack their lines look as they do at Compact.
 
 ## The rest of the controls
 
