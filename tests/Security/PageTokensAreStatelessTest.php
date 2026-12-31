@@ -15,9 +15,10 @@ use Symfony\Component\Yaml\Yaml;
  * restart, signed back in by "keep me logged in", still carries the old one,
  * and its posts are refused with "Invalid CSRF token" — the workspace counts
  * did that once per open page on every restart. Those tokens reach the page as
- * `data-…-token-value="{{ csrf_token('id') }}"`, so each such id has to be in
- * `stateless_token_ids`. Per-object ids (`'reply_signed' ~ part.id`) cannot be
- * listed and are not matched here.
+ * `data-…-token-value="{{ csrf_token('id') }}"`, or as `data-…-csrf-value` for
+ * the controllers that name their value `csrf` (#1376), so each such id has to
+ * be in `stateless_token_ids`. Per-object ids (`'reply_signed' ~ part.id`)
+ * cannot be listed and are not matched here.
  */
 final class PageTokensAreStatelessTest extends TestCase
 {
@@ -30,14 +31,14 @@ final class PageTokensAreStatelessTest extends TestCase
         $found = [];
 
         foreach ((new Finder())->files()->in(\dirname(__DIR__, 2) . '/templates')->name('*.twig') as $file) {
-            preg_match_all('/data-[a-z0-9-]+-token-value="\{\{\s*csrf_token\(\'([^\']+)\'\)\s*\}\}"/', $file->getContents(), $matches);
+            preg_match_all('/data-[a-z0-9-]+-(?:token|csrf)-value="\{\{\s*csrf_token\(\'([^\']+)\'\)\s*\}\}"/', $file->getContents(), $matches);
 
             foreach ($matches[1] as $id) {
                 $found[$id][] = $file->getRelativePathname();
             }
         }
 
-        self::assertNotEmpty($found, 'no data-…-token-value attributes found; has the markup changed?');
+        self::assertNotEmpty($found, 'no data-…-token-value or data-…-csrf-value attributes found; has the markup changed?');
 
         $missing = array_diff_key($found, array_flip($stateless));
 
