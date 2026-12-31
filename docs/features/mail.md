@@ -1785,6 +1785,14 @@ the body like any other image.
 **Paste as plain text** in the formatting bar pastes only the words, one line per line, in the
 formatting where the cursor is. On a keyboard, Ctrl+Shift+V (⌘⇧V on a Mac) does the same.
 
+### Quoting something yourself
+
+**Quote** in the formatting bar sets the chosen lines off with a bar at their left: somebody's words,
+or a text you are passing on. With nothing selected it takes the line the cursor is in. Press it
+again inside the quote to take the bar off, and press Enter on an empty last line to go on writing
+below it. On a keyboard it is Ctrl+Shift+9 (⌘⇧9 on a Mac). In the plain-text copy of the mail those
+lines start with `>`.
+
 ### Emoji
 
 The smiley opens the full Unicode set, with categories, search, skin tones and the ones you have

@@ -2996,6 +2996,7 @@ compose:
         cancel: Weiter bearbeiten
         continue: Trotzdem senden
         title: Diese Nachricht senden?
+    quote_lines: Als Zitat absetzen
     read_receipt: Lesebestätigung anfordern
     recipient_required: Füge mindestens einen Empfänger hinzu, bevor du sendest.
     redo: Wiederholen

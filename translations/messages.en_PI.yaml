@@ -2881,6 +2881,7 @@ compose:
         cancel: "Belay, keep writin'"
         continue: "Cast off regardless"
         title: "Cast this scroll off?"
+    quote_lines: Quote another soul's words
     read_receipt: "Beg word it were read"
     recipient_required: Name at least one soul afore ye cast off.
     redo: Do it over again

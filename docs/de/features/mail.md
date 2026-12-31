@@ -1,4 +1,4 @@
-<!-- translated-from: features/mail.md sha1:4524eeb71b8f9c9edbbe31c0dd9f9e7e80434725 -->
+<!-- translated-from: features/mail.md sha1:72ff8815c5b4af7ab3fc191e7c53173cdff12df6 -->
 
 # Mail
 
@@ -1956,6 +1956,14 @@ dann wie jedes andere Bild in der Nachricht.
 **Als reinen Text einfügen** in der Formatierungsleiste fügt nur die Wörter ein, Zeile für Zeile, in
 der Formatierung an der Cursorposition. Auf einer Tastatur macht Strg+Umschalt+V (⌘⇧V auf dem Mac)
 dasselbe.
+
+### Selbst etwas zitieren
+
+**Als Zitat absetzen** in der Formatierungsleiste setzt die gewählten Zeilen mit einem Balken links
+ab: fremde Worte oder einen Text, den du weitergibst. Ohne Auswahl gilt es für die Zeile, in der der
+Cursor steht. Ein zweiter Klick im Zitat nimmt den Balken weg, und Enter in einer leeren letzten
+Zeile führt darunter weiter. Auf einer Tastatur ist es Strg+Umschalt+9 (⌘⇧9 auf dem Mac). In der
+Nur-Text-Fassung der Mail beginnen diese Zeilen mit `>`.
 
 ### Emoji
 

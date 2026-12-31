@@ -2686,6 +2686,7 @@ compose:
         cancel: '계속 작성'
         continue: '그래도 보내기'
         title: '이 메일을 보낼까요?'
+    quote_lines: '인용'
     read_receipt: '읽음 확인 요청'
     recipient_required: '받는 사람을 한 명 이상 입력하세요.'
     redo: '다시 실행'
