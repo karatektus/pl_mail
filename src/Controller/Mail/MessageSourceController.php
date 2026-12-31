@@ -42,8 +42,9 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 final class MessageSourceController extends AbstractController
 {
     public function __construct(
-        private readonly MessageSource   $source,
-        private readonly MessageRenderer $renderer,
+        private readonly MessageSource      $source,
+        private readonly MessageRenderer    $renderer,
+        private readonly MessagePrintScript $printScript,
     ) {}
 
     #[Route('/original', name: 'original', methods: ['GET'])]
@@ -104,7 +105,7 @@ final class MessageSourceController extends AbstractController
         return $this->render('mail/print.html.twig', [
             'message'      => $message,
             'print_policy' => $this->renderer->printPolicy(),
-            'print_script' => MessagePrintScript::SOURCE,
+            'print_script' => $this->printScript->source(),
         ]);
     }
 
