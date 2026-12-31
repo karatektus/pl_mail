@@ -1,4 +1,4 @@
-<!-- translated-from: features/appearance.md sha1:278a8552473bfaa2e682d009ad152c020baf0a24 -->
+<!-- translated-from: features/appearance.md sha1:1a262683d6bb5eda5013131e0972cf20d2e4c74d -->
 
 # Darstellung
 
@@ -39,7 +39,8 @@ und nicht im Spam). Deren Mail öffnet sich dann gleich wie gesendet, und im sel
 mehr wie gesendet anzeigen**; **Dunkel anzeigen** macht eine einzelne Nachricht trotzdem dunkel, und
 sie bleibt es. Die Liste steht unter **Einstellungen → Lesen & Schreiben → Lesen → Wie gesendet**, wo
 sich Einträge auch eintippen lassen: Adressen, Muster wie `news+*@example.com` oder eine ganze Domain
-als `*@example.com`. All das gilt nur für dich: In einem geteilten Postfach ändert es für die anderen
+als `*@example.com`. Sie ist hinter ihrer Anzahl eingeklappt, bis du sie öffnest, und bleibt so, wie
+du sie verlässt. All das gilt nur für dich: In einem geteilten Postfach ändert es für die anderen
 Mitglieder nichts.
 
 **Layout** ist **Flach** oder **Kacheln**. Flach setzt Kopf- und Seitenleiste direkt auf den

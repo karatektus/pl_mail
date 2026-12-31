@@ -5955,6 +5955,7 @@ settings:
             add_label: 'Add senders'
             clear: 'Toss them all overboard'
             clear_confirm: '{1}Stop always showin'' pictures from this sender?|]1,Inf[Stop always showin'' pictures from all %count% senders?'
+            count: '{1}%count% sender|]1,Inf[%count% senders'
             domain: 'The whole crew at %domain%'
             empty: 'Nobody yet. The "Always show the pictures from …" button on a bottle adds its sender here.'
             heading: 'Senders whose pictures always show'

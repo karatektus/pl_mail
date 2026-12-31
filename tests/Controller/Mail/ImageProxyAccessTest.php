@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Controller\Mail;
 
+use App\Entity\User\User;
 use App\Service\Mail\ImageProxySigner;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -80,5 +81,27 @@ final class ImageProxyAccessTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSame('image/svg+xml', $response->headers->get('Content-Type'));
+    }
+
+    /**
+     * Safari sends the session cookie from the sandboxed frame all the same. A
+     * request that opens the session holds its lock until it has finished, so
+     * a mail full of slow pictures kept every click of that reader waiting.
+     */
+    public function testARequestThatBringsTheSessionCookieLeavesTheSessionAlone(): void
+    {
+        $client = static::createClient();
+
+        // Never stored: only its cookie matters, and nothing may look it up.
+        $client->loginUser(new User(), 'main');
+
+        $signature = static::getContainer()->get(ImageProxySigner::class)->sign(self::REFUSED_URL);
+
+        $client->request('GET', '/mail/image-proxy', ['u' => self::REFUSED_URL, 's' => $signature]);
+
+        self::assertResponseIsSuccessful();
+        self::assertNotEmpty($client->getRequest()->cookies->all(), 'the request carried the session cookie');
+        // Symfony adds this to a response whose request used the session.
+        self::assertFalse($client->getResponse()->headers->hasCacheControlDirective('must-revalidate'), 'the proxy used the reader\'s session');
     }
 }
