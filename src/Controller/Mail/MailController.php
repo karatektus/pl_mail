@@ -46,13 +46,18 @@ use App\Service\Mail\SenderPicture\SenderPictures;
 use App\Service\Mail\ThreadRows;
 use App\Service\Mail\ThreadSenderFacts;
 use App\Service\Mail\UnifiedInboxes;
+use App\Service\Session\SessionCopy;
+use App\Twig\ListFragmentGlobal;
+use App\Controller\Settings\InboxCategoryController;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\Session\SessionUtils;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 
 #[Route('/mail', name: 'app_mail_')]
 final class MailController extends AbstractController
@@ -96,6 +101,8 @@ final class MailController extends AbstractController
         private readonly WorkspaceScope $workspaceScope,
         private readonly MailboxAccess $mailboxAccess,
         private readonly ConversationReactionResolver $reactions,
+        private readonly SessionCopy $sessionCopy,
+        private readonly CsrfTokenManagerInterface $csrfTokens,
     )
     {
     }
@@ -193,6 +200,17 @@ final class MailController extends AbstractController
         }
 
         return ListSortOrder::fromSetting($session->get(self::SORT_SESSION_KEY));
+    }
+
+    /**
+     * Whether the list alone is asked for, by the page rather than by a person:
+     * a look ahead, or a refresh in place. Not a whole page read ahead, which
+     * holds more forms than the list does.
+     */
+    private function isReadBehind(Request $request): bool
+    {
+        return true === $request->headers->has(ListFragmentGlobal::HEADER)
+            || (ListFragmentGlobal::LIST_FRAME === $request->headers->get(ListFragmentGlobal::TURBO_HEADER) && true === ThreadListRenderer::isPrefetch($request));
     }
 
     /**
@@ -350,6 +368,17 @@ final class MailController extends AbstractController
         $tabbed = null !== $tab;
 
         $unreadOnly = $this->unreadOnly($request);
+        // Before the session is let go of below: asking for an order stores it.
+        $sort       = $this->listSort($request);
+
+        // A tab read in the background, and a list re-read in place, must not
+        // hold up the reader's next click. See SessionCopy.
+        if (true === $tabbed && true === $user->instantTabs && true === $this->isReadBehind($request)) {
+            // The forms in the frame whose tokens live in the session.
+            $this->csrfTokens->getToken(InboxCategoryController::CSRF);
+            $this->csrfTokens->getToken('conversation-view');
+            $this->sessionCopy->continueOn($request);
+        }
 
         // Every tab's total, for which tabs EXIST, and every tab's unread, for
         // the icon tint — the tint is not limited to the unread filter, so
@@ -376,7 +405,6 @@ final class MailController extends AbstractController
             return $page;
         }
 
-        $sort    = $this->listSort($request);
         $threads = $this->lists()->findForUnifiedInbox($user, $tab, $page, self::PER_PAGE, $sort, $unreadOnly, $accountIds);
 
         // Which tabs the strip shows is visibleTabs()' rule, which the account
@@ -1168,6 +1196,35 @@ final class MailController extends AbstractController
     public function sidebarCounts(Request $request, SidebarCounts $counts, NewMailMarkers $newMail, TabIconCount $tabIconCount, LabelKinds $labelKinds): JsonResponse
     {
         $this->denyAccessUnlessGranted('ROLE_USER');
+
+        // Let the browser's other requests run while this one counts. PHP
+        // locks the session file for as long as a request has it open, and
+        // this is the request every change sets off in every open tab: on a
+        // large mailbox each click waited for a count to finish first.
+        // Nothing below needs the session. Not done for whole pages, whose
+        // templates open it again for flashes and CSRF tokens.
+        if (true === $request->hasSession(true)) {
+            $session = $request->getSession();
+
+            // Only a session the browser already has, with somebody signed in.
+            // A sign-in made in this very request (remember me) still has to
+            // be stored and its cookie sent.
+            if (true === $session->isStarted()
+                && $session->getId() === $request->cookies->get($session->getName())
+                && true === $session->has('_security_main')) {
+                $session->save();
+                // PHP queued this request's own session cookie when it opened
+                // the session. Symfony takes it back when it closes one, which
+                // it now will not: sent late, it would undo a sign-in made
+                // meanwhile.
+                SessionUtils::popSessionCookie($session->getName(), $session->getId());
+                // Without this, Symfony's ContextListener opens the session
+                // again for the response and stores the token this request
+                // read at its start. Had the reader signed out meanwhile, that
+                // would sign them back in.
+                $request->attributes->remove('_security_firewall_run');
+            }
+        }
 
         // How far along this user's mail was when these numbers were read. A
         // tab keeps it and ignores a `mail.changed` nudge that is not newer.

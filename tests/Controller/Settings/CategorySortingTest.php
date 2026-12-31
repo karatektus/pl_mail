@@ -153,6 +153,36 @@ final class CategorySortingTest extends WebTestCase
         self::assertNull($this->reread()->getSetting(User::SETTING_ACCOUNT_INBOX_TABS), 'off is the absent key');
     }
 
+    /** Instant tabs (#1302): the same rules as the switch above it. */
+    public function testTheInstantTabsSwitchIsOffUntilSwitchedOnAndOnlyOfferedWithTabs(): void
+    {
+        [$client] = $this->signedIn();
+
+        self::assertFalse($this->reread()->instantTabs);
+
+        $card = $client->request('GET', '/settings/categories');
+        self::assertSame('0', $card->filter('input[name="instantTabs"]:checked')->attr('value'));
+        self::assertSame('false', $client->request('GET', '/mail/inbox')->filter('body')->attr('data-mail--mail-pane-keep-tabs-value'));
+
+        $this->post($client, ['instantTabs' => '1']);
+
+        self::assertResponseRedirects();
+        self::assertTrue($this->reread()->instantTabs);
+        self::assertCount(0, $this->queued(), 'drawing tabs re-files nothing');
+        self::assertSame('true', $client->request('GET', '/mail/inbox')->filter('body')->attr('data-mail--mail-pane-keep-tabs-value'));
+
+        $this->post($client, ['tabs' => '0']);
+
+        self::assertTrue($this->reread()->instantTabs);
+        self::assertCount(0, $client->request('GET', '/settings/categories')->filter('input[name="instantTabs"]'));
+
+        $this->post($client, ['tabs' => '1']);
+        $this->post($client, ['instantTabs' => '0']);
+
+        self::assertFalse($this->reread()->instantTabs);
+        self::assertNull($this->reread()->getSetting(User::SETTING_INSTANT_TABS), 'off is the absent key');
+    }
+
     /**
      * Tabs off with the assistant still sorting is said out loud, and only then.
      *

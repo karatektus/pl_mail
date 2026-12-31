@@ -5989,6 +5989,11 @@ settings:
             label: 'Recente mail opnieuw sorteren'
         applies_to_new: 'Als je een van deze wijzigt, wordt de mail die je al hebt op de achtergrond opnieuw ingedeeld — een grote mailbox duurt een paar minuten, dus geef de tabbladen even de tijd. Gesprekken die je zelf naar een tabblad hebt verplaatst, blijven staan.'
         heading: Sorteren
+        instant_tabs:
+            hint: 'Toont een tabblad meteen zoals de browser het het laatst had en werkt het even later bij. De andere tabbladen laden op de achtergrond, dus plMail bevraagt de server vaker.'
+            label: 'Tabbladen meteen openen'
+            'off': 'Uit'
+            'on': 'Aan'
         override:
             hint: 'Een Gmail-account komt al gesorteerd door Google binnen. Dit bepaalt of plMail dat laat zoals het is of zelf beslist.'
             label: 'Bij Gmail-accounts'

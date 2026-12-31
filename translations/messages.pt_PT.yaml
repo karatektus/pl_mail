@@ -5925,6 +5925,11 @@ settings:
         reorder: 'Arrastar para reordenar'
         subheading: 'Ative ou desative os separadores integrados, adicione os seus e arraste-os para a ordem que quiser.'
     sorting:
+        instant_tabs:
+            hint: 'Mostra logo o separador tal como o navegador o tinha da última vez e atualiza-o um instante depois. Os outros separadores são carregados em segundo plano, por isso o plMail contacta o servidor com mais frequência.'
+            label: 'Separadores instantâneos'
+            'off': 'Desativado'
+            'on': 'Ativado'
         account_tabs:
             hint: 'Mostra os separadores também na caixa de entrada de cada conta, quando clica na conta na barra lateral. Desativado mostra toda a caixa de entrada dessa conta como uma única lista.'
             label: 'Separadores em cada conta'
