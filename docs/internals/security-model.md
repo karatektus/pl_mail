@@ -732,6 +732,11 @@ The Web Key Directory (`/.well-known/openpgpkey/`) is not in the list: like `/br
 firewall of its own with `security: false`, because its answers are the same for everybody and must
 not touch a session. What it answers is in [Publishing keys](#publishing-keys-the-web-key-directory).
 
+Nor are the pictures inside a message, `/mail/image-proxy` and `/mail/inline/…`: the HMAC signature in
+the URL is what proves the caller. They have no session either, because Safari sends the cookie from
+the sandboxed frame, and an open session is a locked one: each picture would hold up every other
+request of that reader until it was downloaded.
+
 `/healthz` answers verdicts and nothing else — no counts, no addresses, no version — because
 anyone who can reach the port can read it. It returns 503 only when the database is down,
 since that is the one failure where serving is impossible; a backed-up queue stays 200,
