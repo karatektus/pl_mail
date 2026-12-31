@@ -66,6 +66,7 @@ final readonly class MessageRenderer
         private Security                     $security,
         private RequestStack                 $requestStack,
         private MessageFrameScript           $frameScript,
+        private MessagePrintScript           $printScript,
         private PageBackground               $pageBackground,
     ) {
     }
@@ -168,7 +169,7 @@ final readonly class MessageRenderer
      */
     public function printPolicy(): string
     {
-        return $this->contentSecurityPolicy(MessagePrintScript::hash());
+        return $this->contentSecurityPolicy($this->printScript->hash());
     }
 
     /**

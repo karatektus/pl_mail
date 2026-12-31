@@ -234,6 +234,9 @@ services:
     App\Service\Mail\MessageFrameScript:
         arguments:
             $projectDir: '%kernel.project_dir%'
+    App\Service\Mail\MessagePrintScript:
+        arguments:
+            $projectDir: '%kernel.project_dir%'
     App\Service\Mail\ImageProxyFetcher:
         arguments:
             $projectDir: '%kernel.project_dir%'
