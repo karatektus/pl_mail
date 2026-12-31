@@ -137,6 +137,23 @@ account:
         smtp: SMTP
     updated: '계정을 수정했습니다.'
 admin:
+    default_look:
+        heading: '기본 모양'
+        intro: '새 계정이 처음 갖는 모양입니다: 테마, 색상, 배경, 메일 목록, CSS. 이후 각자 바꿀 수 있습니다. 기존 계정의 모양은 그대로이며, ''설정 → 화면 표시''에서 기본값으로 복원하면 메일 목록과 CSS를 제외한 이 모양이 적용됩니다.'
+        state:
+            set: '새 계정은 여기에 저장된 모양으로 시작합니다.'
+            none: '새 계정은 plMail 자체 모양으로 시작합니다.'
+        use_mine: '내 모양 사용'
+        replace_confirm: '기본 모양을 CSS까지 포함해 내 것으로 바꿀까요?'
+        forget: 'plMail 자체 모양으로 되돌리기'
+        forget_confirm: '기본 모양과 해당 CSS를 제거할까요?'
+        saved:
+            mine: '저장했습니다. 새 계정은 내 모양으로 시작합니다.'
+            forget: '새 계정은 다시 plMail 자체 모양으로 시작합니다.'
+            css: 'CSS를 저장했습니다. 새 계정에 적용됩니다.'
+        css:
+            heading: '새 계정용 CSS'
+            intro: '각 새 계정의 ''설정 → 사용자 지정 CSS''에 복사됩니다. ''내 모양 사용''을 누르면 내 CSS가 여기에 들어갑니다.'
     mailboxes:
         key:
             heading: '암호화 키'
@@ -1137,6 +1154,7 @@ admin:
         page: 페이지
         refresh: 새로고침
     nav:
+        default_look: '기본 모양'
         mailboxes: 메일함
         group:
             admin: 관리
@@ -1409,6 +1427,7 @@ admin:
         label: '관리 검색'
         placeholder: '페이지 찾기…'
         keywords:
+            default_look: '테마 모양 css 새 계정 디자인 브랜드'
             mailboxes: '공유 메일함 팀 정보 지원 접근 구성원 권한 읽기 정리 보내기 대리 발송 관리 shared mailboxes'
             groups: '팀 부서 구성원 사용자 sso 클레임 groups'
             policies: '정책 잠금 제한 기능 권한 허용 거부 oauth 메일함 한도 policies'
@@ -4105,6 +4124,21 @@ session:
         sign_in_new_tab: '새 탭에서 로그인'
         reload: '이 페이지 새로고침'
 settings:
+    custom_css:
+        heading: '사용자 지정 CSS'
+        subheading: 'plMail의 CSS 뒤에 추가되는 나만의 CSS입니다. 나에게만 보입니다.'
+        warning: '신뢰할 수 있는 CSS만 붙여넣으세요. plMail의 일부를 숨기거나 위장할 수 있습니다. 이 페이지는 항상 해당 CSS 없이 열리므로 여기(/settings/custom-css)로 돌아와 제거할 수 있습니다.'
+        save: '저장'
+        saved: '저장했습니다. 다른 페이지를 열면 확인할 수 있습니다.'
+        copy_for_ai: 'AI용으로 복사'
+        copied: '복사했습니다. AI에 붙여넣고 끝에 바꾸고 싶은 내용을 적으세요.'
+        ai_hint: '''AI용으로 복사''는 AI가 이 CSS를 작성하는 데 필요한 내용(규칙, 내 색상과 설정, 위의 CSS, GitHub에 있는 plMail 코드 링크)을 복사합니다. AI가 링크를 열 수 있어야 합니다. 메일이나 계정의 내용은 포함되지 않습니다.'
+        insert_default: '이 서버의 기본 CSS 삽입'
+        copy_by_hand: '브라우저가 복사를 허용하지 않았습니다. 여기에서 텍스트를 복사하세요:'
+        error:
+            too_long: '너무 깁니다. 최대 64KB입니다.'
+            not_text: '일반 텍스트가 아닙니다.'
+            loads: '여기서는 CSS가 아무것도 불러올 수 없습니다. @import와 url()을 제거하세요(url(data:…)는 가능).'
     synced_only:
         turn_on: "켜기"
         turn_off: "끄기"
@@ -5562,6 +5596,7 @@ settings:
         show_hint: '끄면 업데이트 후 안내가 열리지 않고 상단의 ? 아이콘에도 점이 표시되지 않습니다. 변경 내역은 ? → 새로운 기능에서 확인할 수 있습니다.'
         subheading: '업데이트 후에 표시할 안내를 선택하세요.'
     nav:
+        custom_css: '사용자 지정 CSS'
         accounts: 계정
         ai: 도우미
         aliases: 별칭
@@ -5611,6 +5646,7 @@ settings:
         hint_open: 열기
         keyword: 키워드
         keywords:
+            custom_css: 'css 스타일 스타일시트 테마 디자인 사용자 지정 ai 코드'
             accent: '색상 색깔 강조'
             accounts: 'IMAP SMTP POP3 JMAP 서버 추가 편지함 메일함 계정 수신 발신 지메일 아웃룩 별명 이름 변경'
             ai: 'AI 인공지능 요약 작성 도움 모델 번역'

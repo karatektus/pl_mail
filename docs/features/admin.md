@@ -12,7 +12,8 @@ provider configuration, and nothing else — no route in this area touches an ac
 ## Finding your way
 
 **Admin** is what an install is run by: **Users**, **Address**, [**System mail**](#system-mail),
-**Integrations**, **SSO**, **Push**, **AI**, **Sender pictures**, **Backup**, **Updates** and
+**Integrations**, **SSO**, **Push**, **AI**, **Sender pictures**, **Default look**,
+**Backup**, **Updates** and
 **System**. It is always there.
 
 **Team** and **Developer tools** each have a switch in their heading.
@@ -821,6 +822,24 @@ pull the rest in.
 A mailbox that is a long way behind — the feature was switched on last week, or you changed the
 search model — is not what the nightly pass is for. It has a ceiling per mailbox on purpose. Run
 `app:ai:embed-mailbox` above, and watch **Admin → AI** for how far it has got.
+
+## Default look
+
+What new accounts start with. Make the look you want in your own Settings, where you can see it, then
+press **Use my look**. It copies your theme, colours, background (an uploaded picture too), message
+list settings and [custom CSS](appearance.md#custom-css). Every account made after that, by you or by
+single sign-on, starts with a copy of its own and can change all of it.
+
+People who already have an account keep the look they have. **Reset to defaults** under
+**Settings → Appearance** gives them the default look, without the message list settings and the CSS;
+**Insert this server's default** on their Custom CSS page offers the CSS.
+
+**CSS for new accounts** can also be edited here, to correct a rule without wearing it yourself.
+CSS made for one theme can be unreadable on another, so keep it general, or write it for the theme
+it comes with (`html[data-theme="…"]`).
+
+**Back to plMail's own** removes the default look and its CSS. A config backup carries both, but not
+the picture.
 
 ## Sender pictures
 

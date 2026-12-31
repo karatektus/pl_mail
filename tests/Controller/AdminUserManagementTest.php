@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Tests\Controller;
 
+use App\Domain\Enum\Theme\Theme;
+use App\Entity\Embeddable\Appearance;
+use App\Entity\System\DefaultLook;
 use App\Entity\User\User;
 use App\Repository\User\User\UserRepository;
 use DateTimeImmutable;
@@ -97,6 +100,37 @@ final class AdminUserManagementTest extends WebTestCase
                 ->isPasswordValid($created, 'a-long-enough-password'),
             'the stored hash does not match the password the form was given',
         );
+    }
+
+    /**
+     * The default look reaches an account made here (#1304), not only one
+     * DefaultLooks::dress() is called on by hand.
+     */
+    public function testACreatedUserStartsWithTheDefaultLook(): void
+    {
+        $client = $this->signInAsAdmin();
+        $email  = 'dressed-' . uniqid('', true) . '@example.test';
+
+        $this->connection->executeStatement('DELETE FROM default_look');
+        $look             = new DefaultLook();
+        $look->appearance = [...new Appearance()->toArray(), 'theme' => Theme::Ember->value];
+        $look->customCss  = '#sidebar { color: hotpink; }';
+        $this->em->persist($look);
+        $this->em->flush();
+
+        $crawler = $client->request('GET', '/admin/users/create');
+        $client->submit($crawler->filter('form')->form([
+            'user_form[email]'         => $email,
+            'user_form[nameFirst]'     => 'New',
+            'user_form[nameLast]'      => 'Person',
+            'user_form[plainPassword]' => 'a-long-enough-password',
+        ]));
+
+        $created = $this->users->findOneBy(['email' => $email]);
+
+        self::assertNotNull($created, 'the user was not created');
+        self::assertSame(Theme::Ember, $created->appearance->theme);
+        self::assertSame('#sidebar { color: hotpink; }', $created->appearance->customCss);
     }
 
     /**

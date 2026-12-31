@@ -22,6 +22,7 @@ use App\Domain\Enum\Calendar\CalendarRole;
 use App\Domain\Enum\Calendar\ShareWindow;
 use App\Domain\Enum\Integration\Provider;
 use App\Domain\Enum\Mail\LabelRole;
+use App\Domain\Helper\CustomCss;
 use App\Entity\Calendar\BookingPage;
 use App\Entity\Embeddable\MessageList;
 use App\Entity\Crypto\AddressKey;
@@ -413,6 +414,10 @@ final readonly class ConfigBackupUserRestorer
         $user->roles    = $this->roles($document);
 
         $user->appearance->applyArray($this->map($document, 'appearance'));
+
+        $css = $this->text($document, 'customCss');
+        $user->appearance->customCss = null === CustomCss::problem($css) ? $css : null;
+
         // An empty map leaves the defaults, which is the right answer for a
         // document written before these existed: the defaults are what the
         // application already did.

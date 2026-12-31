@@ -1,4 +1,4 @@
-<!-- translated-from: features/appearance.md sha1:1a262683d6bb5eda5013131e0972cf20d2e4c74d -->
+<!-- translated-from: features/appearance.md sha1:cf281e1824ffc568e5228bfe12b61c169c485649 -->
 
 # Darstellung
 
@@ -48,6 +48,9 @@ Hintergrund und lässt nur den Hauptbereich als Karte stehen; Kacheln lässt jed
 eigene Karte schweben. Eines davon zu wählen setzt die Regler darunter auf die Zahlen dieses
 Layouts, damit die beiden nie einen Zustand beschreiben, den keines der Layouts hervorbringen
 würde. Flach ist die Vorgabe.
+
+Die Verwaltung kann für neue Konten ein anderes Aussehen wählen, Theme und Logo eingeschlossen; siehe
+[Standardaussehen](admin.md#standardaussehen).
 
 ## Das Logo
 
@@ -298,6 +301,36 @@ Der Import prüft die Version und lehnt eine Datei ab, die nicht Version 1 ist. 
 Daten, was plMail nicht als gültigen Wert kennt, wird ignoriert statt gespeichert, und ein
 Layout in der Datei wird vor den einzelnen Zahlen angewendet, damit ein Export, der geschrieben
 wurde, bevor es ein bestimmtes Bedienelement gab, trotzdem irgendwo Sinnvollem landet.
+
+**Auf Standard zurücksetzen** gibt dir das Aussehen, das die Verwaltung für neue Konten gewählt hat,
+falls sie eines gewählt hat ([Standardaussehen](admin.md#standardaussehen)). Dein
+[eigenes CSS](#eigenes-css) bleibt dabei stehen.
+
+## Eigenes CSS
+
+**Einstellungen → Allgemein → Eigenes CSS** nimmt CSS von dir auf, für alles, wofür es keine
+Einstellung gibt. Es wird nach dem von plMail geladen, auf jeder Seite, die du angemeldet siehst, und
+niemand sonst sieht es: weder die Leute, mit denen du ein Postfach teilst, noch Besucher deiner
+Buchungsseite oder geteilter Kalender. Der Text einer Mail steht in einem eigenen Rahmen und bleibt
+unberührt.
+
+**Der Weg zurück.** Diese Seite wird immer ohne dein CSS gezeichnet. Versteckt eine Regel etwas, das
+du brauchst, öffne `/settings/custom-css` und nimm sie heraus.
+
+**Für KI kopieren** legt in die Zwischenablage, was eine KI für das CSS braucht: wie das CSS von
+plMail funktioniert, die Variablen deines Themes und deine Einstellungen, dein jetziges CSS und Links
+zum Code von plMail auf GitHub, in deiner Version. Füge es in eine KI ein, die Links öffnen kann,
+schreib ans Ende, was du ändern möchtest, und füge die Antwort hier wieder ein. Aus deinen Mails und
+Konten ist nichts dabei.
+
+CSS kann hier nichts nachladen: `@import` und `url()` werden abgelehnt, außer `url(data:…)`. Dein
+eigenes Hintergrundbild ist `var(--app-bg)`. Höchstens 64 KB sind möglich.
+
+Die Klassennamen von plMail sind kein Versprechen. Ein Update kann einen umbenennen, und eine Regel,
+die ihn benutzt, bewirkt dann nichts mehr. Variablen und `data-`-Attribute ändern sich am wenigsten.
+
+Ein exportiertes Theme enthält das CSS nicht, damit niemand mit einem Theme CSS bekommt, das er nicht
+gelesen hat. Eine Konfigurationssicherung enthält es.
 
 ## Eine Einstellung finden
 

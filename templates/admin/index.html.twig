@@ -249,6 +249,19 @@
                                             </div>
                                         </turbo-frame>
 
+                                    {% elseif section == 'default-look' %}
+
+                                        {# No auto-refresh: a poll would empty
+                                           the CSS field mid-word. #}
+                                        <turbo-frame id="admin-default-look"
+                                                     class="block space-y-3"
+                                                     src="{{ path('app_admin_default_look_settings') }}"
+                                                     loading="lazy">
+                                            <div class="py-10 text-center text-sm text-ink-faint">
+                                                <i class="sym sym-loading sym-spin mr-2" aria-hidden="true"></i>{{ 'admin.loading'|trans }}
+                                            </div>
+                                        </turbo-frame>
+
                                     {% elseif section == 'sender-pictures' %}
 
                                         {# No auto-refresh: configuration, like
