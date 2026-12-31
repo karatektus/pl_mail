@@ -22,7 +22,7 @@ use Symfony\Component\Routing\Attribute\Route;
  * sure that nothing which comes back from a stranger's server is ever served in
  * a way a browser might treat as anything but a picture.
  *
- * WHY THIS ROUTE IS ANONYMOUS (no `#[IsGranted]`, PUBLIC_ACCESS in security.yaml)
+ * WHY THIS ROUTE IS ANONYMOUS (no `#[IsGranted]`, `mail_images` in security.yaml)
  * ------------------------------------------------------------------------------
  * The mail body renders in a sandbox WITHOUT `allow-same-origin`, so its origin
  * is opaque — the deliberate XSS containment that means a sanitizer gap cannot

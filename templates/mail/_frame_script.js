@@ -27,6 +27,44 @@
     };
     dropViewportUnits();
 
+    // A picture in the size its sender declared (#1362). The stylesheet's `height: auto`
+    // lets a wide one shrink in proportion, but takes the proportion from the
+    // file: a 1x1 spacer declared 600x20 became a square of 600. Only a picture
+    // that arrived is given a shape, because `height: auto` is also what makes
+    // one that failed take no room. Its own `load` says so and nothing earlier:
+    // just after "Show images" it still answers with its placeholder's size.
+    var arrived = new WeakSet();
+    var pixels = function (value) {
+        var m = /^\s*(\d+(?:\.\d+)?)(?:px)?\s*$/i.exec(value || "");
+        return m ? +m[1] : 0;
+    };
+    var keepDeclaredSize = function (img) {
+        var height = pixels(img.getAttribute("height"));
+        if (!height || !arrived.has(img) || img.style.height !== "") { return; }
+
+        var width = pixels(img.style.width) || pixels(img.getAttribute("width"));
+        if (width) {
+            img.style.aspectRatio = width + " / " + height;
+        } else if (!img.hasAttribute("width") && img.style.width === "") {
+            img.style.width = height * img.naturalWidth / img.naturalHeight + "px";
+        } else if (img.naturalHeight < height) {
+            // As wide as its column: no proportion to keep. Smaller than the
+            // height it is given, so a spacer and not a photograph.
+            img.style.height = height + "px";
+        }
+    };
+    var keepDeclaredSizes = function () { document.querySelectorAll("img[height]").forEach(keepDeclaredSize); };
+    var loaded = function (img) {
+        if (!img.naturalWidth || !img.naturalHeight || img.hasAttribute("data-plmail-blocked")) { return; }
+        arrived.add(img);
+        keepDeclaredSize(img);
+    };
+    // `load` does not bubble, but it can be caught on the way down.
+    document.addEventListener("load", function (event) {
+        if (event.target.nodeName === "IMG") { loaded(event.target); }
+    }, true);
+    document.querySelectorAll("img[height]").forEach(function (img) { if (img.complete) { loaded(img); } });
+
     var lastHeight = -1;
     var lastWidth = window.innerWidth;
 
@@ -581,6 +619,8 @@
             lastReport = report;
             send({ plmail: "render", adapted: adapted, original: dark && original });
         }
+        // Putting the sender's styles back takes the sizes with them.
+        keepDeclaredSizes();
     };
     render();
 

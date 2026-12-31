@@ -120,6 +120,18 @@ final class SeedRenderingCommand extends Command
     public const string FAILED_DECLARED_ALT = 'E2E Failed Declared Banner';
 
     /**
+     * Pictures that arrive, each in a size its own ratio does not give: 1x1
+     * spacers sized in pixels and by a full-width column, a photograph wider
+     * than a phone, one whose sender asked for its own ratio, and a logo in
+     * twice the resolution it is shown in, given a height alone.
+     */
+    public const string SPACER_ALT = 'E2E Spacer';
+    public const string SPACER_WIDE_ALT = 'E2E Full Width Spacer';
+    public const string PHOTO_ALT = 'E2E Declared Photo';
+    public const string NATURAL_ALT = 'E2E Natural Photo';
+    public const string LOGO_ALT = 'E2E Logo';
+
+    /**
      * The host every remote reference in the fixtures points at.
      *
      * `.invalid` is reserved by RFC 2606 and can never be registered or
@@ -396,7 +408,7 @@ final class SeedRenderingCommand extends Command
             . '<p><picture><source srcset="%s 1x">'
             . '<img src="https://%s/picture-fallback.jpg" width="550" height="368" alt="%s"></picture></p>'
             . '<p><img src="https://%s/banner.png" width="600" style="width:100%%;max-width:600px" alt="%s"></p>'
-            . '<p><img src="https://%s/declared.png" width="600" height="80" alt="%s"></p></div>',
+            . '<p><img src="https://%s/declared.png" width="600" height="80" alt="%s"></p>%s</div>',
             self::FETCHABLE_URL,
             self::FETCHABLE_ALT,
             self::FETCHABLE_URL,
@@ -406,6 +418,33 @@ final class SeedRenderingCommand extends Command
             self::FAILED_ALT,
             self::REMOTE_HOST,
             self::FAILED_DECLARED_ALT,
+            $this->sizedImages(),
+        );
+    }
+
+    /** Inline pictures, so they load without the network. */
+    private function sizedImages(): string
+    {
+        $svg = static fn (int $width, int $height): string => 'data:image/svg+xml;base64,' . base64_encode(sprintf(
+            '<svg xmlns="http://www.w3.org/2000/svg" width="%1$d" height="%2$d" viewBox="0 0 %1$d %2$d"><rect width="%1$d" height="%2$d" fill="#888"/></svg>',
+            $width,
+            $height,
+        ));
+
+        return sprintf(
+            '<img src="%1$s" width="600" height="20" style="display:block" alt="%3$s">'
+            . '<img src="%1$s" width="100%%" height="24" style="display:block" alt="%4$s">'
+            . '<img src="%2$s" width="600" height="300" style="display:block" alt="%5$s">'
+            . '<img src="%2$s" width="600" height="100" style="display:block;height:auto" alt="%6$s">'
+            . '<img src="%7$s" height="40" style="display:block" alt="%8$s">',
+            $svg(1, 1),
+            $svg(1200, 600),
+            self::SPACER_ALT,
+            self::SPACER_WIDE_ALT,
+            self::PHOTO_ALT,
+            self::NATURAL_ALT,
+            $svg(400, 80),
+            self::LOGO_ALT,
         );
     }
 
