@@ -1,0 +1,52 @@
+{#
+settings/_sender_list.html.twig
+─────────────────────────────────────────────────────────────────────────────
+A list of senders kept in settings, folded behind its count: the images
+allowlist (#807) and the senders shown as sent (#1181). Domains first, each
+entry with its own remove button.
+
+Folded to begin with, because the lists grow with every sender chosen from a
+message and are seldom what the page is opened for. How it was left is
+remembered per user and rendered into `open`, by the controller the admin
+panels remember theirs with.
+
+Accepts:
+  entries      list<SenderException>  not empty
+  purpose      string  SenderExceptionPurpose value
+  removeRoute  string  the route that removes one entry
+  removeToken  string  its CSRF token id, without the entry's own id
+  testid       string  of each entry; the list's own is `<testid>-list`
+#}
+<details data-testid="{{ testid }}-list"
+         {% if purpose in app.user.expandedSenderLists %}open{% endif %}
+         data-controller="admin--admin-panel"
+         data-admin--admin-panel-key-value="{{ purpose }}"
+         data-admin--admin-panel-url-value="{{ path('app_settings_sender_list_toggle') }}"
+         data-admin--admin-panel-csrf-value="{{ csrf_token('settings-sender-list') }}"
+         data-action="toggle->admin--admin-panel#persist">
+    <summary class="cursor-pointer select-none text-xs font-medium text-ink-muted">{{ 'settings.images.senders.count'|trans({'%count%': entries|length}) }}</summary>
+
+    <ul class="mt-2 divide-y divide-line rounded-lg border border-line">
+        {% for entry in entries %}
+            <li class="flex items-center gap-3 px-3 py-2" data-testid="{{ testid }}">
+                <i class="sym {{ entry.isDomain ? 'sym-globe' : (entry.isPattern ? 'sym-required' : 'sym-email-address') }} text-ink-faint text-xs shrink-0" aria-hidden="true"></i>
+                <span class="flex-1 min-w-0 truncate text-sm text-ink" title="{{ entry.address }}">
+                    {% if entry.isDomain %}
+                        {{ 'settings.images.senders.domain'|trans({'%domain%': entry.address|slice(2)}) }}
+                    {% else %}
+                        {{ entry.address }}
+                    {% endif %}
+                </span>
+                <form method="post" action="{{ path(removeRoute, {id: entry.id}) }}" class="shrink-0">
+                    <input type="hidden" name="_token" value="{{ csrf_token(removeToken ~ entry.id) }}">
+                    <button type="submit"
+                            aria-label="{{ 'settings.images.senders.remove'|trans({'%entry%': entry.address}) }}"
+                            data-tooltip="{{ 'settings.images.senders.remove'|trans({'%entry%': entry.address}) }}"
+                            class="w-7 h-7 inline-flex items-center justify-center rounded-md text-ink-faint hover:text-red-400 hover:bg-hover transition-colors cursor-pointer">
+                        <i class="sym sym-close text-xs" aria-hidden="true"></i>
+                    </button>
+                </form>
+            </li>
+        {% endfor %}
+    </ul>
+</details>

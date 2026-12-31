@@ -238,6 +238,8 @@ final readonly class ConfigBackupUsers
         // of reading, and a restore that sent somebody back to the list after
         // every archive would undo it without a word.
         User::SETTING_AUTO_ADVANCE,
+        // Which sender lists on the settings page were left open.
+        User::SETTING_EXPANDED_SENDER_LISTS,
         // Whether reactions are sent (#1151): a choice, off by default.
         User::SETTING_SEND_REACTIONS,
         // Whether new events and contacts may only go somewhere that syncs

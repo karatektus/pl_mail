@@ -5391,6 +5391,7 @@ settings:
             add_label: 'Adicionar remetentes'
             clear: 'Remover todos'
             clear_confirm: '{1}Deixar de mostrar sempre as imagens deste remetente?|]1,Inf[Deixar de mostrar sempre as imagens de todos os %count% remetentes?'
+            count: '{1}%count% remetente|]1,Inf[%count% remetentes'
             domain: 'Todos os remetentes de %domain%'
             empty: 'Ainda ninguém. O botão “Mostrar sempre as imagens de …” numa mensagem adiciona aqui o respetivo remetente.'
             heading: 'Remetentes cujas imagens são sempre mostradas'

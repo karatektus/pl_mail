@@ -264,6 +264,7 @@ final class ConfigBackupRoundTripTest extends KernelTestCase
         $this->check('setting sidebar.more_rows', [], $user->getSetting(User::SETTING_SIDEBAR_MORE));
         $this->check('setting onboarding.completed_at', '2026-02-01T00:00:00+00:00', $user->getSetting(User::SETTING_ONBOARDING_COMPLETED_AT));
         $this->check('setting admin.collapsed_panels', ['health'], $user->getSetting(User::SETTING_ADMIN_COLLAPSED_PANELS));
+        $this->check('setting settings.expanded_sender_lists', ['images'], $user->getSetting(User::SETTING_EXPANDED_SENDER_LISTS));
         $this->check('setting insights.disabled_extractors', ['parcel'], $user->getSetting(User::SETTING_INSIGHTS_DISABLED));
         $this->check('setting insights.pane_disabled', true, $user->getSetting(User::SETTING_INSIGHT_PANE_DISABLED));
         $this->check('setting insights.pane_dismissed_at', '2026-08-01T00:00:00+00:00', $user->getSetting(User::SETTING_INSIGHT_PANE_DISMISSED_AT));
@@ -516,6 +517,7 @@ final class ConfigBackupRoundTripTest extends KernelTestCase
         $user->setSetting(User::SETTING_SIDEBAR_MORE, []);
         $user->setSetting(User::SETTING_ONBOARDING_COMPLETED_AT, '2026-02-01T00:00:00+00:00');
         $user->setSetting(User::SETTING_ADMIN_COLLAPSED_PANELS, ['health']);
+        $user->setSetting(User::SETTING_EXPANDED_SENDER_LISTS, ['images']);
         $user->setSetting(User::SETTING_INSIGHTS_DISABLED, ['parcel']);
         $user->setSetting(User::SETTING_INSIGHT_PANE_DISABLED, true);
         $user->setSetting(User::SETTING_INSIGHT_PANE_DISMISSED_AT, '2026-08-01T00:00:00+00:00');

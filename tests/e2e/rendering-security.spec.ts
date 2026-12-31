@@ -261,6 +261,21 @@ test.describe("K-06 · remote images", () => {
         await page.goto("/settings/reading");
         const entry = page.getByTestId("trusted-image-sender").filter({ hasText: "Everyone at e2e.test" });
         await expect(entry).toHaveCount(1);
+        // Folded behind its count, and left the way the reader leaves it.
+        const list = page.getByTestId("trusted-image-sender-list");
+        const toggle = async () => {
+            const saved = page.waitForResponse((response) => response.url().endsWith("/settings/sender-list"));
+            await list.locator("summary").click();
+            expect((await saved).ok()).toBe(true);
+        };
+        // A retry finds it open: the first attempt's choice was remembered.
+        if (null !== (await list.getAttribute("open"))) {
+            await toggle();
+        }
+        await expect(entry).toBeHidden();
+        await toggle();
+        await page.reload();
+        await expect(entry).toBeVisible();
         await entry.getByRole("button", { name: /Remove/ }).click();
         await expect(page.getByTestId("trusted-image-sender")).toHaveCount(0);
 
