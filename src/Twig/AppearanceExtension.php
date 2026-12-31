@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Twig;
 
 use App\Domain\Helper\AppIconStorage;
+use App\Domain\Helper\CustomFontStorage;
 use App\Domain\Helper\CustomLogoStorage;
+use App\Domain\Helper\FontFile;
 use App\Entity\Embeddable\Appearance;
 use Symfony\Component\HttpFoundation\RequestStack;
 use App\Infrastructure\Event\Subscriber\AppearanceCookieSubscriber;
@@ -22,8 +24,8 @@ use Twig\TwigFunction;
 final class AppearanceExtension extends AbstractExtension
 {
     public function __construct(
-        private readonly Security           $security,
-        private readonly AppearanceRenderer $renderer,
+        private readonly Security              $security,
+        private readonly AppearanceRenderer    $renderer,
         /*
          * Exposed so the settings panel can render each background tile's
          * `--app-bg` as the string the renderer would write for it. The rule
@@ -31,17 +33,19 @@ final class AppearanceExtension extends AbstractExtension
          * exactly where a reload would, and the only way to guarantee that is
          * for both to come out of the same method.
          */
-        private readonly BackgroundResolver $backgrounds,
+        private readonly BackgroundResolver    $backgrounds,
         // For the no-user case above: the cookie is the only place the theme
         // survives a request the firewall never ran for.
-        private readonly RequestStack       $requests,
+        private readonly RequestStack          $requests,
         // The icon URLs, spelled in one place with the drawing's version in
         // them — see LogoIcons for why every one of them carries it.
-        private readonly LogoIcons          $logoIcons,
+        private readonly LogoIcons             $logoIcons,
         // The installed app's PNGs, which the user's own browser draws (#141).
-        private readonly AppIconStorage     $appIcons,
+        private readonly AppIconStorage        $appIcons,
         // A logo of the user's own (#48).
-        private readonly CustomLogoStorage  $customLogos,
+        private readonly CustomLogoStorage     $customLogos,
+        // A font of the user's own (#1378).
+        private readonly CustomFontStorage     $customFonts,
         private readonly DefaultLookRepository $defaultLooks,
         private readonly UrlGeneratorInterface $urls,
     ) {
@@ -70,6 +74,7 @@ final class AppearanceExtension extends AbstractExtension
             new TwigFunction('logo_custom_manifest_url', $this->logoIcons->customManifestUrl(...)),
             new TwigFunction('logo_custom_app_icon_url', $this->logoIcons->customAppIconUrl(...)),
             new TwigFunction('logo_custom', $this->logoCustom(...)),
+            new TwigFunction('font_custom', $this->fontCustom(...)),
             new TwigFunction('logo_current', $this->logoCurrent(...)),
             new TwigFunction('app_icons', $this->appIcons(...)),
         ];
@@ -243,6 +248,47 @@ final class AppearanceExtension extends AbstractExtension
         $hash = true === $worn ? $user->appearance->customLogo() : $user->appearance->logoCustom;
 
         return null !== $hash && true === $this->customLogos->has((string) $user->id, $hash) ? $hash : null;
+    }
+
+    /**
+     * The signed-in user's uploaded font (#1378), whether or not it is the
+     * face worn, or null when they have none.
+     *
+     * Only when the file is there, for the reason logoCustom() gives: a row
+     * restored without its storage keeps the name, and a rule pointing at a
+     * missing file is a request that fails on every page. Without the rule the
+     * stack falls through to the face underneath.
+     *
+     * The layout declares it whenever there is one, worn or not. Declaring a
+     * face downloads nothing; the browser fetches it when text in that family
+     * is drawn, which is everywhere while it is worn and, while it is not,
+     * only the Typeface option on the settings page, drawn in its own face.
+     *
+     * @return array{family: string, url: string, format: string, variable: bool, name: string|null, worn: bool}|null
+     */
+    public function fontCustom(): ?array
+    {
+        $user = $this->security->getUser();
+
+        if (false === $user instanceof User) {
+            return null;
+        }
+
+        $appearance = $user->appearance;
+        $name       = $appearance->fontCustom;
+
+        if (null === $name || null === $this->customFonts->pathFor((string) $user->id, $name)) {
+            return null;
+        }
+
+        return [
+            'family'   => Appearance::CUSTOM_FONT_FAMILY,
+            'url'      => $this->urls->generate('app_appearance_font_show', ['name' => $name]),
+            'format'   => FontFile::cssFormat(pathinfo($name, PATHINFO_EXTENSION)),
+            'variable' => $appearance->fontCustomVariable,
+            'name'     => $appearance->fontCustomName,
+            'worn'     => null !== $appearance->customFont(),
+        ];
     }
 
     /**

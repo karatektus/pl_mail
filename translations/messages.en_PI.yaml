@@ -5099,6 +5099,15 @@ settings:
             subheading: Colour scheme for the whole ship.
             system: Ship's own
         typography:
+            custom:
+                error_missing: 'No file came aboard. Pick a font file an'' try again.'
+                error_size: 'That font be heavier than 10 MB. Even one for Chinese, Japanese an'' Korean be lighter as a rule; try the WOFF2 one.'
+                error_type: 'That file be no font plMail can use. It must be one WOFF2, WOFF, TTF or OTF font, not a chest o'' them.'
+                help: 'A letterin'' file o'' yer own, for the ship''s interface: WOFF2, WOFF, TTF or OTF, up to 10 MB. Only ye get it, from this server. The phone apps keep the letterin'' ye chose afore.'
+                name: 'Yer own'
+                remove: 'Throw yer font overboard'
+                replace: 'Swap yer font'
+                upload: 'Hoist a font…'
             family: Letterin'
             font:
                 google_sans: 'Google Sans'

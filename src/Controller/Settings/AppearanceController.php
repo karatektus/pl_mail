@@ -9,7 +9,9 @@ use App\Domain\Enum\Theme\BackgroundKind;
 use App\Domain\Enum\Theme\LogoMotif;
 use App\Domain\Enum\Theme\LogoStyle;
 use App\Domain\Helper\AppIconStorage;
+use App\Domain\Helper\CustomFontStorage;
 use App\Domain\Helper\CustomLogoStorage;
+use App\Domain\Helper\FontFile;
 use App\Domain\Helper\SvgSanitizer;
 use App\Entity\Embeddable\Appearance;
 use App\Entity\User\User;
@@ -185,6 +187,104 @@ final class AppearanceController extends AbstractController
         return $this->json(['ok' => true]);
     }
 
+    /**
+     * The user's own interface font (#1378).
+     *
+     * Kept only when its own bytes say it is a single font (FontFile), and
+     * worn at once: uploading a font is choosing it, as with the logo. The
+     * previous upload goes, since only one is ever offered. The face chosen
+     * before stays underneath, for the phone apps and for any character the
+     * font has no glyph for.
+     *
+     * A refusal says why in a sentence (`message`), which the pane shows as
+     * it is.
+     */
+    #[Route('/font', name: 'font_upload', methods: ['POST'])]
+    public function uploadFont(Request $request, CustomFontStorage $fonts, TranslatorInterface $translator): JsonResponse
+    {
+        $this->assertCsrf($request, 'ajax');
+
+        /** @var User $user */
+        $user = $this->getUser();
+
+        $file = $request->files->get('font');
+
+        if (false === $file instanceof UploadedFile || false === $file->isValid()) {
+            return $this->json(['ok' => false, 'message' => $translator->trans('settings.appearance.typography.custom.error_missing')], Response::HTTP_BAD_REQUEST);
+        }
+
+        if ($file->getSize() > CustomFontStorage::MAX_BYTES) {
+            return $this->json(['ok' => false, 'message' => $translator->trans('settings.appearance.typography.custom.error_size')], Response::HTTP_REQUEST_ENTITY_TOO_LARGE);
+        }
+
+        $bytes = (string) file_get_contents($file->getPathname());
+        $font  = FontFile::inspect($bytes);
+
+        if (null === $font) {
+            return $this->json(['ok' => false, 'message' => $translator->trans('settings.appearance.typography.custom.error_type')], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        $user->appearance->fontCustom         = $fonts->store((string) $user->id, $bytes, $font);
+        $user->appearance->fontCustomName     = self::fontName($file->getClientOriginalName());
+        $user->appearance->fontCustomVariable = $font->variable;
+        $user->appearance->fontCustomActive   = true;
+
+        $this->entityManager->flush();
+
+        // The stack is on <html>, which a Turbo visit does not rewrite, so the
+        // pane sets it from here before it reloads.
+        return $this->json(['ok' => true, 'stack' => $user->appearance->fontStack()]);
+    }
+
+    /** Forget the uploaded font, and go back to the face kept underneath it. */
+    #[Route('/font/remove', name: 'font_remove', methods: ['POST'])]
+    public function removeFont(Request $request, CustomFontStorage $fonts): JsonResponse
+    {
+        $this->assertCsrf($request, 'ajax');
+
+        /** @var User $user */
+        $user = $this->getUser();
+
+        $fonts->deleteAllFor((string) $user->id);
+
+        $user->appearance->fontCustom         = null;
+        $user->appearance->fontCustomName     = null;
+        $user->appearance->fontCustomVariable = false;
+        $user->appearance->fontCustomActive   = false;
+
+        $this->entityManager->flush();
+
+        return $this->json(['ok' => true, 'stack' => $user->appearance->fontStack()]);
+    }
+
+    /**
+     * The uploaded font, to its owner only.
+     *
+     * The name carries the file's hash, so the answer can be kept for a year
+     * without asking again; `private`, because it is one person's file and a
+     * shared cache has no business holding it.
+     */
+    #[Route('/font/{name}', name: 'font_show', requirements: ['name' => CustomFontStorage::FILE_PATTERN], methods: ['GET'])]
+    public function showFont(string $name, CustomFontStorage $fonts): Response
+    {
+        /** @var User $user */
+        $user = $this->getUser();
+
+        $path = $user->appearance->fontCustom === $name ? $fonts->pathFor((string) $user->id, $name) : null;
+
+        if (null === $path) {
+            throw $this->createNotFoundException();
+        }
+
+        // The extension is the format FontFile found when the file was kept.
+        $response = new BinaryFileResponse($path);
+        $response->headers->set('Content-Type', 'font/' . pathinfo($name, PATHINFO_EXTENSION));
+        $response->headers->set('X-Content-Type-Options', 'nosniff');
+        $response->headers->set('Cache-Control', 'private, max-age=31536000, immutable');
+
+        return $response;
+    }
+
     #[Route('/background', name: 'background_upload', methods: ['POST'])]
     public function uploadBackground(Request $request): JsonResponse
     {
@@ -302,6 +402,18 @@ final class AppearanceController extends AbstractController
         $defaults->reset($user);
 
         return $this->json(['ok' => true]);
+    }
+
+    /**
+     * The name an uploaded font is shown by: the file's own, without its
+     * extension, on one line and short enough for its column. Null for a
+     * file whose name leaves nothing, which the pane shows by its label alone.
+     */
+    private static function fontName(string $original): ?string
+    {
+        $name = trim((string) preg_replace('/[\p{C}\s]+/u', ' ', pathinfo($original, PATHINFO_FILENAME)));
+
+        return '' === $name ? null : mb_substr($name, 0, 64);
     }
 
     private function userDirectory(int $userId): string

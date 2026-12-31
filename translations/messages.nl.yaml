@@ -4801,6 +4801,15 @@ settings:
             subheading: 'Kleurenschema voor de hele interface.'
             system: Systeem
         typography:
+            custom:
+                error_missing: 'Er is geen bestand aangekomen. Kies een lettertypebestand en probeer het opnieuw.'
+                error_size: 'Dat lettertype is groter dan 10 MB. Zelfs een lettertype met Chinees, Japans en Koreaans is meestal kleiner; probeer de WOFF2-versie.'
+                error_type: 'Dat bestand is geen lettertype dat plMail kan gebruiken. Het moet één WOFF2-, WOFF-, TTF- of OTF-lettertype zijn, geen verzameling.'
+                help: 'Een eigen lettertypebestand voor de interface: WOFF2, WOFF, TTF of OTF, tot 10 MB. Alleen jij krijgt het, van deze server. De apps op je telefoon houden het lettertype dat je daarvoor koos.'
+                name: 'Eigen'
+                remove: 'Eigen lettertype verwijderen'
+                replace: 'Eigen lettertype vervangen'
+                upload: 'Lettertype uploaden…'
             family: Lettertype
             font:
                 google_sans: 'Google Sans'

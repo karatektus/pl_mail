@@ -5251,6 +5251,15 @@ settings:
             subheading: Colour scheme for the whole interface.
             system: System
         typography:
+            custom:
+                error_missing: 'No file arrived. Pick a font file and try again.'
+                error_size: 'That font is larger than 10 MB. Even one that covers Chinese, Japanese and Korean is usually smaller; try the WOFF2 version.'
+                error_type: 'That file is not a font plMail can use. It needs to be one WOFF2, WOFF, TTF or OTF font, not a collection.'
+                help: 'A font file of your own, for the interface: WOFF2, WOFF, TTF or OTF, up to 10 MB. Only you get it, from this server. The phone apps keep the typeface chosen before it.'
+                name: 'Your own'
+                remove: 'Remove your font'
+                replace: 'Replace your font'
+                upload: 'Upload a font…'
             family: Typeface
             font:
                 google_sans: 'Google Sans'

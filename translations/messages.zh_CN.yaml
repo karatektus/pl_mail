@@ -4822,6 +4822,15 @@ settings:
             subheading: '整个界面的配色方案。'
             system: '跟随系统'
         typography:
+            custom:
+                error_missing: '没有收到文件。请选择一个字体文件后重试。'
+                error_size: '这个字体超过 10 MB。即使是包含中文、日文和韩文的字体通常也更小；请试试 WOFF2 版本。'
+                error_type: '这个文件不是 plMail 能使用的字体。它必须是单个 WOFF2、WOFF、TTF 或 OTF 字体，而不是字体集合。'
+                help: '你自己的界面字体文件：WOFF2、WOFF、TTF 或 OTF，最大 10 MB。只有你会从这台服务器收到它。手机应用会继续使用之前选择的字体。'
+                name: '自定义'
+                remove: '删除自定义字体'
+                replace: '替换自定义字体'
+                upload: '上传字体…'
             family: '字体'
             font:
                 google_sans: 'Google Sans'
