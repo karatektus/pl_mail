@@ -9,10 +9,12 @@ use App\Domain\Exception\CalendarStateTokenException;
 use App\Domain\Exception\CalendarSyncException;
 use App\Entity\Calendar\Calendar;
 use App\Entity\Calendar\CalendarEvent;
+use App\Entity\User\ApiToken;
 use App\Entity\User\User;
 use App\Repository\Calendar\Calendar\CalendarRepository;
 use App\Repository\Calendar\CalendarChangeLog\CalendarChangeLogRepository;
 use App\Repository\Calendar\CalendarEvent\CalendarEventRepository;
+use App\Security\ApiTokenAuthenticator;
 use App\Security\Policy\RequiresFeature;
 use App\Service\Calendar\CalendarEventWriter;
 use App\Service\Calendar\CalendarTimeResolver;
@@ -32,6 +34,7 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use XMLWriter;
 
@@ -88,6 +91,7 @@ final class CalDavController extends AbstractController
         private readonly CalendarEventWriter $writer,
         private readonly EntityManagerInterface $em,
         private readonly CalendarTimeResolver $time,
+        private readonly TokenStorageInterface $tokenStorage,
         private readonly SharedCalendars $shared,
     ) {
     }
@@ -456,6 +460,10 @@ final class CalDavController extends AbstractController
     #[Route('/calendars/{userId}/{calendarId}/{name}', name: 'put_resource', requirements: ['userId' => '\d+', 'calendarId' => '\d+', 'name' => '.+\.ics'], methods: ['PUT'])]
     public function putResource(Request $request, int $userId, int $calendarId, string $name): Response
     {
+        if (false === $this->mayWrite()) {
+            return $this->narrowedCredential();
+        }
+
         $user     = $this->currentUser();
         $calendar = $this->ownedCalendar($user, $userId, $calendarId);
         $uid      = $this->paths->uidFromName($name);
@@ -583,6 +591,10 @@ final class CalDavController extends AbstractController
     #[Route('/calendars/{userId}/{calendarId}/{name}', name: 'delete_resource', requirements: ['userId' => '\d+', 'calendarId' => '\d+', 'name' => '.+\.ics'], methods: ['DELETE'])]
     public function deleteResource(Request $request, int $userId, int $calendarId, string $name): Response
     {
+        if (false === $this->mayWrite()) {
+            return $this->narrowedCredential();
+        }
+
         $user     = $this->currentUser();
         $calendar = $this->ownedCalendar($user, $userId, $calendarId);
 
@@ -662,7 +674,7 @@ final class CalDavController extends AbstractController
             // Read-only mirrors must say so, or a client offers edits that
             // IcsImporter would refuse and the user never learns why.
             'd:current-user-privilege-set' => function (XMLWriter $w) use ($calendar): void {
-                $privileges = false === $this->writable($calendar)
+                $privileges = false === $this->writable($calendar) || false === $this->mayWrite()
                     ? ['d:read']
                     : ['d:read', 'd:write', 'd:write-content', 'd:bind', 'd:unbind'];
 
@@ -673,6 +685,30 @@ final class CalDavController extends AbstractController
                 }
             },
         ];
+    }
+
+    /**
+     * Whether the credential on this request may change calendars.
+     *
+     * App-password scopes describe JMAP methods and nothing else, so without
+     * this a token minted `read` could write and delete events here — the
+     * firewall admits the same app passwords to /caldav as to /jmap. There is
+     * no calendar scope; only an unrestricted token (see
+     * ApiToken::isUnrestricted()) may write, which keeps paired devices and
+     * pre-scope tokens working exactly as before. Advertised in
+     * current-user-privilege-set too, so a client greys out its edit buttons
+     * instead of learning by 403.
+     */
+    private function mayWrite(): bool
+    {
+        $appPassword = $this->tokenStorage->getToken()?->getAttribute(ApiTokenAuthenticator::TOKEN_ATTRIBUTE);
+
+        return false === $appPassword instanceof ApiToken || true === $appPassword->isUnrestricted();
+    }
+
+    private function narrowedCredential(): Response
+    {
+        return new Response('This app password is limited to reading calendars.', Response::HTTP_FORBIDDEN);
     }
 
     private function currentUser(): User

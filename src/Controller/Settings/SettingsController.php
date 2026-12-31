@@ -6,6 +6,7 @@ namespace App\Controller\Settings;
 
 use App\Domain\Enum\Ai\TranslationLanguage;
 use App\Domain\Enum\AppLocale;
+use App\Domain\Enum\User\ApiTokenScope;
 use App\Domain\Enum\Mail\LabelRole;
 use App\Domain\Enum\Mail\SwipeAction;
 use App\Domain\Enum\User\ClockFormat;
@@ -267,6 +268,10 @@ final class SettingsController extends AbstractController
                 : 0,
             'apiTokens'          => $this->apiTokenRepository->findForUser($this->getUser()),
             'apiTokenForm'       => $this->createForm(ApiTokenType::class)->createView(),
+            // The three checkboxes the form was built with, in the order a
+            // person would grant them — the template iterates this rather than
+            // hard-coding scope names, so adding one is a change to one class.
+            'scopes'             => ApiTokenScope::all(),
             // A refused profile save forwards here with its form, so the page
             // comes back whole with the errors on it — see ProfileController.
             ...$this->profileSection->build(

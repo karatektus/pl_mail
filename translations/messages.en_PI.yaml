@@ -4917,6 +4917,16 @@ settings:
         subheading: >-
             Board third-party mail apps that speak JMAP. Every app gets its own
             key ye can scuttle on its own.
+        scopes: What it be allowed
+        scope:
+            read: Read the mail
+            send: Send the mail
+            delete: Scuttle and move the mail
+        scopes_hint: >-
+            All three be granted by default, as was so before this settin'
+            existed. Untick what this app shouldn't have — a token with none
+            can do nothin' at all.
+        scopes_none: No access
     appearance:
         accent:
             heading: Accent colour

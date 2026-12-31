@@ -275,7 +275,7 @@ final class SharedMailboxCalendarTest extends WebTestCase
         $member = $this->person('phone');
         $row    = $this->share($member, MailRight::Read);
 
-        $minted = ApiToken::create($this->em->find(User::class, $member->id) ?? $member, 'Shared calendar test');
+        $minted = ApiToken::create($this->em->find(User::class, $member->id) ?? $member, 'Shared calendar test', \App\Domain\Enum\User\ApiTokenScope::all());
         $this->em->persist($minted['token']);
         $this->em->flush();
         $auth = 'Basic ' . base64_encode($member->email . ':' . $minted['secret']);

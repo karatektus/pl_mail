@@ -4595,6 +4595,13 @@ settings:
         setup_heading: '앱 연결'
         setup_hint: '사용자 이름에는 이메일 주소, 비밀번호에는 앱 비밀번호를 입력하세요. 서버 또는 JMAP URL을 요청하면 아래 주소를 입력하세요. /jmap/api는 POST 요청만 받습니다.'
         subheading: 'JMAP 메일 앱에 로그인할 때 사용합니다. 앱마다 별도의 비밀번호를 발급하고 해지할 수 있습니다.'
+        scopes: '허용 범위'
+        scope:
+            read: '메일 읽기'
+            send: '메일 보내기'
+            delete: '메일 삭제 및 이동'
+        scopes_hint: '기본으로 세 가지 모두 허용되며, 이 설정이 생기기 전 앱 비밀번호와 같습니다. 이 앱에 주지 않을 항목은 선택을 해제하세요. 아무것도 없는 토큰은 아무것도 할 수 없습니다.'
+        scopes_none: '권한 없음'
     appearance:
         accent:
             heading: '강조 색상'

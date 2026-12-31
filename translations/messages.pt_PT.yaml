@@ -4571,6 +4571,13 @@ settings:
         setup_heading: 'Ligar uma aplicação'
         setup_hint: 'Use o seu endereço de email como nome de utilizador e a palavra-passe de aplicação como palavra-passe. Se a aplicação pedir um servidor ou um URL JMAP, indique este — não o endereço /jmap/api, que só aceita POST.'
         subheading: 'Inicie sessão em aplicações de email de terceiros compatíveis com JMAP. Cada aplicação tem a sua própria palavra-passe, que pode revogar individualmente.'
+        scopes: 'O que pode fazer'
+        scope:
+            read: 'Ler correio'
+            send: 'Enviar correio'
+            delete: 'Eliminar e mover correio'
+        scopes_hint: 'As três estão concedidas por omissão, que é o que uma palavra-passe de aplicação tinha antes de esta definição existir. Desmarque as que esta aplicação não deve ter — um token sem nenhuma não pode fazer nada.'
+        scopes_none: 'Sem acesso'
     appearance:
         accent:
             heading: 'Cor de destaque'

@@ -5120,6 +5120,17 @@ settings:
         subheading: >-
             Connectez-vous à des applications mail tierces qui parlent JMAP. Chaque
             application reçoit son propre mot de passe, révocable séparément.
+        scopes: Ce qu’il peut faire
+        scope:
+            read: Lire les e-mails
+            send: Envoyer des e-mails
+            delete: Supprimer et déplacer des e-mails
+        scopes_hint: >-
+            Les trois sont accordés par défaut, ce qu’un mot de passe
+            d’application avait avant ce réglage. Décochez ce que cette
+            application ne doit pas faire — un jeton sans case cochée ne peut
+            rien faire.
+        scopes_none: Aucun accès
     appearance:
         accent:
             heading: Couleur d’accent

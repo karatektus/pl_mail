@@ -4640,6 +4640,13 @@ settings:
         setup_heading: '连接应用'
         setup_hint: '将你的电子邮件地址用作用户名，应用密码用作密码。如果应用要求填写服务器或 JMAP URL，请使用此地址，不要使用仅接受 POST 请求的 /jmap/api 地址。'
         subheading: '登录支持 JMAP 的第三方邮件应用。每个应用使用独立密码，可单独撤销。'
+        scopes: '允许的操作'
+        scope:
+            delete: '删除和移动邮件'
+            read: '读取邮件'
+            send: '发送邮件'
+        scopes_hint: '默认授予全部三项，与此设置出现之前的应用密码相同。取消勾选此应用不应拥有的权限——一项都没有的密码什么也做不了。'
+        scopes_none: '无权限'
     appearance:
         accent:
             heading: '强调色'

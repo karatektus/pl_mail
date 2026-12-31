@@ -30,6 +30,7 @@ final class CalDavWriteTest extends WebTestCase
     private Connection $connection;
     private User $user;
     private string $secret;
+    private string $readOnlySecret;
     private Calendar $calendar;
 
     protected function tearDown(): void
@@ -192,6 +193,70 @@ final class CalDavWriteTest extends WebTestCase
         self::assertSame(403, $client->getResponse()->getStatusCode());
     }
 
+    /**
+     * App-password scopes are enforced in the JMAP processor, and the firewall
+     * admits the same app passwords here. A token minted `read` must not be
+     * able to change a calendar just by speaking CalDAV instead of JMAP.
+     */
+    public function testAReadOnlyAppPasswordCannotPut(): void
+    {
+        $client = $this->boot();
+        $uid    = 'put-' . uniqid('', true) . '@plmail.test';
+
+        $client->request('PUT', $this->href($uid), [], [], [
+            'HTTP_AUTHORIZATION' => $this->basic($this->readOnlySecret),
+            'CONTENT_TYPE'       => 'text/calendar',
+        ], $this->ics($uid, 'Sneaky'));
+
+        self::assertSame(403, $client->getResponse()->getStatusCode());
+
+        $client->request('GET', $this->href($uid), [], [], ['HTTP_AUTHORIZATION' => $this->basic()]);
+
+        self::assertSame(404, $client->getResponse()->getStatusCode());
+    }
+
+    public function testAReadOnlyAppPasswordCannotDelete(): void
+    {
+        $client = $this->boot();
+        $uid    = 'put-' . uniqid('', true) . '@plmail.test';
+
+        $this->put($client, $uid, $this->ics($uid, 'Keep me'));
+
+        $client->request('DELETE', $this->href($uid), [], [], ['HTTP_AUTHORIZATION' => $this->basic($this->readOnlySecret)]);
+
+        self::assertSame(403, $client->getResponse()->getStatusCode());
+
+        $client->request('GET', $this->href($uid), [], [], ['HTTP_AUTHORIZATION' => $this->basic()]);
+
+        self::assertSame(200, $client->getResponse()->getStatusCode());
+    }
+
+    /** Narrowed is not locked out: reading is what a `read` token is for. */
+    public function testAReadOnlyAppPasswordCanStillReadAndIsToldItIsReadOnly(): void
+    {
+        $client = $this->boot();
+        $uid    = 'put-' . uniqid('', true) . '@plmail.test';
+
+        $this->put($client, $uid, $this->ics($uid, 'Visible'));
+
+        $client->request('GET', $this->href($uid), [], [], ['HTTP_AUTHORIZATION' => $this->basic($this->readOnlySecret)]);
+
+        self::assertSame(200, $client->getResponse()->getStatusCode());
+        self::assertStringContainsString('Visible', (string) $client->getResponse()->getContent());
+
+        $collection = sprintf('/caldav/calendars/%d/%d/', $this->user->id, $this->calendar->id);
+
+        $client->request('PROPFIND', $collection, [], [], ['HTTP_AUTHORIZATION' => $this->basic($this->readOnlySecret), 'HTTP_DEPTH' => '0']);
+        $narrowed = (string) $client->getResponse()->getContent();
+
+        $client->request('PROPFIND', $collection, [], [], ['HTTP_AUTHORIZATION' => $this->basic(), 'HTTP_DEPTH' => '0']);
+        $full = (string) $client->getResponse()->getContent();
+
+        self::assertStringContainsString('<d:write/>', $full);
+        self::assertStringNotContainsString('<d:write/>', $narrowed);
+        self::assertStringContainsString('<d:read/>', $narrowed);
+    }
+
     /** What makes "just type your server address" work in a client. */
     public function testTheWellKnownPathRedirectsToTheService(): void
     {
@@ -313,9 +378,9 @@ final class CalDavWriteTest extends WebTestCase
         return sprintf('/caldav/calendars/%d/%d/%s.ics', $this->user->id, $this->calendar->id, rawurlencode($uid));
     }
 
-    private function basic(): string
+    private function basic(?string $secret = null): string
     {
-        return 'Basic ' . base64_encode($this->user->email . ':' . $this->secret);
+        return 'Basic ' . base64_encode($this->user->email . ':' . ($secret ?? $this->secret));
     }
 
     private function boot(bool $synced = false): KernelBrowser
@@ -337,9 +402,13 @@ final class CalDavWriteTest extends WebTestCase
         $user->password  = 'x';
         $this->em->persist($user);
 
-        $minted       = ApiToken::create($user, 'CalDAV write test');
+        $minted       = ApiToken::create($user, 'CalDAV write test', \App\Domain\Enum\User\ApiTokenScope::all());
         $this->secret = $minted['secret'];
         $this->em->persist($minted['token']);
+
+        $readOnly             = ApiToken::create($user, 'CalDAV read-only test', [\App\Domain\Enum\User\ApiTokenScope::Read]);
+        $this->readOnlySecret = $readOnly['secret'];
+        $this->em->persist($readOnly['token']);
 
         $calendar           = new Calendar();
         $calendar->usr      = $user;

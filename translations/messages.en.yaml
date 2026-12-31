@@ -5069,6 +5069,16 @@ settings:
         subheading: >-
             Sign in to third-party mail apps that speak JMAP. Each app gets its
             own password you can revoke on its own.
+        scopes: What it may do
+        scope:
+            read: Read mail
+            send: Send mail
+            delete: Delete and move mail
+        scopes_hint: >-
+            All three are granted by default, which is what an app password
+            had before this setting existed. Untick the ones this app should
+            not have — a token with none can do nothing at all.
+        scopes_none: No access
     appearance:
         accent:
             heading: Accent colour

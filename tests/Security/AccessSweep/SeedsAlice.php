@@ -237,7 +237,7 @@ trait SeedsAlice
         $unified = new UnifiedInbox($alice, 'Alice only');
         $this->em->persist($unified);
 
-        $apiToken = ApiToken::create($alice, 'Alice only')['token'];
+        $apiToken = ApiToken::create($alice, 'Alice only', \App\Domain\Enum\User\ApiTokenScope::all())['token'];
         $this->em->persist($apiToken);
 
         $device = PushSubscription::webPush($alice, uniqid('device-', true), 'https://push.example.test/' . uniqid());

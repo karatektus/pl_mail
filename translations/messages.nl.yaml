@@ -4619,6 +4619,13 @@ settings:
         setup_heading: 'Een app verbinden'
         setup_hint: 'Gebruik je e-mailadres als gebruikersnaam en het app-wachtwoord als wachtwoord. Vraagt de app om een server- of JMAP-URL, geef dan deze — niet het adres /jmap/api, dat alleen POST accepteert.'
         subheading: 'Log in bij mailapps van derden die JMAP spreken. Elke app krijgt zijn eigen wachtwoord dat je los kunt intrekken.'
+        scopes: 'Wat het mag'
+        scope:
+            read: 'Mail lezen'
+            send: 'Mail versturen'
+            delete: 'Mail verwijderen en verplaatsen'
+        scopes_hint: 'Standaard zijn alle drie aangevinkt, zoals een app-wachtwoord had voordat deze instelling bestond. Vink uit wat deze app niet mag — een token zonder rechten kan helemaal niets.'
+        scopes_none: 'Geen toegang'
     appearance:
         accent:
             heading: Accentkleur
