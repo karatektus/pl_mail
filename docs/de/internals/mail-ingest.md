@@ -1,4 +1,4 @@
-<!-- translated-from: internals/mail-ingest.md sha1:73fc298045d472cde9b9aa5d0a6a8c81f60383a0 -->
+<!-- translated-from: internals/mail-ingest.md sha1:a14fc001794f6e6106a9937b52676f4b5c97824d -->
 # Mail-Ingest
 
 Vom Anbieter in die Datenbank: wie aus Bytes eine Zeile `Message` wird, was mit ihr geschieht,
@@ -96,7 +96,9 @@ die Vorgeschichte gehört `App\Service\Mail\MailImporter`, auf der Warteschlange
   `ImapMailboxImporter` arbeitet sich fünfzig Nachrichten pro Aufruf nach unten. Eine Seite
   entsteht, indem der Server gefragt wird, welche UIDs unterhalb der Marke existieren, und die
   schon gespeicherten herausgenommen werden — eine Nachricht, die da ist, wird nie zweimal
-  abgerufen.
+  abgerufen. Ein Ordner, der sich nicht planen lässt, weil der Server das `EXAMINE` ablehnt oder
+  kein `UIDNEXT` schickt, wird fünfmal angefragt und dann der gewöhnlichen Synchronisierung
+  überlassen, die ihn von unten nach oben liest.
 - **Derselbe Import holt Mail unterhalb der Marke zurück.** Der Durchlauf eines Ordners kennt
   jede UID, die der Server auflistet, und `ImapMailRecovery` merkt sich die unterhalb von
   `lastSeenUid`, die nicht gespeichert sind. Fehlt eine in zwei Durchläufen, wird der Import für

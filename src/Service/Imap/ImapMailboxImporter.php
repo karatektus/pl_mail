@@ -52,7 +52,7 @@ final readonly class ImapMailboxImporter
     /** Messages to a page. MessageSyncer writes a page in one transaction. */
     public const int PAGE_SIZE = 50;
 
-    /** Tries at a page that keeps holding something back before it is passed. */
+    /** Tries at a page that keeps holding something back, or at a plan, before it is passed. */
     public const int MAX_PAGE_ATTEMPTS = 5;
 
     public function __construct(
@@ -84,7 +84,7 @@ final readonly class ImapMailboxImporter
 
         // Met here before any sync got to it — a folder created a moment ago.
         if (null === $mailbox->importFloorUid && false === $this->plan->begin($mailbox, $session)) {
-            return ImapImportOutcome::Waiting;
+            return $this->withoutPlan($mailbox);
         }
 
         $floor = (int) $mailbox->importFloorUid;
@@ -250,6 +250,33 @@ final readonly class ImapMailboxImporter
         }
 
         return ImapImportOutcome::More;
+    }
+
+    /**
+     * Count another try at planning, or stop asking for a plan.
+     *
+     * Nothing is lost by stopping. lastSeenUid was never put at the top of the
+     * folder, so the ordinary sync reads all of it from the bottom up, now or
+     * whenever the server lets it be opened. Without a limit the folder stayed
+     * on the importer's list and was asked again every minute, for good (#1369).
+     */
+    private function withoutPlan(Mailbox $mailbox): ImapImportOutcome
+    {
+        if (++$mailbox->importPageAttempts < self::MAX_PAGE_ATTEMPTS) {
+            $this->em->flush();
+
+            return ImapImportOutcome::Waiting;
+        }
+
+        $this->logger->warning('Import: the folder could not be planned; the sync reads it instead', [
+            'mailboxId' => $mailbox->id,
+            'mailbox'   => $mailbox->serverPath(),
+            'attempts'  => $mailbox->importPageAttempts,
+        ]);
+
+        $this->finish($mailbox);
+
+        return ImapImportOutcome::Finished;
     }
 
     private function finish(Mailbox $mailbox): void

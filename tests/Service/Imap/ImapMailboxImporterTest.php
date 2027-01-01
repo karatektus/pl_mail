@@ -12,6 +12,7 @@ use App\Tests\Infrastructure\ImapClient\FakeImapServer;
 use App\Entity\Mail\Mailbox;
 use App\Service\Imap\ImapImportOutcome;
 use App\Service\Imap\ImapMailboxImporter;
+use App\Service\Imap\MessageSyncer;
 use App\Tests\Support\Mail\SeedsMarkerFixtures;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
@@ -447,7 +448,89 @@ final class ImapMailboxImporterTest extends KernelTestCase
         self::assertSame([], $server->received('UID SEARCH'), 'no search for a range that cannot exist');
     }
 
+    /**
+     * A folder the server gives no plan for used to be asked again every
+     * minute, for good, and the account said "Importing" with it (#1369).
+     */
+    public function testAFolderWithoutAUidNextIsLeftToTheSyncAfterFiveTries(): void
+    {
+        $this->unplan();
+
+        $server = $this->server($this->mails([1, 2, 3]));
+        $server->on('EXAMINE', static fn (): array => ['* 3 EXISTS', '* OK [UIDVALIDITY 1] UIDs valid', 'OK [READ-ONLY] Examined']);
+
+        $this->assertGivesUpPlanning($server);
+
+        // The mark for new mail never moved, so the sync brings in all of it.
+        $this->sync($server);
+
+        self::assertSame([1, 2, 3], $this->storedUids());
+    }
+
+    public function testAFolderTheServerWillNotOpenIsReadWholeOnceItDoes(): void
+    {
+        $this->unplan();
+
+        $server          = $this->server($this->mails([1, 2, 3]));
+        $server->folders = [];
+
+        $this->assertGivesUpPlanning($server);
+
+        $server->folders = ['INBOX' => []];
+        $this->sync($server);
+
+        self::assertSame([1, 2, 3], $this->storedUids());
+    }
+
+    public function testAPlanThatComesLateIsStillFollowed(): void
+    {
+        $this->unplan();
+
+        $server          = $this->server($this->mails([1, 2, 3]));
+        $server->folders = [];
+
+        self::assertSame(ImapImportOutcome::Waiting, $this->importer->importPage($this->mailboxId, $this->session($server)));
+        self::assertSame(1, (int) $this->row()['import_page_attempts']);
+
+        $server->folders = ['INBOX' => []];
+
+        self::assertSame(ImapImportOutcome::Finished, $this->importer->importPage($this->mailboxId, $this->session($server)));
+        self::assertSame([1, 2, 3], $this->storedUids());
+        self::assertSame(3, (int) $this->row()['last_seen_uid']);
+    }
+
     // ── Fixtures ──────────────────────────────────────────────────────────
+
+    private function assertGivesUpPlanning(FakeImapServer $server): void
+    {
+        for ($try = 1; $try < ImapMailboxImporter::MAX_PAGE_ATTEMPTS; ++$try) {
+            self::assertSame(ImapImportOutcome::Waiting, $this->importer->importPage($this->mailboxId, $this->session($server)));
+            self::assertNull($this->row()['import_floor_uid'], 'a later try may still plan it');
+        }
+
+        self::assertSame(ImapImportOutcome::Finished, $this->importer->importPage($this->mailboxId, $this->session($server)));
+        self::assertSame(0, (int) $this->row()['import_floor_uid'], 'off the importer\'s list');
+        self::assertSame(0, (int) $this->row()['import_page_attempts']);
+        self::assertSame([], $this->storedUids());
+    }
+
+    private function sync(FakeImapServer $server): void
+    {
+        $mailbox = $this->em->find(Mailbox::class, $this->mailboxId);
+        self::assertNotNull($mailbox);
+
+        static::getContainer()->get(MessageSyncer::class)->syncMailbox($mailbox, $this->session($server));
+    }
+
+    /** The folder as it is before anybody has looked at it. */
+    private function unplan(): void
+    {
+        $this->connection->executeStatement(
+            'UPDATE mailbox SET import_floor_uid = NULL, last_seen_uid = 0 WHERE id = ?',
+            [$this->mailboxId],
+        );
+        $this->em->clear();
+    }
 
     /**
      * A server whose INBOX holds these messages.
