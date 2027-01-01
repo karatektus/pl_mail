@@ -31,6 +31,9 @@ final class CustomFontTest extends WebTestCase
 {
     private const string EMAIL = 'e2e@plmail.test';
 
+    /** A second seeded user, for asking about somebody else's font. */
+    private const string OTHER_EMAIL = 'e2e-admin@plmail.test';
+
     private KernelBrowser $client;
     private CustomFontStorage $fonts;
     private string $scratch;
@@ -210,6 +213,29 @@ final class CustomFontTest extends WebTestCase
         self::assertResponseStatusCodeSame(404);
 
         $this->client->request('GET', '/settings/appearance/font/' . str_replace('.woff2', '.ttf', $name));
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    /**
+     * Somebody else asking for the owner's font by its exact name is not
+     * served it: the file is looked for among the caller's own, and only
+     * under the name on the caller's own row. The access sweep names this
+     * route as the caller's own for that reason.
+     */
+    public function testSomebodyElseIsNotServedTheOwnersFont(): void
+    {
+        $user = $this->signIn();
+        $this->uploadFont($this->googleSans(), 'font.woff2');
+        $name = (string) $this->reload($user)->appearance->fontCustom;
+
+        $other = static::getContainer()->get(UserRepository::class)->findOneBy(['email' => self::OTHER_EMAIL]);
+
+        if (false === $other instanceof User) {
+            self::markTestSkipped('run `app:test:seed-user` for the administrator first');
+        }
+
+        $this->client->loginUser($other);
+        $this->client->request('GET', '/settings/appearance/font/' . $name);
         self::assertResponseStatusCodeSame(404);
     }
 

@@ -118,6 +118,7 @@ final class RouteAccessSweepTest extends WebTestCase
         'app_layout_workspace_redraw'     => 'a workspace of the caller\'s own settings',
         'app_web_push_status'             => 'looked up among the caller\'s own devices',
         'app_appearance_background_show'  => 'the caller\'s own background file',
+        'app_appearance_font_show'        => 'the caller\'s own font file, served only under the name on their own row',
         'app_custom_css_show'             => 'the caller\'s own CSS, whatever version is asked for',
         'app_settings_profile_avatar'     => 'the caller\'s own avatar file',
         'app_settings_profile_signature'  => 'the caller\'s own signature image',
