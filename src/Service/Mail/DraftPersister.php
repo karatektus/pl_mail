@@ -251,7 +251,7 @@ final readonly class DraftPersister
         // before it existed (attribution div / bare blockquote).
         $ownPart = preg_split(
             '/<div[^>]*data-quote|<div[^>]*font-size:0\.85em|<blockquote/i',
-            self::withoutLayoutQuotes($html),
+            self::withoutLayoutQuotes(self::withOwnQuotesAsLines($html)),
             2,
         )[0];
 
@@ -264,6 +264,49 @@ final readonly class DraftPersister
         $text = trim(preg_replace('/[ \t]*\R\s*/u', "\n", $text) ?? $text);
 
         return '' === $text ? null : $text;
+    }
+
+    /**
+     * A quote the writer made with the Quote button is their text, not the
+     * start of the quoted original: its lines stay, each behind `> `, which is
+     * how plain text says the same thing.
+     */
+    private static function withOwnQuotesAsLines(string $html): string
+    {
+        if (false === stripos($html, 'data-pl-quote')) {
+            return $html;
+        }
+
+        try {
+            $document = HTMLDocument::createFromString('<!DOCTYPE html><html><body>' . $html . '</body></html>', LIBXML_NOERROR, 'UTF-8');
+        } catch (\Throwable) {
+            return $html;
+        }
+
+        $body = $document->body;
+
+        if (null === $body) {
+            return $html;
+        }
+
+        foreach ($body->querySelectorAll('blockquote[data-pl-quote]:not(blockquote[data-pl-quote] *)') as $quote) {
+            $text = html_entity_decode(
+                strip_tags(preg_replace('/<(br|\/p|\/div|\/li|\/h[1-6]|\/tr)[^>]*>/i', "\n", $quote->innerHTML) ?? $quote->innerHTML),
+                ENT_QUOTES | ENT_HTML5,
+                'UTF-8',
+            );
+            $block = $document->createElement('div');
+
+            foreach (preg_split('/\s*\R\s*/u', trim($text)) ?: [] as $line) {
+                $row              = $document->createElement('div');
+                $row->textContent = '> ' . $line;
+                $block->appendChild($row);
+            }
+
+            $quote->replaceWith($block);
+        }
+
+        return $body->innerHTML;
     }
 
     /**

@@ -6728,20 +6728,20 @@ html {
 
 /* The toolbar's sizes, drawn as the em they are sent as (FONT_SIZES in
    compose_toolbar_controller.js), in px so one inside another does not multiply. */
-[data-compose--compose-toolbar-target="editor"] font[size="1"]:not([data-quoted] *, blockquote:not([style*="0 0 0 40px"]) *),
-[data-compose--compose-toolbar-target="editor"] span[style*="font-size: x-small"]:not([data-quoted] *, blockquote:not([style*="0 0 0 40px"]) *) {
+[data-compose--compose-toolbar-target="editor"] font[size="1"]:not([data-quoted] *, blockquote:not([data-pl-quote], [style*="0 0 0 40px"]) *),
+[data-compose--compose-toolbar-target="editor"] span[style*="font-size: x-small"]:not([data-quoted] *, blockquote:not([data-pl-quote], [style*="0 0 0 40px"]) *) {
     font-size: 11.2px !important;
 }
-[data-compose--compose-toolbar-target="editor"] font[size="3"]:not([data-quoted] *, blockquote:not([style*="0 0 0 40px"]) *),
-[data-compose--compose-toolbar-target="editor"] span[style*="font-size: medium"]:not([data-quoted] *, blockquote:not([style*="0 0 0 40px"]) *) {
+[data-compose--compose-toolbar-target="editor"] font[size="3"]:not([data-quoted] *, blockquote:not([data-pl-quote], [style*="0 0 0 40px"]) *),
+[data-compose--compose-toolbar-target="editor"] span[style*="font-size: medium"]:not([data-quoted] *, blockquote:not([data-pl-quote], [style*="0 0 0 40px"]) *) {
     font-size: 14px !important;
 }
-[data-compose--compose-toolbar-target="editor"] font[size="5"]:not([data-quoted] *, blockquote:not([style*="0 0 0 40px"]) *),
-[data-compose--compose-toolbar-target="editor"] span[style*="font-size: x-large"]:not([data-quoted] *, blockquote:not([style*="0 0 0 40px"]) *) {
+[data-compose--compose-toolbar-target="editor"] font[size="5"]:not([data-quoted] *, blockquote:not([data-pl-quote], [style*="0 0 0 40px"]) *),
+[data-compose--compose-toolbar-target="editor"] span[style*="font-size: x-large"]:not([data-quoted] *, blockquote:not([data-pl-quote], [style*="0 0 0 40px"]) *) {
     font-size: 18.2px !important;
 }
-[data-compose--compose-toolbar-target="editor"] font[size="6"]:not([data-quoted] *, blockquote:not([style*="0 0 0 40px"]) *),
-[data-compose--compose-toolbar-target="editor"] span[style*="font-size: xx-large"]:not([data-quoted] *, blockquote:not([style*="0 0 0 40px"]) *) {
+[data-compose--compose-toolbar-target="editor"] font[size="6"]:not([data-quoted] *, blockquote:not([data-pl-quote], [style*="0 0 0 40px"]) *),
+[data-compose--compose-toolbar-target="editor"] span[style*="font-size: xx-large"]:not([data-quoted] *, blockquote:not([data-pl-quote], [style*="0 0 0 40px"]) *) {
     font-size: 25.2px !important;
 }
 
@@ -8188,6 +8188,14 @@ html[data-dnd-active] [data-dnd-ghost] {
 
 .mail-pull-indicator[data-state="release"] {
     color: var(--accent-text);
+}
+
+/* The writer's own quote. _cleanHtml() writes the same bar inline when the body
+   is saved: a style set in the editor is lost on redo. */
+[data-compose--compose-toolbar-target="editor"] blockquote[data-pl-quote] {
+    margin: 0.5em 0;
+    padding-left: 0.75em;
+    border-left: 3px solid #ccc;
 }
 
 /* Lists inside the compose editors. Tailwind's preflight sets

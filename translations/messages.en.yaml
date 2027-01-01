@@ -2990,6 +2990,7 @@ compose:
         cancel: Keep editing
         continue: Send anyway
         title: Send this message?
+    quote_lines: Quote
     read_receipt: Request read receipt
     recipient_required: Add at least one recipient before sending.
     redo: Redo

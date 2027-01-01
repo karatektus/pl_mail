@@ -2736,6 +2736,7 @@ compose:
         cancel: 继续编辑
         continue: 仍要发送
         title: 发送此邮件？
+    quote_lines: 引用
     read_receipt: 请求已读回执
     recipient_required: 发送前请至少添加一位收件人。
     redo: 重做

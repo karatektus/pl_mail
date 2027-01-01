@@ -3003,6 +3003,7 @@ compose:
         cancel: Continuer la rédaction
         continue: Envoyer quand même
         title: Envoyer ce message ?
+    quote_lines: Citation
     read_receipt: Demander un accusé de lecture
     recipient_required: Ajoutez au moins un destinataire avant d’envoyer.
     redo: Rétablir

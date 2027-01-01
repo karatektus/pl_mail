@@ -2710,6 +2710,7 @@ compose:
         cancel: 'Verder bewerken'
         continue: 'Toch verzenden'
         title: 'Dit bericht verzenden?'
+    quote_lines: Citaat
     read_receipt: 'Leesbevestiging vragen'
     recipient_required: 'Voeg minstens één ontvanger toe voordat je verzendt.'
     redo: Opnieuw

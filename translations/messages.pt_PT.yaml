@@ -2671,6 +2671,7 @@ compose:
         cancel: 'Continuar a editar'
         continue: 'Enviar mesmo assim'
         title: 'Enviar esta mensagem?'
+    quote_lines: Citação
     read_receipt: 'Pedir recibo de leitura'
     recipient_required: 'Adicione pelo menos um destinatário antes de enviar.'
     redo: 'Refazer'

@@ -71,6 +71,8 @@ final readonly class MailBodySanitizer
         'data-quote-wrapped',
         'data-quote-toggle',
         'data-pl-signature',
+        // A quote the writer made, as opposed to the message being answered.
+        'data-pl-quote',
         'data-cid',
         // Templates. `data-pl-signature-pinned` marks a signature a template
         // chose by name, which a change of From must leave alone;

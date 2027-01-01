@@ -2731,6 +2731,7 @@ compose:
         cancel: '編集を続ける'
         continue: 'このまま送信'
         title: 'このメールを送信しますか？'
+    quote_lines: '引用'
     read_receipt: '開封確認を要求'
     recipient_required: '送信する前に宛先を1件以上追加してください。'
     redo: 'やり直し'
