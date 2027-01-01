@@ -15,7 +15,7 @@ use App\Repository\Mail\Message\MessageRepository;
 use App\Repository\Mail\MessageThread\MessageThreadRepository;
 use App\Security\Voter\LabelVoter;
 use App\Security\Voter\MailboxVoter;
-use App\Service\Label\LabelFit;
+use App\Service\Label\LabelForMailbox;
 use App\Service\Mail\AllMailView;
 use App\Service\Mail\DiscardedView;
 use App\Service\Mail\DraftsView;
@@ -63,6 +63,7 @@ class ThreadStatusController extends AbstractController
         private readonly DiscardedView          $discardedView,
         private readonly ThreadPinService       $pins,
         private readonly TranslatorInterface    $translator,
+        private readonly LabelForMailbox        $labelsForMailbox,
     ) {}
 
     #[Route('/star', name: 'star', methods: ['POST'])]
@@ -310,22 +311,41 @@ class ThreadStatusController extends AbstractController
             throw $this->createAccessDeniedException();
         }
 
-        $this->denyAccessUnlessGranted(LabelVoter::USE, $label);
+        // Seen is enough for a custom label: it names the path, and what goes
+        // on the mail is its mailbox's own label with it (#1347).
+        $this->denyAccessUnlessGranted(true === $label->isSystem ? LabelVoter::USE : LabelVoter::SEE, $label);
 
         if (true === $label->isSystem) {
             // System state is mutated via the dedicated actions only.
             throw $this->createAccessDeniedException();
         }
 
+        // Each mailbox's own label with the path (#1347): a row of the merged
+        // list names several, and the mail of one mailbox takes its own. Put
+        // on, one is made where the mailbox has none; taken off, a mailbox
+        // without one has nothing to take off.
+        $byLabel = [];
+
         foreach ($messages as $message) {
-            if (false === LabelFit::fits($label, $message->account)) {
-                throw $this->createAccessDeniedException('The label is not one of this mailbox\'s.');
+            $own = $attach ? $this->labelsForMailbox->forLabelling($label, $message->account) : $this->labelsForMailbox->existing($label, $message->account);
+
+            if (null !== $own) {
+                $byLabel[(int) $own->id][0]   = $own;
+                $byLabel[(int) $own->id][1][] = $message;
             }
+        }
+
+        // Put on, every message has its mailbox's label or none could be made
+        // (a mailbox that does not own its labels yet): refused, as before.
+        if ($attach && count($messages) !== array_sum(array_map(static fn (array $group): int => count($group[1]), $byLabel))) {
+            throw $this->createAccessDeniedException('The label is not one of this mailbox\'s.');
         }
 
         $undoToken = $this->undo->remember($messages);
 
-        $this->status->applyLabel($messages, $label, $attach, asCopy: true);
+        foreach ($byLabel as [$own, $mail]) {
+            $this->status->applyLabel($mail, $own, $attach, asCopy: true);
+        }
 
         return $this->renderTurboStream('thread/status/_label.stream.html.twig', [
             $type       => 'message' === $type ? $messages[0] : $messages[0]->thread,
