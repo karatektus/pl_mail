@@ -14,13 +14,17 @@ use App\Service\Rule\MailboxRules;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
- * A shared mailbox's labels become its own (#1014).
+ * A mailbox's labels become its own (#1014, #1347).
  *
- * Until it is shared, a mailbox's folders and tags are its owner's labels, the
- * way every account's are: one "Receipts" across all of a person's accounts.
- * Shared, they would stay the owner's — members could see them but nothing
- * they did with them would be the mailbox's, and they would go with the owner.
- * So on the first access row they move to the mailbox:
+ * A mailbox's folders and tags used to be its owner's labels: one "Receipts"
+ * across all of a person's accounts. Shared, they would have stayed the
+ * owner's — members could see them but nothing they did with them would be
+ * the mailbox's, and they would go with the owner. So they moved to the
+ * mailbox on its first access row. Since #1347 every mailbox owns its labels,
+ * shared or not, and where a person sees them no longer hangs on who owns
+ * them: a new account is adopted when it is added (AccountCreator,
+ * OAuthAccountLinker), the ones from before by MailboxLabelsUpgradeTask, and
+ * the calls on sharing find the work done. The move:
  *
  *   - a label on this mailbox alone, and everything under it, moves as it is:
  *     same id, same binding, the mail keeps it;
