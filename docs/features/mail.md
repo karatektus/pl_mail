@@ -2235,6 +2235,11 @@ it was a **forward**, which starts a conversation of its own and is therefore fo
 rather than under the mail it was forwarded from — and a draft sent from the **Drafts** list leaves
 that list.
 
+Until the hold is over the message still has its row in **Drafts**, which says **Sending…**. Opening
+it there shows a note instead of the editor. A window already open on that draft in another tab closes
+once the mail has gone; if you had typed something since, that text is kept as a new draft, without
+the attached files. A conversation with more than one draft says how many on its row.
+
 Cancelling says nothing. The draft coming back with everything in it — recipients, subject, body,
 attachments — is the confirmation, and it is the same in both composers.
 
