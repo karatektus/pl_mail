@@ -394,6 +394,11 @@
         {% block body_values %}{% endblock %}
     {% endif %}
 >
+    {# iOS 26 Home Screen apps blur the top of the page unless a fixed
+       element sits at the top edge; the flat top bar is relative, so this
+       bar behind it carries the app background there instead. Only shown
+       in standalone coarse-pointer mode with the flat layout (app.css). #}
+    <div data-ios-top aria-hidden="true"></div>
     {% block body %}{% endblock %}
     {% block javascripts_body %}{% endblock %}
     {% include '_partials/_modal.html.twig' %}

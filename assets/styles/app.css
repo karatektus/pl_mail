@@ -5641,6 +5641,28 @@ html {
     box-shadow: none;
 }
 
+/* iOS 26 Home Screen (standalone) apps put a system blur over the top of
+   the page; WebKit drops it when a suitable fixed element sits at the top
+   edge. The flat layout's top bar is relative and transparent, so it got
+   blurred until a menu opened. This bar paints the app background behind
+   the top bar in exactly that mode and nowhere else. */
+[data-ios-top] {
+    display: none;
+}
+@media (display-mode: standalone) and (pointer: coarse) {
+    .layout-flat [data-ios-top] {
+        display: block;
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4rem;
+        z-index: 10;
+        pointer-events: none;
+        background: var(--app-bg) center top / auto 100dvh no-repeat rgb(var(--rgb-surface));
+    }
+}
+
 /* ═══ The installed app without a title bar (#589) ══════════════════════════
    `html.app-titlebar` is set in app.html.twig while the installed app runs in
    window-controls-overlay: the reader hid Chrome's title bar, the page now
