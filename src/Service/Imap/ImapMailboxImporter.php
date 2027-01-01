@@ -83,8 +83,8 @@ final readonly class ImapMailboxImporter
         }
 
         // Met here before any sync got to it — a folder created a moment ago.
-        if (null === $mailbox->importFloorUid && false === $this->plan->begin($mailbox, $session)) {
-            return $this->withoutPlan($mailbox);
+        if (null === $mailbox->importFloorUid && false === $this->plan->begin($mailbox, $session) && false === $this->withoutPlan($mailbox)) {
+            return ImapImportOutcome::Waiting;
         }
 
         $floor = (int) $mailbox->importFloorUid;
@@ -253,30 +253,27 @@ final readonly class ImapMailboxImporter
     }
 
     /**
-     * Count another try at planning, or stop asking for a plan.
+     * Count another try at planning, or plan from the mark after all.
      *
-     * Nothing is lost by stopping. lastSeenUid was never put at the top of the
-     * folder, so the ordinary sync reads all of it from the bottom up, now or
-     * whenever the server lets it be opened. Without a limit the folder stayed
-     * on the importer's list and was asked again every minute, for good (#1369).
+     * A few tries first, because a folder the server will not open just now
+     * may open in a minute and get the real plan: new mail from the top, the
+     * history newest first. After those it is planned from lastSeenUid (see
+     * ImapImportPlan::fromTheMark()). Without a limit the folder stayed on the
+     * importer's list and was asked again every minute, for good (#1369).
+     *
+     * @return bool whether the folder is planned now
      */
-    private function withoutPlan(Mailbox $mailbox): ImapImportOutcome
+    private function withoutPlan(Mailbox $mailbox): bool
     {
         if (++$mailbox->importPageAttempts < self::MAX_PAGE_ATTEMPTS) {
             $this->em->flush();
 
-            return ImapImportOutcome::Waiting;
+            return false;
         }
 
-        $this->logger->warning('Import: the folder could not be planned; the sync reads it instead', [
-            'mailboxId' => $mailbox->id,
-            'mailbox'   => $mailbox->serverPath(),
-            'attempts'  => $mailbox->importPageAttempts,
-        ]);
+        $this->plan->fromTheMark($mailbox);
 
-        $this->finish($mailbox);
-
-        return ImapImportOutcome::Finished;
+        return true;
     }
 
     private function finish(Mailbox $mailbox): void

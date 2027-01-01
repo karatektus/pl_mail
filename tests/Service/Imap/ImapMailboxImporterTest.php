@@ -482,6 +482,41 @@ final class ImapMailboxImporterTest extends KernelTestCase
         self::assertSame([1, 2, 3], $this->storedUids());
     }
 
+    /**
+     * A folder planned again with its mark left where it was — a mirror folder
+     * re-read for forgotten copies — is imported below that mark when the
+     * server gives no plan. The sync reads above the mark only, so finishing
+     * it instead would have given up the mail below without a word.
+     */
+    public function testAFolderPlannedAgainBelowItsMarkIsImportedFromTheMark(): void
+    {
+        // The newest thirty are here; the hundred below them are not.
+        $this->importer->importPage($this->mailboxId, $this->session($this->server($this->mails(range(101, self::TOP)))));
+        self::assertSame(range(101, self::TOP), $this->storedUids());
+
+        $this->connection->executeStatement(
+            'UPDATE mailbox SET import_floor_uid = NULL, import_total = NULL, import_remaining = NULL, import_page_attempts = 0 WHERE id = ?',
+            [$this->mailboxId],
+        );
+        $this->em->clear();
+
+        $server                  = $this->server($this->mails(range(1, self::TOP)));
+        $server->states['INBOX'] = ['exists' => self::TOP, 'uidNext' => null];
+
+        for ($try = 1; $try < ImapMailboxImporter::MAX_PAGE_ATTEMPTS; ++$try) {
+            self::assertSame(ImapImportOutcome::Waiting, $this->importer->importPage($this->mailboxId, $this->session($server)));
+        }
+
+        self::assertSame(ImapImportOutcome::More, $this->importer->importPage($this->mailboxId, $this->session($server)));
+        self::assertSame(100, (int) $this->row()['import_total'], 'the history is what is missing below the mark');
+
+        while (ImapImportOutcome::Finished !== $this->importer->importPage($this->mailboxId, $this->session($server))) {
+        }
+
+        self::assertSame(range(1, self::TOP), $this->storedUids());
+        self::assertSame(self::TOP, (int) $this->row()['last_seen_uid'], 'the mark for new mail stays where it was');
+    }
+
     public function testAPlanThatComesLateIsStillFollowed(): void
     {
         $this->unplan();
