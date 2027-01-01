@@ -2,6 +2,7 @@
 import { Controller } from '@hotwired/stimulus';
 import { liftAbove, visible } from '../../place_above.js';
 import { showToast } from '../../toast.js';
+import { HISTORY_QUOTE } from '../../quote_markup.js';
 
 export default class extends Controller {
     static targets = [
@@ -227,8 +228,21 @@ export default class extends Controller {
     underline() { this._exec('underline'); }
     undo()      { this._exec('undo'); }
     redo()      { this._exec('redo'); }
-    outdent()   { this._exec('outdent'); }
-    indent()    { this._exec('indent'); }
+    outdent()   { this._execIndent('outdent'); }
+    indent()    { this._execIndent('indent'); }
+
+    /**
+     * With styleWithCSS Firefox indents by a margin. Without it, it writes a
+     * bare <blockquote>, which nothing can tell from the answered message.
+     */
+    _execIndent(command) {
+        this._focusEditor();
+        document.execCommand('styleWithCSS', false, 'true');
+        document.execCommand(command, false, null);
+        document.execCommand('styleWithCSS', false, 'false');
+        this._updateButtonState();
+        this._syncHiddenInput();
+    }
 
     alignLeft()    { this._exec('justifyLeft'); }
     alignCenter()  { this._exec('justifyCenter'); }
@@ -1320,7 +1334,7 @@ export default class extends Controller {
      * quoted mail is somebody else's and stays as it came.
      */
     _sentStyles(root) {
-        const quoted = '[data-quoted], blockquote';
+        const quoted = `[data-quoted], ${HISTORY_QUOTE}`;
         const sizes = Object.values(this.constructor.FONT_SIZES);
 
         for (const font of root.querySelectorAll('font')) {

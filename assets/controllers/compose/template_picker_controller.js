@@ -2,6 +2,7 @@ import { Controller } from "@hotwired/stimulus";
 import { requestFailed } from "../../request_errors.js";
 import { showToast } from "../../toast.js";
 import { chipify, describe, markersAsTokens } from "../../compose/template_variables.js";
+import { HISTORY_QUOTE } from '../../quote_markup.js';
 
 /**
  * The compose window's template picker: load the list, preview a row, insert
@@ -163,7 +164,7 @@ export default class extends Controller {
         } else if (null !== editor) {
             const clone = markersAsTokens(editor);
 
-            clone.querySelectorAll("[data-quote-wrapped], [data-quoted], [data-quote-chip], [data-quote-toggle], [data-quote-remove], blockquote")
+            clone.querySelectorAll(`[data-quote-wrapped], [data-quoted], [data-quote-chip], [data-quote-toggle], [data-quote-remove], ${HISTORY_QUOTE}`)
                 .forEach((quote) => quote.remove());
 
             clone.querySelectorAll("[data-pl-signature]").forEach((signature) => {

@@ -18,6 +18,7 @@ import {
 import { InlineImageEditor } from "../../compose/image_editor.js";
 import { IMAGE_HEAD_BYTES, imageDimensions } from "../../compose/image_dimensions.js";
 import { ORIGINAL_CHOICE, dataUrl, editSignature, hasEdits, noEdits, readEdits, renderImage } from "../../compose/image_edit.js";
+import { HISTORY_QUOTE } from '../../quote_markup.js';
 
 /**
  * The compose window is the only place a send is announced, and the only place
@@ -1779,7 +1780,7 @@ export default class extends Controller {
         // [data-quoted] is what buildQuotedHtml emits today; the other two
         // match drafts saved before that marker existed.
         const quoted = Array.from(editor.querySelectorAll(
-            ':scope > [data-quoted], :scope > blockquote, :scope > div[style*="border-top"]',
+            `:scope > [data-quoted], :scope > ${HISTORY_QUOTE}, :scope > div[style*="border-top"]`,
         ));
 
         if (quoted.length === 0) {
@@ -2073,7 +2074,7 @@ export default class extends Controller {
      */
     _dropEmptiedQuote(event) {
         const box = event.target instanceof Element ? event.target.closest('[data-quote-wrapped]') : null;
-        const quote = box?.querySelector(':scope > [data-quoted], :scope > blockquote, :scope > div[style*="border-top"]') ?? null;
+        const quote = box?.querySelector(`:scope > [data-quoted], :scope > ${HISTORY_QUOTE}, :scope > div[style*="border-top"]`) ?? null;
 
         if (null === quote || null !== quote.querySelector('img, [data-quote-sealed]') || '' !== quote.textContent.trim()) {
             return;
@@ -2751,7 +2752,7 @@ export default class extends Controller {
 
             // A quote is no more writeable than the signature is: landing at
             // the end of a quoted reply is the same bug wearing a hat.
-            if (null === child.closest('[data-quote-wrapped], [data-quoted], blockquote')) {
+            if (null === child.closest(`[data-quote-wrapped], [data-quoted], ${HISTORY_QUOTE}`)) {
                 space = child;
             }
         }
@@ -4023,7 +4024,7 @@ export default class extends Controller {
         // marked the quote with data-quoted. A blockquote in the signature is
         // the signature's, and goes with it below only while it is untouched.
         clone.querySelectorAll(
-            '[data-quote-wrapped], [data-quoted], blockquote:not([data-pl-signature] blockquote), div[style*="border-top"], div[style*="font-size:0.85em"]',
+            `[data-quote-wrapped], [data-quoted], ${HISTORY_QUOTE}:not([data-pl-signature] blockquote), div[style*="border-top"], div[style*="font-size:0.85em"]`,
         ).forEach((node) => node.remove());
 
         // The signature is dropped for the same reason the quote is: it is not
@@ -4898,7 +4899,7 @@ export default class extends Controller {
         }
 
         return null !== this.bodyTarget.querySelector(
-            '[data-quote-wrapped], [data-quoted], blockquote, div[style*="border-top"]',
+            `[data-quote-wrapped], [data-quoted], ${HISTORY_QUOTE}, div[style*="border-top"]`,
         );
     }
 
@@ -6344,7 +6345,7 @@ export default class extends Controller {
      * else's message or to the settings, and are not this draft's to cut.
      */
     _editableImage(image) {
-        if (null !== image.closest('[data-quoted], [data-quote-wrapped], blockquote, [data-pl-signature]')) {
+        if (null !== image.closest(`[data-quoted], [data-quote-wrapped], ${HISTORY_QUOTE}, [data-pl-signature]`)) {
             return false;
         }
 

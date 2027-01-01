@@ -251,7 +251,7 @@ final readonly class DraftPersister
         // before it existed (attribution div / bare blockquote).
         $ownPart = preg_split(
             '/<div[^>]*data-quote|<div[^>]*font-size:0\.85em|<blockquote/i',
-            self::withoutSignatureQuotes($html),
+            self::withoutLayoutQuotes($html),
             2,
         )[0];
 
@@ -274,11 +274,13 @@ final readonly class DraftPersister
      * original — including one a signature wraps its name in. The text part
      * then ended there: no signature, and nothing after it. So the signature's
      * blockquotes become plain blocks before the cut, which keeps their lines
-     * and leaves the cut for the quote it was meant for.
+     * and leaves the cut for the quote it was meant for. The same for Indent,
+     * which Chromium and Safari write as a blockquote with a 40px margin.
      */
-    private static function withoutSignatureQuotes(string $html): string
+    private static function withoutLayoutQuotes(string $html): string
     {
-        if (false === stripos($html, 'data-pl-signature') || false === stripos($html, '<blockquote')) {
+        if (false === stripos($html, '<blockquote')
+            || (false === stripos($html, 'data-pl-signature') && false === str_contains($html, '0 0 0 40px'))) {
             return $html;
         }
 
@@ -294,7 +296,7 @@ final readonly class DraftPersister
             return $html;
         }
 
-        foreach ($body->querySelectorAll('[data-pl-signature] blockquote') as $quote) {
+        foreach ($body->querySelectorAll('[data-pl-signature] blockquote, blockquote[style*="0 0 0 40px"]') as $quote) {
             $block = $document->createElement('div');
 
             while (null !== $quote->firstChild) {

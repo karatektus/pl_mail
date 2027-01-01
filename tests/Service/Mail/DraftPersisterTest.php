@@ -302,6 +302,19 @@ final class DraftPersisterTest extends KernelTestCase
         self::assertSame("Yes, Tuesday works.\nKind regards,\nAda Lovelace", $text);
     }
 
+    /** Chromium and Safari indent with a blockquote; the text part used to end there. */
+    public function testIndentedTextIsNotTakenForTheQuote(): void
+    {
+        $text = $this->drafts->plainTextBody(
+            '<div>Before</div>'
+            . '<blockquote style="margin: 0 0 0 40px; border: none; padding: 0px;"><blockquote style="margin: 0 0 0 40px; border: none; padding: 0px;"><div>indented</div></blockquote></blockquote>'
+            . '<div>After</div>'
+            . '<div data-quoted="1">On Monday, Katharina wrote:<blockquote>Does Tuesday work?</blockquote></div>',
+        );
+
+        self::assertSame("Before\nindented\nAfter", $text);
+    }
+
     public function testLineBreaksSurviveAsLineBreaks(): void
     {
         self::assertSame("one\ntwo", $this->drafts->plainTextBody('<p>one<br>two</p>'));
