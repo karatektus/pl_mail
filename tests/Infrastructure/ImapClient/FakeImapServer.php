@@ -70,7 +70,7 @@ final class FakeImapServer
 
     /**
      * @param array<string, list<string>>                       $folders raw path => LIST attributes
-     * @param array<string, array{exists?: int, uidValidity?: int, uidNext?: int}> $states path => what SELECT says
+     * @param array<string, array{exists?: int, uidValidity?: int, uidNext?: int|null}> $states path => what SELECT says; a null uidNext is left out
      */
     public function __construct(
         private readonly ImapLoop $loop,
@@ -293,10 +293,13 @@ final class FakeImapServer
             'uidNext' => [] === $held ? 1 : max(array_keys($held)) + 1,
         ];
 
+        // A uidNext of null leaves the line out, as some servers do (#1369).
+        $uidNext = array_key_exists('uidNext', $state) ? $state['uidNext'] : 1;
+
         return [
             sprintf('* %d EXISTS', $state['exists'] ?? 0),
             sprintf('* OK [UIDVALIDITY %d] UIDs valid', $state['uidValidity'] ?? 1),
-            sprintf('* OK [UIDNEXT %d] Predicted next UID', $state['uidNext'] ?? 1),
+            ...(null === $uidNext ? [] : [sprintf('* OK [UIDNEXT %d] Predicted next UID', $uidNext)]),
             'EXAMINE' === $command ? 'OK [READ-ONLY] Examined' : 'OK [READ-WRITE] Selected',
         ];
     }
