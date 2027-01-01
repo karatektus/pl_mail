@@ -153,15 +153,51 @@ class MailCountRepository implements ResetInterface
      */
     public function label(ListLevel $level, Label $label, ?Account $account, bool $unreadOnly, ?array $scope): int
     {
+        return $this->labels($level, [$label], $account, $unreadOnly, $scope);
+    }
+
+    /**
+     * MailListQuery::labels(): one row of the merged label list (#1347), its
+     * members' counts added up. A conversation wears at most one of them, so
+     * the sum counts none twice.
+     *
+     * @param non-empty-list<Label> $labels
+     * @param list<int>|null        $scope
+     */
+    public function labels(ListLevel $level, array $labels, ?Account $account, bool $unreadOnly, ?array $scope): int
+    {
         $accountIds = match (true) {
             null !== $account => [(int) $account->id],
             null !== $scope   => $scope,
             default           => null,
         };
 
-        $rows = $this->rowsOfLabels($accountIds, [(int) $label->id]);
+        $ids  = array_map(static fn (Label $label): int => (int) $label->id, $labels);
+        $rows = $this->rowsOfLabels($accountIds, $ids);
 
-        return $this->sum($rows, $level, $unreadOnly, LabelRole::Trash !== $label->role);
+        return $this->sum($rows, $level, $unreadOnly, LabelRole::Trash !== $labels[0]->role);
+    }
+
+    /**
+     * The unread number of each of these labels, live mail only, in one read:
+     * what the rows of the merged label list add up (#1347), for the whole
+     * sidebar at once rather than a query per row.
+     *
+     * @param list<int>      $labelIds
+     * @param list<int>|null $scope    the workspace's accounts
+     *
+     * @return array<int, int> label id => unread
+     */
+    public function unreadPerLabel(ListLevel $level, array $labelIds, ?array $scope): array
+    {
+        $unread = [];
+
+        foreach ($this->rowsOfLabels($scope, $labelIds) as $row) {
+            $id          = (int) $row['label_id'];
+            $unread[$id] = ($unread[$id] ?? 0) + self::value($row, $level, true, true);
+        }
+
+        return $unread;
     }
 
     /**

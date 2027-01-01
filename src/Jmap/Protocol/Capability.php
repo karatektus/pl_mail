@@ -193,6 +193,15 @@ final class Capability
     public const string UNIFIED_INBOXES = 'urn:plmail:params:jmap:unifiedinboxes';
 
     /**
+     * Vendor extension: the merged label list (#1347). Every mailbox owns its
+     * labels, so two mailboxes with an "Invoices" are two Mailboxes; the web
+     * shows them as one row, and LabelGroup/get sends that row, with the
+     * Mailboxes it is made of. LabelGroup/changes, and LabelGroup/set for the
+     * reader's own colour and hiding. On every account, as UNIFIED_INBOXES.
+     */
+    public const string LABEL_GROUPS = 'urn:plmail:params:jmap:labelgroups';
+
+    /**
      * Vendor extension: pins (#654, #615). The $pinned keyword on an email
      * that is pinned on its own or is the newest received email of a pinned
      * conversation, so a conversation is pinned when any of its emails
@@ -322,6 +331,7 @@ final class Capability
         self::RULES,
         self::USER_SETTINGS,
         self::UNIFIED_INBOXES,
+        self::LABEL_GROUPS,
         self::PINS,
         self::LIST_VIEW,
         self::REMOTE_IMAGES,

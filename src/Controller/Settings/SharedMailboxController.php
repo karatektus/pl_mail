@@ -186,6 +186,24 @@ final class SharedMailboxController extends AbstractController
         return $this->changed($request, null === $preference->inbox ? 'settings.shared_mailboxes.inbox_off' : 'settings.shared_mailboxes.inbox_on');
     }
 
+    /**
+     * Whether the mailbox's labels join the person's merged label list while
+     * its mail is in one of their inboxes (#1347).
+     */
+    #[Route('/{id}/labels', name: 'labels', methods: ['POST'])]
+    public function labels(Request $request, Account $account): Response
+    {
+        [, $preference] = $this->preferenceOf($account);
+
+        $this->assertCsrf($request, 'shared-mailbox' . $account->id);
+
+        $preference->showLabels = true === $request->request->getBoolean('show');
+
+        $this->preferences->save($preference);
+
+        return $this->changed($request, $preference->showLabels ? 'settings.shared_mailboxes.labels_on' : 'settings.shared_mailboxes.labels_off');
+    }
+
     /** One place up or down in the person's Shared mailboxes section. */
     #[Route('/{id}/move', name: 'move', methods: ['POST'])]
     public function move(Request $request, Account $account): Response

@@ -1,27 +1,52 @@
 {#
 settings/labels/_view.html.twig
 ─────────────────────────────────────────────────────────────────────────────
-The body of the "Labels in the sidebar" card: how the sidebar lists labels. Two
-On/Off switches posted by settings--toggle (LabelSettingsController), each
-with a sentence saying what On does.
+The body of the "Labels in the sidebar" card: how the sidebar lists labels,
+posted by settings--toggle (LabelSettingsController).
 
-They used to be two icon buttons in the label list's header, a control found
-nowhere else in Settings, with a tooltip as their only explanation. Folders in
-Labels stays on screen while By account is on rather than disappearing: its
-sentence says it is about the merged list, and a setting that vanishes when
-another one is switched is a setting people think they have lost.
+  - How labels are listed (#1347): together, one row per path across the
+    mailboxes in the inbox; apart, each mailbox's labels with its name; or
+    under each account (#690). One three-way choice, kept as two switches
+    (User::$labelsApart, User::$labelsByAccount).
+  - Folders in Labels, an On/Off with a sentence saying what On does. It
+    stays on screen while By account is chosen rather than disappearing: its
+    sentence says it is about LABELS, and a setting that vanishes when another
+    one is switched is a setting people think they have lost.
+  - The rows the reader hid from LABELS (User::labelRow()), each with Show,
+    since a hidden row is otherwise nowhere to be found again.
 
 Accepts nothing: reads the signed-in user.
 #}
 {% import '_partials/_segmented.html.twig' as seg %}
 
-<div class="px-4 py-3 space-y-3"
+<div id="settings-label-view" class="px-4 py-3 space-y-3"
      data-controller="settings--toggle"
      data-settings--toggle-url-value="{{ path('settings_labels_view_toggle') }}"
      data-settings--toggle-token-value="{{ csrf_token('labels_view_toggle') }}">
 
+    {% set _listing = app.user.labelsByAccount ? 'by_account' : (app.user.labelsApart ? 'apart' : 'together') %}
+    {% set _name = 'settings.labels.listing.title'|trans %}
+    <div class="flex items-start justify-between gap-3" data-label-view="listing">
+        <span class="flex items-start gap-3 min-w-0">
+            <i class="sym sym-label w-4 text-ink-faint mt-0.5 shrink-0" aria-hidden="true"></i>
+            <span class="min-w-0">
+                <span class="block text-xs font-medium text-ink-muted">{{ _name }}</span>
+                <span class="block text-[11px] text-ink-faint mt-0.5">{{ ('settings.labels.listing.' ~ _listing ~ '_hint')|trans }}</span>
+            </span>
+        </span>
+
+        {{ seg.control('labels-listing', [
+            { value: 'together',   label: 'settings.labels.listing.together'|trans },
+            { value: 'apart',      label: 'settings.labels.listing.apart'|trans },
+            { value: 'by_account', label: 'settings.labels.listing.by_account'|trans },
+        ], _listing, {
+            label:  _name,
+            action: 'change->settings--toggle#toggle',
+            data:   { key: 'listing' },
+        }) }}
+    </div>
+
     {% for row in [
-        { key: 'by_account',        icon: 'sym sym-email-address',     on: app.user.labelsByAccount },
         { key: 'folders_in_labels', icon: 'sym sym-folder', on: app.user.foldersInLabels },
     ] %}
         {% set name = ('settings.labels.' ~ row.key ~ '.title')|trans %}
@@ -45,4 +70,23 @@ Accepts nothing: reads the signed-in user.
             }) }}
         </div>
     {% endfor %}
+
+    {% set _hidden = app.user.hiddenLabelRows() %}
+    {% if _hidden is not empty %}
+        <div class="pt-3 border-t border-line space-y-1.5" data-label-hidden-rows>
+            <p class="text-xs font-medium text-ink-muted">{{ 'settings.labels.hidden_rows.title'|trans }}</p>
+            <ul class="space-y-1">
+                {% for key in _hidden %}
+                    <li class="flex items-center justify-between gap-2 text-[13px] text-ink-muted" data-label-hidden-row="{{ key }}">
+                        <span class="min-w-0 truncate">{{ key }}</span>
+                        <form method="post" action="{{ path('app_label_row_show') }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('label_row_show') }}">
+                            <input type="hidden" name="key" value="{{ key }}">
+                            <button type="submit" class="text-xs font-medium text-accent hover:underline cursor-pointer">{{ 'settings.labels.hidden_rows.show'|trans }}</button>
+                        </form>
+                    </li>
+                {% endfor %}
+            </ul>
+        </div>
+    {% endif %}
 </div>

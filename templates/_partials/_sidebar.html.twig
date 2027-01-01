@@ -115,11 +115,12 @@ mark says which, and the tooltip on which account, without changing anything
 else about the row. SidebarCounts::folderAccountsOf() answers for the whole
 tree in one read.
 #}
-{% macro label_mark(label) %}
+{% macro label_mark(label, color = null) %}
     {% import _self as macros %}
+    {% set _color = color ?? label.color %}
     {% set _folderOn = sidebarCounts.folderAccountsOf(label) %}
     {% if _folderOn is empty %}
-        {{ macros.label_dot(label.color) }}
+        {{ macros.label_dot(_color) }}
     {% else %}
         {% set _where = 'sidebar.labels.folder_on'|trans({ '%accounts%': _folderOn|map(a => a.label)|join(', ') }) %}
         <i class="sym sym-folder w-2.5 text-[10px] text-center shrink-0
@@ -133,7 +134,7 @@ tree in one read.
             'blue':   'text-blue-500',
             'violet': 'text-violet-500',
             'pink':   'text-pink-500',
-        }[label.color ?? 'gray'] ?? 'text-ink-faint' }}"
+        }[_color ?? 'gray'] ?? 'text-ink-faint' }}"
            data-label-folder
            role="img"
            title="{{ _where }}"
@@ -314,6 +315,143 @@ account inside ThreadStatusUpdater.
             {{ macros.unread_badge(sidebarCounts.forLabel(label), 'label:' ~ label.id,
                 path('app_mail_label_path', { path: label.fullName, unread: 1 })) }}
             {{ macros.label_edit(label) }}
+        </div>
+    {% endif %}
+{% endmacro %}
+
+{#
+Which mailbox a row kept apart is (User::$labelsApart): the same name twice
+in LABELS says nothing until each says whose it is. Merged, nothing — the row
+is every mailbox's.
+#}
+{% macro label_group_owner(group, apart) %}
+    {% set _owner = (group.members|first).account %}
+    {% if apart and _owner %}
+        <span class="truncate text-[11px] text-ink-faint" data-label-owner>{{ account_label(_owner) }}</span>
+    {% endif %}
+{% endmacro %}
+
+{#
+The pencil on a row of the merged label list (#1347).
+
+A row of one label the reader may change opens that label's dialog, as the
+pencil always did — rename, colour, delete — with a link to the row's own
+look. Any other opens the row's dialog: the reader's colour and whether they
+hide it, and each mailbox's label with its own Edit, since the row is several
+labels and a colour picked for one mailbox's label is picked for everybody
+reading that mailbox.
+#}
+{% macro label_row_edit(group) %}
+    {% import _self as macros %}
+    {% set _only = group.members|length == 1 ? group.members|first : null %}
+    {% if _only and (_only.account is null or mailbox_rights(_only.account).mayOrganize) %}
+        {{ macros.label_edit(_only) }}
+    {% else %}
+    <button
+        data-controller="ui--modal"
+        data-action="click->ui--modal#open"
+        data-ui--modal-title-value="{{ 'label.row.title'|trans }}"
+        data-ui--modal-src-value="{{ path('app_label_row_edit', { path: group.path }) }}"
+        class="shrink-0 w-5 h-5 flex items-center justify-center rounded
+               text-ink-faint hover:text-ink hover:bg-hover
+               opacity-0 group-hover/label:opacity-100 focus-visible:opacity-100
+               transition-opacity cursor-pointer"
+        aria-label="{{ 'settings.labels.edit'|trans({ '%name%': group.name }) }}"
+    >
+        <i class="sym sym-edit text-[9px]" aria-hidden="true"></i>
+    </button>
+    {% endif %}
+{% endmacro %}
+
+{#
+One row of the merged label list (#1347): every label the reader sees with
+this path, whichever mailbox owns each (App\Domain\DTO\Label\LabelGroup).
+
+The same row as label_node, drawn from the row instead of one label. Its link
+is the path, which opens every member's mail; its number adds theirs up, and
+a collapsed parent's counts its tree once (LabelGroupCounts). What acts on one
+label — the colour, the folder mark, the edit button, where a drop lands —
+is the first member's: the reader's own label where they have one, else
+their first mailbox's. The collapse key is the path, as before, so a tree
+somebody shut stays shut.
+
+Badge keys are `labelgroup:` and the row key, so the counts endpoint can patch
+them; a label id would name one member only.
+#}
+{% macro label_group_node(group, depth, drawerClose) %}
+    {% import _self as macros %}
+    {% set children = label_group_children(group) %}
+    {% set _label = group.members|first %}
+    {# Kept apart (User::$labelsApart), a row is one mailbox's label and opens
+       that label; merged, the path, which opens every member's. #}
+    {% set _apart = app.user.labelsApart %}
+    {% set _href = _apart ? path('app_mail_label', { id: _label.id }) : path('app_mail_label_path', { path: group.path }) %}
+    {% set _unreadHref = _apart ? path('app_mail_label', { id: _label.id, unread: 1 }) : path('app_mail_label_path', { path: group.path, unread: 1 }) %}
+
+    {% if children|length > 0 %}
+        {% set _treeKey = 'label:' ~ group.path %}
+        <details class="group/tree"
+                 data-collapse-key="{{ _treeKey }}"
+                 data-action="toggle->ui--sidebar#rememberCollapse"
+                 data-collapse-saved="{{ sidebarCounts.isCollapsed(_treeKey) ? 'closed' : 'open' }}"
+                 {{ sidebarCounts.isCollapsed(_treeKey) ? '' : 'open' }}>
+            <summary class="nav-item group/label flex items-center gap-1 cursor-pointer list-none
+                            transition-colors {{ sidebar_row_state(_href) }}"
+                     {{ macros.drop_target(_label.id) }}
+                     data-nav-tier="tree"
+                     aria-expanded="{{ sidebarCounts.isCollapsed(_treeKey) ? 'false' : 'true' }}"
+                     data-ui--sidebar-target="collapseSummary"
+                     style="--label-depth: {{ depth * 14 }}px">
+                <i class="sym sym-chevron-right text-[9px] text-ink-faint w-3
+                          transition-transform group-open/tree:rotate-90" aria-hidden="true"></i>
+                {{ macros.label_mark(_label, group.color) }}
+                <a href="{{ _href }}"
+                   {{ macros.list_frame() }}
+                   class="flex-1 flex items-center justify-between gap-2 truncate"
+                   data-ui--sidebar-target="link"
+                   data-action="{{ drawerClose }}">
+                    <span class="min-w-0 flex items-center gap-1.5">
+                        <span class="truncate">{{ group.name }}</span>
+                        {{ macros.label_group_owner(group, _apart) }}
+                        {{ macros.label_new_dot(_label) }}
+                    </span>
+                </a>
+                {# Open, the row counts its own mail; shut, its tree's — see
+                   label_node for why both are drawn and which one shows. #}
+                <span class="contents [details:not([open])>summary>&]:hidden">
+                    {{ macros.unread_badge(label_group_unread(group), 'labelgroup:' ~ group.key,
+                        _unreadHref) }}
+                </span>
+                <span class="hidden [details:not([open])>summary>&]:contents">
+                    {{ macros.unread_badge(label_group_tree_unread(group), 'labelgrouptree:' ~ group.key) }}
+                </span>
+                {{ macros.label_row_edit(group) }}
+            </summary>
+            <div class="nav-rows">
+                {% for child in children %}
+                    {{ macros.label_group_node(child, depth + 1, drawerClose) }}
+                {% endfor %}
+            </div>
+        </details>
+    {% else %}
+        <div class="nav-item group/label flex items-center gap-2 transition-colors {{ sidebar_row_state(_href) }}"
+             {{ macros.drop_target(_label.id) }}
+             data-nav-tier="tree"
+             style="--label-depth: {{ depth * 14 + 16 }}px">
+            {{ macros.label_mark(_label, group.color) }}
+            <a href="{{ _href }}"
+               {{ macros.list_frame() }}
+               class="flex-1 flex items-center justify-between gap-2 truncate min-w-0"
+               data-ui--sidebar-target="link"
+               data-action="{{ drawerClose }}">
+                <span class="min-w-0 flex items-center gap-1.5">
+                    <span class="truncate">{{ group.name }}</span>
+                    {{ macros.label_group_owner(group, _apart) }}
+                </span>
+            </a>
+            {{ macros.unread_badge(label_group_unread(group), 'labelgroup:' ~ group.key,
+                _unreadHref) }}
+            {{ macros.label_row_edit(group) }}
         </div>
     {% endif %}
 {% endmacro %}
@@ -873,7 +1011,12 @@ controller instead — the scroll position and which trees are open.
            flat labels pushing the accounts off the bottom of the nav is the
            case this exists for, and per-label collapse does nothing for it. #}
         {% set _labelsCollapsed = sidebarCounts.isCollapsed(constant('App\\Entity\\User\\User::SIDEBAR_SECTION_LABELS')) %}
-        {% set labelTree = sidebarCounts.userLabelTree()|filter(node => in_labels(node)) %}
+        {# Merged (#1347), LABELS is a row per path over the labels of every
+           mailbox in the reader's inbox (label_groups()); by account (#690),
+           each mailbox lists its own under it and LABELS keeps the reader's
+           labels that are on no account yet. #}
+        {% set _byAccount = app.user.labelsByAccount %}
+        {% set labelTree = _byAccount ? sidebarCounts.userLabelTree()|filter(node => in_labels(node)) : label_groups() %}
 
         {# Listed by account (#690), LABELS holds only labels that are on no
            account yet, and none is the usual state: the section is left out
@@ -908,7 +1051,7 @@ controller instead — the scroll position and which trees are open.
                    patches it by data-count-key like every other badge — a
                    collapsed section that stopped being patched would show a
                    number from three syncs ago the moment it was reopened. #}
-                <span class="group-open/section:hidden">{{ macros.unread_badge(sidebarCounts.unreadInLabels(), 'labels:unread') }}</span>
+                <span class="group-open/section:hidden">{{ macros.unread_badge(app.user.labelsByAccount ? sidebarCounts.unreadInLabels() : label_groups_unread(), 'labels:unread') }}</span>
 
                 {% endblock %}
                 {% block actions %}
@@ -932,7 +1075,11 @@ controller instead — the scroll position and which trees are open.
                     <p class="px-3 text-xs text-ink-faint" data-nav-tier="tree">{{ 'sidebar.labels.none'|trans }}</p>
                 {% else %}
                     {% for node in labelTree %}
-                        {{ macros.label_node(node, 0, _drawerClose) }}
+                        {% if _byAccount %}
+                            {{ macros.label_node(node, 0, _drawerClose) }}
+                        {% else %}
+                            {{ macros.label_group_node(node, 0, _drawerClose) }}
+                        {% endif %}
                     {% endfor %}
                 {% endif %}
             </div>

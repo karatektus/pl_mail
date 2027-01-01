@@ -36,11 +36,14 @@ class SharedMailboxPreferenceRepository extends ServiceEntityRepository
      * @param string $alias prefix for the subquery's own aliases, so it can be
      *                      used twice in one statement: DQL wants every alias
      *                      unique across the whole query (#1096)
+     * @param bool   $labels only those whose labels the member shows in their
+     *                      merged label list (showLabels, #1347)
      */
-    public static function placedDql(string $alias = 's'): string
+    public static function placedDql(string $alias = 's', bool $labels = false): string
     {
         return strtr(sprintf(
             'SELECT IDENTITY(_p.account) FROM %s _p WHERE _p.usr = :user AND _p.inbox IS NOT NULL AND _p.hidden = false'
+            . ($labels ? ' AND _p.showLabels = true' : '')
             . ' AND (EXISTS (SELECT _f.id FROM %s _f WHERE _f.teamFeatures = true)'
             . ' OR EXISTS (SELECT _a.id FROM App\\Entity\\Mail\\Account _a WHERE _a.id = IDENTITY(_p.account) AND _a.managed = false))'
             . ' AND EXISTS (SELECT _x.id FROM %s _x WHERE _x.account = _p.account'
