@@ -2707,6 +2707,10 @@ compose:
     status:
         deleted_elsewhere: "This scroll was scuttled elsewhere."
         deleted_elsewhere_kept: "This scroll was scuttled elsewhere. Yer words be still here and will be stowed as a new scroll. The cargo be gone; haul it aboard again if ye need it."
+        sent_elsewhere: 'This scroll has sailed.'
+        sent_elsewhere_kept: 'This scroll had already sailed. Yer words be stowed as a new scroll. The cargo be not in it; haul it aboard again if ye need it.'
+        being_sent: 'This scroll be settin'' sail'
+        being_sent_hint: 'It leaves yer unsent scrolls in a few seconds.'
         fetching: "Fishin' it out…"
         pending_many: "%count% more marks afore stowin'"
         pending_one: one more mark afore stowin'
@@ -6857,6 +6861,8 @@ thread_row:
         unavailable: 'Never sailed: yer mail port could not be reached'
     remove_label: 'Strike %label%'
     scheduled: 'Due %when%'
+    sending: 'Settin'' sail…'
+    draft_count: '%count% unsent scrolls'
     select: Pick it
     sheet:
         label: Things ye can do wi' this bottle

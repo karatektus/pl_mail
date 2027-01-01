@@ -2497,6 +2497,10 @@ compose:
     status:
         deleted_elsewhere: 'Este rascunho foi eliminado noutro local.'
         deleted_elsewhere_kept: 'Este rascunho foi eliminado noutro local. O seu texto continua aqui e é guardado como um novo rascunho. Os ficheiros anexados desapareceram; adicione-os novamente se precisar deles.'
+        sent_elsewhere: 'Esta mensagem foi enviada.'
+        sent_elsewhere_kept: 'Esta mensagem já tinha sido enviada. O que escreveu foi guardado como um novo rascunho. Os ficheiros anexados não estão incluídos; adicione-os novamente se precisar.'
+        being_sent: 'Esta mensagem está a ser enviada'
+        being_sent_hint: 'Sai dos rascunhos dentro de alguns segundos.'
         fetching: 'A obter…'
         pending_many: 'faltam %count% caracteres para guardar'
         pending_one: 'falta um caráter para guardar'
@@ -6251,6 +6255,8 @@ thread_row:
         unavailable: 'Não enviada: não foi possível contactar o seu fornecedor de email'
     remove_label: 'Remover %label%'
     scheduled: 'Agendada %when%'
+    sending: 'A enviar…'
+    draft_count: '%count% rascunhos'
     select: 'Selecionar'
     sheet:
         label: 'Ações para esta conversa'

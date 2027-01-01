@@ -1,0 +1,17 @@
+{#
+A draft opened while it is on its way out: sent, and held for the undo window.
+
+A window opened now would outlive the draft in it, so this says what is
+happening instead. The same card, in the same slot, as _no_account.html.twig.
+#}
+<turbo-frame id="{{ app.request.headers.get('Turbo-Frame') ?: 'compose_dock' }}">
+<div data-enter="fade" role="status"
+     class="relative w-80 rounded-xl border border-line bg-surface shadow-lg p-6 text-center">
+    <button type="button" data-action="compose--dock#dismiss"
+            class="absolute top-2.5 right-3 text-ink-faint hover:text-ink transition-colors"
+            aria-label="{{ 'compose.open_failed.dismiss'|trans }}">&times;</button>
+
+    <h2 class="text-base font-semibold text-ink">{{ 'compose.status.being_sent'|trans }}</h2>
+    <p class="mt-1.5 text-sm text-ink-muted">{{ 'compose.status.being_sent_hint'|trans }}</p>
+</div>
+</turbo-frame>

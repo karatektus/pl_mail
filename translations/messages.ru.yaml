@@ -2673,6 +2673,10 @@ compose:
     status:
         deleted_elsewhere: "Этот черновик удалили в другом месте."
         deleted_elsewhere_kept: "Этот черновик удалили в другом месте. Ваш текст по-прежнему здесь и сохраняется как новый черновик. Прикреплённые файлы пропали; добавьте их снова, если они нужны."
+        sent_elsewhere: 'Это письмо отправлено.'
+        sent_elsewhere_kept: 'Это письмо уже было отправлено. Написанное вами сохранено как новый черновик. Вложений в нём нет; при необходимости добавьте их снова.'
+        being_sent: 'Это письмо отправляется'
+        being_sent_hint: 'Через несколько секунд оно исчезнет из черновиков.'
         fetching: "Загружаем…"
         pending_many: "Ещё %count% символов до сохранения"
         pending_one: Ещё один символ до сохранения
@@ -6659,6 +6663,8 @@ thread_row:
         unavailable: 'Не отправлено: не удалось связаться с почтовым провайдером'
     remove_label: 'Убрать %label%'
     scheduled: 'Запланировано на %when%'
+    sending: 'Отправляется…'
+    draft_count: 'Черновиков: %count%'
     select: Выбрать
     # The long-press sheet's own names: its dialog label, and the entry that ticks the row.
     sheet:

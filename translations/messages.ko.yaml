@@ -2512,6 +2512,10 @@ compose:
     status:
         deleted_elsewhere: "이 임시 메일은 다른 곳에서 삭제되었습니다."
         deleted_elsewhere_kept: "이 임시 메일은 다른 곳에서 삭제되었습니다. 작성한 내용은 그대로 있으며 새 임시 메일로 저장됩니다. 첨부파일은 사라졌으니 필요하면 다시 추가하세요."
+        sent_elsewhere: '이 메시지를 보냈습니다.'
+        sent_elsewhere_kept: '이 메시지는 이미 보낸 메시지입니다. 작성한 내용은 새 임시 메일로 저장되었습니다. 첨부파일은 포함되지 않으니 필요하면 다시 추가하세요.'
+        being_sent: '이 메시지를 보내는 중입니다'
+        being_sent_hint: '몇 초 후 임시 메일에서 사라집니다.'
         fetching: '가져오는 중…'
         pending_many: '저장할 글자가 %count%자 남았습니다.'
         pending_one: '저장할 글자가 1자 남았습니다.'
@@ -6275,6 +6279,8 @@ thread_row:
         unavailable: '메일 서비스에 연결할 수 없어 보내지 못했습니다'
     remove_label: '%label% 라벨 제거'
     scheduled: '%when% 발송 예약'
+    sending: '보내는 중…'
+    draft_count: '임시 메일 %count%개'
     select: 선택
     sheet:
         label: '이 대화에서 가능한 작업'

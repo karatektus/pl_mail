@@ -3510,6 +3510,7 @@ export default class extends Controller {
         }
 
         let exists = true;
+        let sent   = false;
 
         try {
             const response = await fetch(`/compose/draft-exists/${id}`, {
@@ -3518,7 +3519,10 @@ export default class extends Controller {
 
             // Anything but an answer is not one: the window stays.
             if (true === response.ok) {
-                exists = false !== (await response.json()).exists;
+                const answer = await response.json();
+
+                exists = false !== answer.exists;
+                sent   = true === answer.sent;
             }
         } catch {
             return;
@@ -3530,21 +3534,24 @@ export default class extends Controller {
             return;
         }
 
-        this._draftIsGone();
+        this._draftIsGone(sent);
     }
 
     /**
-     * The draft behind this window has been deleted somewhere else. The window
-     * goes with it, unless there is writing in it the server never had: that
-     * exists nowhere but on this screen, so it is kept and saved as a new
-     * draft.
+     * The draft behind this window has been deleted somewhere else, or sent.
+     * The window goes with it, unless there is writing in it the server never
+     * had: that exists nowhere but on this screen, so it is kept and saved as
+     * a new draft.
      */
-    _draftIsGone() {
+    _draftIsGone(sent = false) {
         const id = this._messageId();
 
         if (false === this._hasUnsavedWriting()) {
-            showToast(this._t('deletedElsewhere', 'This draft was deleted somewhere else.'));
-            this._removeWindow(id);
+            showToast(true === sent
+                ? this._t('sentElsewhere', 'This message has been sent.')
+                : this._t('deletedElsewhere', 'This draft was deleted somewhere else.'));
+            // A sent message keeps its place in the conversation.
+            this._removeWindow(true === sent ? null : id);
 
             return;
         }
@@ -3574,18 +3581,22 @@ export default class extends Controller {
             this.attachmentsTarget.innerHTML = '';
         }
 
-        showToast(this._t('deletedElsewhereKept', 'This draft was deleted somewhere else. Your text is saved as a new draft.'));
+        showToast(true === sent
+            ? this._t('sentElsewhereKept', 'This message had already been sent. What you wrote is saved as a new draft.')
+            : this._t('deletedElsewhereKept', 'This draft was deleted somewhere else. Your text is saved as a new draft.'));
         this._scheduleAutosave();
     }
 
-    /** Take the window away, and the row its draft had in the conversation. */
+    /** Take the window away, and the row its draft had in the conversation; null leaves the row. */
     _removeWindow(id) {
         clearTimeout(this.#autosaveTimer);
         this._unsaved = false;
 
         const frame = this.element.closest('turbo-frame');
 
-        document.getElementById(`thread_message_${id}`)?.remove();
+        if (null !== id) {
+            document.getElementById(`thread_message_${id}`)?.remove();
+        }
 
         if (null !== frame) {
             frame.innerHTML = '';
