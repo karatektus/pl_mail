@@ -296,7 +296,6 @@ final readonly class DraftPersister
                 'UTF-8',
             );
             $block = $document->createElement('div');
-            $block->appendChild($document->createElement('br'));
 
             foreach (preg_split('/\s*\R\s*/u', trim($text)) ?: [] as $line) {
                 $row              = $document->createElement('div');
