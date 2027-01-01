@@ -3757,7 +3757,27 @@ label:
     menu:
         create: Create new
         empty: No labels yet.
+    move_folders:
+        body: '“%name%” is no folder yet on these accounts. Moving the mail there makes the folder on the mail server:'
+        create: 'Create folders and move'
+        failed: 'The folder could not be made on %account%: %error%'
+        hint: 'Other mail apps see the folder too. It is made at the top level, or inside its parent’s folder.'
+        skip: 'Move only where it exists'
+        title: 'Create folders?'
     remove_filter: "Remove the filter “%name%”"
+    row:
+        color: 'Colour in your list'
+        color_help: 'Only for you. The mailboxes’ labels keep their own colours.'
+        color_labels: 'The label’s own'
+        edit_member: 'Edit'
+        hidden: 'Hide from my list'
+        hidden_help: 'Only for you. Settings → Labels shows it again.'
+        members: 'In these mailboxes'
+        open: 'Your own colour and hiding for it…'
+        saved: 'Saved for your list.'
+        shown: 'Back in your list.'
+        title: 'Label in your list'
+        yours: 'Yours, on no mailbox yet'
     updated: Label updated.
     visibility:
         hidden: Label is now hidden.
@@ -5357,7 +5377,6 @@ settings:
         add_action: Add action
         add_condition: Add condition
         add_group: Add group
-        all_accounts: All accounts
         count: '%count% filters'
         count_capped: 'Matches %count%+ existing messages'
         count_error: Not a usable filter yet
@@ -5467,6 +5486,9 @@ settings:
             queued: 'Queued…'
             running: 'Applying… %count% so far'
         run_confirm: 'Apply "%name%" to mail you already have? This can move and relabel a lot of messages at once.'
+        runs_nowhere: 'Runs nowhere'
+        runs_on: 'Runs on'
+        runs_on_help: 'A copy runs on each mailbox ticked. Mailboxes whose filters somebody else manages are not listed.'
         saved: Filter saved.
         spam_rule_name: 'Spam: %sender%'
         stop: Stop after this filter
@@ -6128,7 +6150,18 @@ settings:
             hint: 'Lists folders in the merged Labels section too, beside their place under each account. Only for the merged list: with labels by account, everything is under its account already.'
             title: 'Folders in Labels'
         heading: Labels
+        hidden_rows:
+            show: 'Show'
+            title: 'Hidden from your list'
         hide: Hide label
+        listing:
+            apart: 'Apart'
+            apart_hint: 'Each mailbox’s labels in the Labels section, with the mailbox’s name beside them.'
+            by_account: 'By account'
+            by_account_hint: 'Each account’s labels under that account, beside its folders. The Labels section keeps only labels that are on no account yet.'
+            title: 'How labels are listed'
+            together: 'Together'
+            together_hint: 'One row for each label name, across the mailboxes in your inbox. Opening it shows the mail of all of them.'
         seg:
             off: 'Off'
             on: 'On'
@@ -6266,6 +6299,8 @@ settings:
         inbox_none: 'Only under Shared mailboxes'
         inbox_off: 'Its mail no longer shows in your inbox'
         inbox_on: 'Its mail now shows in your inbox'
+        labels_off: 'Its labels no longer show with yours'
+        labels_on: 'Its labels now show with yours'
         moved: 'Order saved'
         nickname: 'Your name for it'
         nickname_help: 'Blank uses the owner''s name. Only you see it.'
@@ -6275,6 +6310,7 @@ settings:
         sender_name_help:
             as: 'Recipients see this name on what you send from the mailbox. Blank uses the mailbox''s name.'
             on_behalf: 'Shown as "%name% on behalf of the mailbox". Blank uses your own name.'
+        show_labels: 'Show its labels with yours'
         signature: 'Your signature'
         signature_help: 'Used when you write from this mailbox. Empty uses the mailbox''s signature.'
         signature_placeholder: 'The mailbox''s signature'
