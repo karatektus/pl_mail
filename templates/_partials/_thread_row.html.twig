@@ -969,7 +969,9 @@ be a worse regression than the one this feature fixes.
                     row-line:flex-row-reverse row-line:items-center row-line:justify-end row-line:gap-0.5
                     row-line:self-center row-line:w-40">
 
-            <div class="relative flex items-center justify-end w-full h-5 row-line:h-6 row-line:w-auto row-line:flex-1">
+            {# Positioned, so it lies over the row's own link: it lets the
+               pointer through, and the strip in it takes its own back. #}
+            <div class="pointer-events-none relative flex items-center justify-end w-full h-5 row-line:h-6 row-line:w-auto row-line:flex-1">
                 {# The paperclip rides with the date: wide, it sits just inboard
                    of it and vanishes with it when the hover actions take the
                    row over. Leaving it outside meant it stayed put underneath
