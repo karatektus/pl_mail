@@ -81,6 +81,7 @@ final class ThreadRows implements ResetInterface
         private readonly Security $security,
         private readonly SenderPictures $senderPictures,
         private readonly MessageListRepository $emails,
+        private readonly SendsUnderWay $underWay,
     ) {
     }
 
@@ -151,6 +152,16 @@ final class ThreadRows implements ResetInterface
         }
 
         $this->emails->preloadForRows($messages);
+
+        $drafts = [];
+
+        foreach ($messages as $message) {
+            if (true === $message->isDraft() && null !== $message->id) {
+                $drafts[] = $message->id;
+            }
+        }
+
+        $this->underWay->preload($drafts);
 
         $this->senderPictures->preload(array_map(static fn (Message $message): ?string => $message->fromAddress, $messages));
     }
@@ -358,6 +369,18 @@ final class ThreadRows implements ResetInterface
             $narrowed[$threadId] = count($kept) < count($messages);
             $byThread[$threadId] = $kept;
         }
+
+        $drafts = [];
+
+        foreach ($byThread as $messages) {
+            foreach ($messages as $message) {
+                if (true === $message->isDraft && null !== $message->id) {
+                    $drafts[] = $message->id;
+                }
+            }
+        }
+
+        $this->underWay->preload($drafts);
 
         $latestIds = [];
 

@@ -123,9 +123,9 @@ final class SidebarFoldersUnderAccountsTest extends WebTestCase
         $this->tag('Later');
         $this->seedLabel('Someday');
 
-        self::assertSame('0', $this->checkedIn('by_account'), 'off by default');
+        self::assertSame('together', $this->checkedIn('listing'), 'together by default');
 
-        $this->switchView('by_account', true);
+        $this->switchView('listing', true, 'by_account');
 
         self::assertTrue($this->em->find(User::class, $this->user->id)?->labelsByAccount);
 
@@ -275,12 +275,12 @@ final class SidebarFoldersUnderAccountsTest extends WebTestCase
     }
 
     /** What settings--toggle posts when a segment is picked, and what it gets back. */
-    private function switchView(string $key, bool $on): void
+    private function switchView(string $key, bool $on, ?string $value = null): void
     {
         $crawler = $this->client->request('GET', '/settings/labels');
         $token   = (string) $crawler->filter('#card-label-view [data-settings--toggle-token-value]')->attr('data-settings--toggle-token-value');
 
-        $this->client->request('POST', '/settings/labels/view', ['key' => $key, 'enabled' => $on ? '1' : '0', '_token' => $token]);
+        $this->client->request('POST', '/settings/labels/view', ['key' => $key, 'enabled' => $on ? '1' : '0', 'value' => $value ?? ($on ? '1' : '0'), '_token' => $token]);
 
         self::assertResponseIsSuccessful();
 

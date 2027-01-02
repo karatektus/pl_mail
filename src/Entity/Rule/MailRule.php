@@ -77,6 +77,21 @@ class MailRule
     public array $conditions = [];
 
     /**
+     * The person's rule this mailbox's rule was copied from (#1347), while the
+     * two still say the same thing.
+     *
+     * A rule for every account belongs to its author and runs nowhere itself
+     * once each of their mailboxes owns its labels: each mailbox runs its own
+     * copy (MailboxRules). The link is what keeps the copies one filter, so an
+     * edit by the author can reach all of them and the filter list can show
+     * them as one. Set null, not cascaded, when the person's rule goes: the
+     * mailbox's copy is the mailbox's and stays.
+     */
+    #[ORM\ManyToOne(targetEntity: self::class)]
+    #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
+    public ?self $template = null;
+
+    /**
      * @var list<array<string,mixed>> list of {type, ...}
      */
     #[ORM\Column(type: Types::JSONB, options: ['default' => '[]'])]
@@ -127,9 +142,18 @@ class MailRule
         get => $this->usr ?? $this->account?->usr;
     }
 
-    /** True when this rule should be considered for a message of $account. */
+    /**
+     * True when this rule should be considered for a message of $account.
+     *
+     * A person's rule never on a mailbox that owns its labels: that one runs
+     * its own rules, the person's copies among them (#1347).
+     */
     public function appliesTo(Account $account): bool
     {
+        if (null !== $this->usr && true === $account->ownsLabels) {
+            return false;
+        }
+
         return null === $this->account || $this->account === $account;
     }
 }

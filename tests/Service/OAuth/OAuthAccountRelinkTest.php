@@ -351,6 +351,7 @@ final class OAuthAccountRelinkTest extends KernelTestCase
             $container->get('App\Service\Mail\AccountServiceSwitch'),
             new GmailApiClient($http, $container->get(OAuthTokenManager::class), new GmailQuotaPacer(new MockClock())),
             $container->get('App\Service\Policy\MailboxCreationGuard'),
+            $container->get('App\Service\Label\MailboxLabels'),
         );
     }
 

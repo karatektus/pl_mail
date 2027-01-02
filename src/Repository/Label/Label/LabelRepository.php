@@ -7,8 +7,10 @@ namespace App\Repository\Label\Label;
 use App\Repository\Label\LabelBinding\LabelBindingRepository;
 
 use App\Domain\Enum\Mail\LabelRole;
+use App\Repository\Mail\SharedMailboxPreference\SharedMailboxPreferenceRepository;
 use App\Entity\Mail\Account;
 use App\Entity\Label\Label;
+use App\Entity\User\User;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
@@ -268,6 +270,70 @@ class LabelRepository extends ServiceEntityRepository
             ->addOrderBy('sortName', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
+    }
+
+    /**
+     * The custom labels one owner has — a mailbox's, or a person's that are on
+     * no mailbox of their own — with their parents, so a full path needs no
+     * more reads. What LabelForMailbox looks a path up in (#1347).
+     *
+     * @return list<Label>
+     */
+    public function findCustomOfOwner(User|Account $owner): array
+    {
+        $qb = $this->createQueryBuilder('label')
+            ->addSelect('parent')
+            ->leftJoin('label.parent', 'parent')
+            ->where('label.role IS NULL');
+
+        if ($owner instanceof Account) {
+            $qb->andWhere('label.account = :owner');
+        } else {
+            $qb->andWhere('label.usr = :owner');
+        }
+
+        /** @var list<Label> $labels */
+        $labels = $qb->setParameter('owner', $owner)->getQuery()->getResult();
+
+        return $labels;
+    }
+
+    /**
+     * The visible custom labels a person's merged label list is made of
+     * (#1347): their own, and those of the mailboxes whose mail is in their
+     * inbox — the inbox's own condition (MessageThreadListCriteria::
+     * inboxReaders()), less the shared mailboxes whose labels the reader
+     * switched off (SharedMailboxPreference::$showLabels). LabelGroups groups
+     * them by path.
+     *
+     * One statement: the mailboxes are a join here rather than a list read
+     * first, because the sidebar asks this on every page and the budget in
+     * ThreadListQueryBudgetTest counts each read.
+     *
+     * Custom only: system labels are one per person and drawn as the system
+     * rows. Parents are loaded with the rows, because LabelGroups reads every
+     * label's full path and a lazy parent is a query per label.
+     *
+     * @return list<Label>
+     */
+    public function findCustomForLabelList(UserInterface $user): array
+    {
+        /** @var list<Label> $labels */
+        $labels = $this->createQueryBuilder('label')
+            ->addSelect('parent')
+            ->leftJoin('label.parent', 'parent')
+            ->leftJoin('label.account', 'a')
+            ->where('label.role IS NULL')
+            ->andWhere('label.isVisible = true')
+            ->andWhere(sprintf(
+                'label.usr = :user OR (a.mailEnabled = true AND ((a.usr = :user AND a.hidden = false) OR a.id IN (%s)))',
+                SharedMailboxPreferenceRepository::placedDql('s', labels: true),
+            ))
+            ->setParameter('user', $user)
+            ->getQuery()
+            ->getResult();
+
+        return $labels;
     }
 
     /**

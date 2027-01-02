@@ -421,6 +421,11 @@
         {% block body_values %}{% endblock %}
     {% endif %}
 >
+    {# iOS 26+ Home Screen apps blur the top of the page unless a fixed
+       element sits at the top edge (#1307). This strip is that element: it
+       tells WebKit the status bar's colour and paints nothing. Shown only in
+       the standalone app on a touch screen; see app.css. #}
+    <div data-ios-top aria-hidden="true"></div>
     {% block body %}{% endblock %}
     {% block javascripts_body %}{% endblock %}
     {% include '_partials/_modal.html.twig' %}

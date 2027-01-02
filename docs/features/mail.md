@@ -202,9 +202,10 @@ Its calendars, task lists and address books are shared with it: see
 A shared mailbox's labels and folders are its own, not any one person's. Everybody it is shared with
 sees them under the mailbox in the sidebar, and they stay when somebody's access is taken away.
 
-When a mailbox is first shared, the labels its owner had on it become the mailbox's. A label the
-owner also uses on other accounts is split: the mailbox gets its own by that name, with its mail, and
-the owner keeps theirs on the other accounts. The owner's rules go to the mailbox too (see below).
+Every mailbox owns its labels this way, shared or not. With the update that made it so, a label
+somebody used on several of their accounts was split: each mailbox got its own by that name, with its
+mail. A label that is on no mail yet stays the person's who made it. Their rules went to the
+mailboxes too (see below).
 
 With **Organize** you put its labels on its mail and take them off, use **Move to**, and make,
 rename, recolour or delete its labels. With **Read** you see them and open their lists. A label of
@@ -215,9 +216,10 @@ labels.
 ### Rules in a shared mailbox
 
 A shared mailbox's filters are its own as well. They run on its mail for everybody, and nobody's
-personal filters do, its owner's included. When the mailbox is first shared, the owner's filters for
-that mailbox alone move to it. Their filters for every account are copied onto it, pointed at its
-labels, and the owner keeps the originals for their other accounts.
+personal filters do, its owner's included. Every mailbox has its own filters, shared or not. With
+the update that made it so, a filter for one mailbox alone moved to it, and a filter for every
+account was copied onto each mailbox, pointed at its labels. A mailbox added later gets its copies
+when it is added.
 
 Anybody with **Manage** finds the mailbox's filters under **Settings → Filters**, below their own, and
 adds, edits, reorders, pauses, applies or deletes them there. A mailbox's filter uses its labels;
@@ -891,11 +893,37 @@ Labels** in **Settings → Labels** to list folders there too, where they wear a
 dot. Folders are made, renamed and deleted in the account's own folder list, never by making or
 renaming a label; see [Folders](accounts.md#folders).
 
+### Labels from several mailboxes
+
+Every mailbox has its own labels, so two accounts with an "Invoices" label have two labels. The
+LABELS section still lists them once: one row for each name, across your own accounts and the
+shared mailboxes you put in your inbox. Opening the row shows the mail of all of them, and its number
+counts all of them. Names that differ only in capitals are the same row.
+
+- **Settings → Labels → Labels in the sidebar** chooses how labels are listed: **Together**, one row
+  for each name; **Apart**, each mailbox's labels in LABELS with the mailbox's name beside them; or
+  **By account**, under each account (see below).
+- The pencil beside a row opens the row as you see it: a colour of your own for it, and **Hide from my
+  list**. Both are only for you; the mailboxes' labels keep their own colours and stay shown for
+  everybody else. A row you hid is listed in **Labels in the sidebar**, with **Show** to bring it
+  back. The same dialog lists the mailboxes the label is in, with **Edit** for each one you may
+  change, which changes that mailbox's label for everybody who reads it.
+- **Label as**, and dragging mail onto a row, put each mailbox's own label on its mail. A mailbox
+  without that label gets one, with the same name and colour, as long as you may organize it; a label
+  of yours that is on no mail yet works the same way and stays in your list. **Move to** a row moves
+  each mailbox's mail to its own label or folder of that name. Where a Gmail mailbox has none, the
+  label is made. Where a plain IMAP or Outlook mailbox has none, plMail asks first, because that means
+  a new folder on the mail server that other mail apps see too: **Create folders and move**, or **Move
+  only where it exists**, which leaves that mailbox's mail where it is. Moving a whole list at once
+  does not ask and leaves it where it is. To tag IMAP mail without moving it, use **Label as**.
+- For a mailbox shared with you, **Show its labels with yours**, beside the inbox it is in under
+  **Settings → Accounts → Shared with you**, decides whether its labels join your rows. Switched
+  off, its mail stays in your inbox and its labels stay under the mailbox.
+
 ### Labels by account
 
-A label with the same name on several accounts is one label in plMail: "Sports" on two Gmail
-accounts is listed once, and opening it shows both accounts' mail. Switch on **Labels by account** in
-**Settings → Labels** to list labels under their account instead. Each account in the sidebar then
+Choose **By account** under **Settings → Labels → Labels in the sidebar** to list labels under their
+account instead. Each account in the sidebar then
 shows all of its labels, beside its folders, nested as on the account itself; a label wears its
 colour dot, and a folder none. The LABELS section keeps only labels that are on no account yet, and is left out while there are
 none.
@@ -2234,6 +2262,11 @@ composer closes on its own. Either way the message then takes its place in the c
 it was a **forward**, which starts a conversation of its own and is therefore found in **Sent**
 rather than under the mail it was forwarded from — and a draft sent from the **Drafts** list leaves
 that list.
+
+Until the hold is over the message still has its row in **Drafts**, which says **Sending…**. Opening
+it there shows a note instead of the editor. A window already open on that draft in another tab closes
+once the mail has gone; if you had typed something since, that text is kept as a new draft, without
+the attached files. A conversation with more than one draft says how many on its row.
 
 Cancelling says nothing. The draft coming back with everything in it — recipients, subject, body,
 attachments — is the confirmation, and it is the same in both composers.

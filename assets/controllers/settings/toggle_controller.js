@@ -49,6 +49,8 @@ export default class extends Controller {
         const body = new FormData();
         body.append("key", segment.dataset.key);
         body.append("enabled", enabled ? "1" : "0");
+        // A choice of more than On and Off sends the option too.
+        body.append("value", segment.value);
         body.append("_token", this.tokenValue);
 
         try {

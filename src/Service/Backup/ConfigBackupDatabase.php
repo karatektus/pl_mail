@@ -1124,6 +1124,8 @@ final readonly class ConfigBackupDatabase
         $row->customColor = is_string($customColor) && 1 === preg_match(Account::CUSTOM_COLOR_PATTERN, $customColor) ? strtolower($customColor) : null;
         $row->sortOrder   = is_int($values['sortOrder'] ?? null) ? $values['sortOrder'] : 0;
         $row->inbox       = is_int($place) && isset($inboxes[$place]) ? $inboxes[$place] : null;
+        // Its labels in the merged list (#1347); a backup from before says on.
+        $row->showLabels  = false !== ($values['showLabels'] ?? true);
 
         // Sending (#1004). The signature comes back as the account signatures
         // in the same backup do; both were sanitised when they were saved.
@@ -1498,6 +1500,7 @@ final readonly class ConfigBackupDatabase
                 'customColor' => $row->customColor,
                 'sortOrder'   => $row->sortOrder,
                 'inbox'       => false === $place ? null : $place,
+                'showLabels'  => $row->showLabels,
                 'senderName'  => $row->senderName,
                 'signature'   => $row->signature,
             ];

@@ -2512,6 +2512,10 @@ compose:
     status:
         deleted_elsewhere: "이 임시 메일은 다른 곳에서 삭제되었습니다."
         deleted_elsewhere_kept: "이 임시 메일은 다른 곳에서 삭제되었습니다. 작성한 내용은 그대로 있으며 새 임시 메일로 저장됩니다. 첨부파일은 사라졌으니 필요하면 다시 추가하세요."
+        sent_elsewhere: '이 메시지를 보냈습니다.'
+        sent_elsewhere_kept: '이 메시지는 이미 보낸 메시지입니다. 작성한 내용은 새 임시 메일로 저장되었습니다. 첨부파일은 포함되지 않으니 필요하면 다시 추가하세요.'
+        being_sent: '이 메시지를 보내는 중입니다'
+        being_sent_hint: '몇 초 후 임시 메일에서 사라집니다.'
         fetching: '가져오는 중…'
         pending_many: '저장할 글자가 %count%자 남았습니다.'
         pending_one: '저장할 글자가 1자 남았습니다.'
@@ -3130,6 +3134,7 @@ form:
         hint: 'PNG, JPEG, GIF 또는 WebP'
     select:
         no_results: '검색 결과가 없습니다.'
+    back: '뒤로'
     cancel: 취소
     submit: 저장
 confirm_dialog:
@@ -3361,6 +3366,7 @@ label:
         color: 색상
         delete: '라벨 삭제'
         delete_hint: '모든 계정에서 이 라벨과 하위 라벨을 삭제합니다. 메일과 다른 라벨은 그대로 유지됩니다.'
+        delete_hint_mailbox: '삭제하면 %account%에서 이 라벨과 그 아래의 라벨이 모두 제거됩니다. 다른 메일함에 있는 같은 이름의 라벨은 남습니다. 이 라벨이 붙은 메일은 다른 라벨을 유지하며 삭제되지 않습니다.'
         edit_title: '라벨 수정'
         name: 이름
         no_color: 없음
@@ -3393,7 +3399,27 @@ label:
     menu:
         create: '새로 만들기'
         empty: '아직 라벨이 없습니다.'
+    move_folders:
+        body: '“%name%”은(는) 이 계정들에서 아직 폴더가 아닙니다. 메일을 그곳으로 옮기면 메일 서버에 폴더가 만들어집니다:'
+        create: '폴더 만들고 이동'
+        failed: '%account%에 폴더를 만들 수 없습니다: %error%'
+        hint: '다른 메일 앱에서도 폴더가 보입니다. 최상위 또는 상위 항목의 폴더 안에 만들어집니다.'
+        skip: '있는 곳만 이동'
+        title: '폴더를 만들까요?'
     remove_filter: '‘%name%’ 필터 삭제'
+    row:
+        color: '내 목록에서의 색'
+        color_help: '나에게만 적용됩니다. 각 메일함의 라벨 색은 그대로입니다.'
+        color_labels: '라벨 자체 색'
+        edit_member: '편집'
+        hidden: '내 목록에서 숨기기'
+        hidden_help: '나에게만 적용됩니다. 설정 → 라벨에서 다시 표시할 수 있습니다.'
+        members: '이 라벨이 있는 메일함'
+        open: '내 색과 숨기기…'
+        saved: '내 목록에 저장했습니다.'
+        shown: '다시 목록에 표시합니다.'
+        title: '내 목록의 라벨'
+        yours: '내 라벨(아직 메일함 없음)'
     updated: '라벨을 수정했습니다.'
     visibility:
         hidden: '라벨을 숨겼습니다.'
@@ -4883,7 +4909,6 @@ settings:
         add_action: '작업 추가'
         add_condition: '조건 추가'
         add_group: '그룹 추가'
-        all_accounts: '모든 계정'
         count: '필터 %count%개'
         count_capped: '기존 메일 %count%통 이상 일치'
         count_error: '필터 설정 미완료'
@@ -4986,6 +5011,9 @@ settings:
             queued: '대기 중…'
             running: '적용 중 · 현재 %count%통'
         run_confirm: '‘%name%’ 필터를 기존 메일에도 적용할까요? 많은 메일이 한꺼번에 이동하거나 라벨이 바뀔 수 있습니다.'
+        runs_nowhere: '적용되는 곳 없음'
+        runs_on: '적용 대상'
+        runs_on_help: '체크한 각 메일함에서 사본이 동작합니다. 다른 사람이 필터를 관리하는 메일함은 표시되지 않습니다.'
         saved: '필터를 저장했습니다.'
         spam_rule_name: '스팸 · %sender%'
         stop: '이 필터 적용 후 중지'
@@ -5405,7 +5433,18 @@ settings:
             hint: '계정별 폴더를 통합 라벨 목록에도 표시합니다. 계정별 보기에서는 이미 각 계정 아래에 모두 표시되므로 통합 목록에만 적용됩니다.'
             title: '라벨 목록의 폴더'
         heading: 라벨
+        hidden_rows:
+            show: '표시'
+            title: '내 목록에서 숨긴 라벨'
         hide: '라벨 숨기기'
+        listing:
+            apart: '따로'
+            apart_hint: '각 메일함의 라벨을 라벨 섹션에 메일함 이름과 함께 표시합니다.'
+            by_account: '계정별'
+            by_account_hint: '각 계정의 라벨을 그 계정 아래 폴더 옆에 표시합니다. 라벨 섹션에는 계정이 없는 라벨만 남습니다.'
+            title: '라벨 표시 방식'
+            together: '합쳐서'
+            together_hint: '받은편지함의 모든 메일함에 걸쳐 라벨 이름마다 한 줄. 열면 모두의 메일을 보여 줍니다.'
         seg:
             'off': 끔
             'on': 켬
@@ -5536,6 +5575,8 @@ settings:
         inbox_none: '공유 메일함 아래에만 표시'
         inbox_off: '이 메일함의 메일이 더 이상 내 받은편지함에 표시되지 않습니다'
         inbox_on: '이제 이 메일함의 메일이 내 받은편지함에 표시됩니다'
+        labels_off: '더 이상 라벨을 함께 표시하지 않습니다'
+        labels_on: '이제 라벨을 함께 표시합니다'
         moved: '순서를 저장했습니다'
         nickname: '내가 부를 이름'
         nickname_help: '비워 두면 소유자가 정한 이름을 씁니다. 나에게만 보입니다.'
@@ -5545,6 +5586,7 @@ settings:
         sender_name_help:
             as: '이 메일함에서 보낸 메일에 받는 사람이 보게 되는 이름입니다. 비워 두면 메일함 이름을 씁니다.'
             on_behalf: '‘%name%(메일함 대리)’로 표시됩니다. 비워 두면 내 이름을 씁니다.'
+        show_labels: '이 메일함의 라벨을 내 라벨과 함께 표시'
         signature: '내 서명'
         signature_help: '이 메일함에서 메일을 쓸 때 사용합니다. 비워 두면 메일함의 서명을 씁니다.'
         signature_placeholder: '메일함의 서명'
@@ -6275,6 +6317,8 @@ thread_row:
         unavailable: '메일 서비스에 연결할 수 없어 보내지 못했습니다'
     remove_label: '%label% 라벨 제거'
     scheduled: '%when% 발송 예약'
+    sending: '보내는 중…'
+    draft_count: '임시 메일 %count%개'
     select: 선택
     sheet:
         label: '이 대화에서 가능한 작업'

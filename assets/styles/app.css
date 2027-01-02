@@ -5642,6 +5642,53 @@ html {
     box-shadow: none;
 }
 
+/* ═══ The iPhone Home Screen app's top edge (#1307) ═════════════════════════
+   Since iOS 26 a Home Screen web app gets a system blur over the status bar
+   and the first hundred-odd points of the page, unless WebKit finds a fixed
+   or sticky element at the top edge: it hit-tests the top centre, 4px down,
+   and wants a box at least 90% of the width and more than 10px tall. It then
+   fills the status bar with that box's computed background-color and drops
+   the blur. Our top bar is in the flow, inside the shell's padding, so
+   nothing qualified: the top bar sat blurred until a menu (fixed) opened.
+
+   The strip declares the colour and paints nothing. `background-clip: text`
+   on an empty box draws no background, but the computed background-color is
+   still what WebKit reads (boxes over 10px by 10px skip pixel sampling). An
+   earlier version painted the wallpaper behind the top bar instead; that
+   needed the scrim, the photo's `cover` sizing and a way out of the phone's
+   reading view, where it sat over the message toolbar, and still showed a
+   seam wherever any of those differed. A strip that paints nothing has no
+   seam to show.
+
+   The colour is the theme's surface, the same one the installed app's
+   theme-color uses on Android and desktop (appearance_app_theme_colours).
+   Every layout: the card layout's top bar is in the flow too. Top of the
+   stack, so a dialog or menu opening over it does not take the edge away and
+   hand it back on close; pointer-events none, so it never takes a tap.
+
+   (display-mode: standalone) because a Safari tab has no such blur, and
+   (pointer: coarse) keeps a desktop installed app out of it, where the strip
+   would be harmless but pointless. */
+[data-ios-top] {
+    display: none;
+}
+
+@media (display-mode: standalone) and (pointer: coarse) {
+    [data-ios-top] {
+        display: block;
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 12px;
+        z-index: 2147483647;
+        pointer-events: none;
+        background-color: rgb(var(--rgb-surface));
+        -webkit-background-clip: text;
+        background-clip: text;
+    }
+}
+
 /* ═══ The installed app without a title bar (#589) ══════════════════════════
    `html.app-titlebar` is set in app.html.twig while the installed app runs in
    window-controls-overlay: the reader hid Chrome's title bar, the page now

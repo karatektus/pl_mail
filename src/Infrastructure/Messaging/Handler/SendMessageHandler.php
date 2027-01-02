@@ -13,6 +13,7 @@ use App\Repository\Mail\Message\MessageRepository;
 use App\Repository\Mail\Message\MessageSendRepository;
 use App\Service\Imap\MessageSendService;
 use App\Service\Mail\SendAndArchive;
+use App\Service\Mail\SendsUnderWay;
 use App\Service\Mail\SendOutcomeNotifier;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
@@ -74,6 +75,7 @@ readonly class SendMessageHandler
         private SendOutcomeNotifier $outcomes,
         private SendAndArchive $sendAndArchive,
         private LoggerInterface $logger,
+        private SendsUnderWay $underWay,
     ) {}
 
     public function __invoke(SendMessageMessage $msg): void
@@ -284,6 +286,7 @@ readonly class SendMessageHandler
     {
         $this->releaseAfterFailure($messageId);
         $this->messageSendRepository->markSendFailed($messageId, $failure);
+        $this->underWay->end($messageId);
 
         $message = $this->messageRepository->find($messageId);
 

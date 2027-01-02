@@ -12,6 +12,8 @@ use App\Jmap\Protocol\Exception\MethodException;
 use App\Repository\Label\Label\LabelRepository;
 use App\Repository\Mail\Account\AccountRepository;
 use App\Repository\Rule\MailRule\MailRuleRepository;
+use App\Service\Label\LabelGroups;
+use App\Service\Rule\FilterCopies;
 use App\Service\Rule\MailboxRuleScopes;
 
 /**
@@ -26,6 +28,8 @@ final readonly class MailRuleScope
         private AccountRepository  $accounts,
         private LabelRepository    $labels,
         private MailboxRuleScopes  $mailboxes,
+        private LabelGroups        $groups,
+        private FilterCopies       $copies,
     ) {
     }
 
@@ -38,8 +42,14 @@ final readonly class MailRuleScope
     {
         $all = $this->rules->findForUserOrdered($user);
 
+        // Not the copies of the person's own filters (#1347): they are the
+        // filter's, and its runsOn says where they are.
         foreach ($this->mailboxes->manageable($user) as $mailbox) {
-            array_push($all, ...$this->rules->findForMailboxOrdered($mailbox));
+            foreach ($this->rules->findForMailboxOrdered($mailbox) as $rule) {
+                if (null === $rule->template?->usr || $rule->template->usr->id !== $user->id) {
+                    $all[] = $rule;
+                }
+            }
         }
 
         return $all;
@@ -100,9 +110,54 @@ final readonly class MailRuleScope
      */
     public function labelIds(User $user, ?Account $mailbox): array
     {
-        $labels = null === $mailbox ? $this->labels->findForUserTreeOrdered($user) : $this->mailboxes->labelsFor($mailbox);
+        // A person's filter names any row of their merged list, by any of its
+        // labels (#1347); each copy takes its mailbox's own with the path.
+        $labels = null === $mailbox
+            ? [...$this->labels->findRoleLabelsForUser($user), ...array_merge([], ...array_map(static fn ($group): array => $group->members, $this->groups->flattened($user, merged: true)))]
+            : $this->mailboxes->labelsFor($mailbox);
 
         return array_fill_keys(array_values(array_filter(array_map(static fn (Label $label): ?int => $label->id, $labels))), true);
+    }
+
+    /**
+     * Where each of the person's filters runs (#1347), by the filter's id.
+     *
+     * @param list<MailRule> $rules
+     *
+     * @return array<int, list<Account>>
+     */
+    public function runsOn(array $rules): array
+    {
+        return $this->copies->runsOn(array_values(array_filter($rules, static fn (MailRule $rule): bool => false === $rule->ofMailbox)));
+    }
+
+    /**
+     * A client's runsOn, as account ids: every one a mailbox whose filters
+     * the person edits.
+     *
+     * @return list<int>
+     */
+    public function runsOnIds(mixed $ids, User $user): array
+    {
+        $editable = array_map('intval', $this->mailboxIds($user));
+
+        if (false === is_array($ids) || false === array_is_list($ids)) {
+            throw new MethodException('invalidProperties', '"runsOn" must be a list of account ids.');
+        }
+
+        $clean = [];
+
+        foreach ($ids as $id) {
+            $number = is_string($id) && 1 === preg_match('/^\d{1,9}$/', $id) ? (int) $id : null;
+
+            if (null === $number || false === in_array($number, $editable, true)) {
+                throw new MethodException('invalidProperties', sprintf('"runsOn" names "%s", which is not a mailbox whose filters you manage.', is_scalar($id) ? (string) $id : 'null'));
+            }
+
+            $clean[] = $number;
+        }
+
+        return array_values(array_unique($clean));
     }
 
     /** Whose things a mailbox's rule counts and acts with: its owner (#1016). */

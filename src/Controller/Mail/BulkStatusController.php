@@ -11,20 +11,25 @@ use App\Domain\Enum\Job\JobKind;
 use App\Domain\Enum\Mail\LabelRole;
 use App\Domain\Enum\Mail\ListLevel;
 use App\Domain\Enum\Mail\MessageCategory;
+use App\Domain\Exception\LabelRowFilingRefused;
 use App\Entity\Job\BackgroundJob;
+use App\Entity\Label\Label;
+use App\Entity\Mail\Account;
 use App\Entity\Mail\InboxCategory;
 use App\Entity\Mail\Message;
 use App\Entity\Mail\MessageThread;
 use App\Entity\User\User;
 use App\Infrastructure\Messaging\Message\RunBulkStatusMessage;
 use App\Repository\Label\Label\LabelRepository;
+use App\Repository\Mail\Account\AccountRepository;
 use App\Repository\Mail\InboxCategory\InboxCategoryRepository;
 use App\Repository\Mail\Message\MessageRepository;
 use App\Repository\Mail\MessageThread\MessageThreadRepository;
 use App\Security\Voter\LabelVoter;
 use App\Security\Voter\MailboxVoter;
 use App\Security\Voter\OwnershipVoter;
-use App\Service\Label\LabelFit;
+use App\Service\Label\LabelRowFiling;
+use App\Service\Label\LabelForMailbox;
 use App\Service\Mail\AllMailView;
 use App\Service\Mail\DiscardedView;
 use App\Service\Mail\DraftsView;
@@ -134,16 +139,59 @@ final class BulkStatusController extends AbstractController
         private readonly MessageBusInterface     $bus,
         private readonly ThreadSnoozeService     $snoozeService,
         private readonly MoveToService           $moveTo,
+        private readonly LabelForMailbox         $labelsForMailbox,
         private readonly StatusUndoService       $undo,
         private readonly MessagePurger           $purger,
         private readonly MailPlacement           $placement,
         private readonly InboxTabs               $inboxTabs,
         private readonly InboxCategoryRepository $inboxCategories,
+        private readonly AccountRepository       $accountRepository,
         private readonly DraftsView              $draftsView,
         private readonly DiscardedView           $discardedView,
         private readonly ThreadPinService        $pins,
         private readonly TranslatorInterface     $translator,
+        private readonly LabelRowFiling          $rowFiling,
     ) {
+    }
+
+    /**
+     * Asks before a move makes folders (#1347): which accounts have no folder
+     * of the name, said before anything is made there. Opened in the app's
+     * dialog by the stream askToMakeFolders() answers the move with; its two
+     * buttons post the same move back, saying whether to make them.
+     */
+    #[Route('/move-to/folders', name: 'folders', methods: ['GET'])]
+    public function folders(Request $request): Response
+    {
+        $target = $this->labelRepository->find($request->query->getInt('labelId'));
+
+        if (null === $target || null !== $target->role) {
+            throw $this->createNotFoundException();
+        }
+
+        $this->denyAccessUnlessGranted(LabelVoter::SEE, $target);
+
+        $accounts = [];
+
+        foreach ($request->query->all('accounts') as $id) {
+            $account = $this->accountRepository->find((int) $id);
+
+            if (null === $account) {
+                throw $this->createNotFoundException();
+            }
+
+            $this->denyAccessUnlessGranted(MailboxVoter::ORGANIZE, $account);
+            $accounts[] = $account;
+        }
+
+        return $this->render('thread/status/_make_folders.html.twig', [
+            'target'   => $target,
+            'accounts' => $accounts,
+            'ids'      => array_map(intval(...), $request->query->all('ids')),
+            'type'     => 'message' === $request->query->getString('type') ? 'message' : 'thread',
+            'scope'    => $request->query->getString('scope'),
+            'value'    => $request->query->getString('value'),
+        ]);
     }
 
     /**
@@ -179,8 +227,10 @@ final class BulkStatusController extends AbstractController
             throw $this->createAccessDeniedException('Deleting for good is switched off in Settings → Inbox → Disposal.');
         }
 
+        // JSON from the toolbar and the menus; a form from the dialog that
+        // asks before folders are made for a move (askToMakeFolders()).
         $body = json_decode($request->getContent(), true);
-        $body = is_array($body) ? $body : [];
+        $body = is_array($body) ? $body : $request->request->all();
 
         // Started from All Mail (LabelRole::AllMail): archived or snoozed, a
         // conversation is still in that list, so its row is redrawn rather
@@ -242,7 +292,8 @@ final class BulkStatusController extends AbstractController
                 throw $this->createAccessDeniedException('Unknown destination label.');
             }
 
-            $this->denyAccessUnlessGranted(LabelVoter::USE, $target);
+            // Seen is enough for a custom label: it names the path (#1347).
+            $this->denyAccessUnlessGranted(null === $target->role ? LabelVoter::SEE : LabelVoter::USE, $target);
 
             // The picker offers the Inbox, the user's labels, Spam and Trash.
             // MoveToService::accepts() is that list for a caller that is not
@@ -264,7 +315,8 @@ final class BulkStatusController extends AbstractController
                 throw $this->createAccessDeniedException('Unknown label.');
             }
 
-            $this->denyAccessUnlessGranted(LabelVoter::USE, $target);
+            // Seen is enough for a custom label: it names the path (#1347).
+            $this->denyAccessUnlessGranted(null === $target->role ? LabelVoter::SEE : LabelVoter::USE, $target);
 
             if (true === $target->isSystem) {
                 throw $this->createAccessDeniedException('System state is moved into, not labelled with.');
@@ -427,9 +479,19 @@ final class BulkStatusController extends AbstractController
             default            => null,
         };
 
-        if (null !== $filedUnder && null === $filedUnder->role) {
+        // Mail is moved to each mailbox's own label with the path (#1347), and
+        // a mailbox without one refuses: a folder is not made by moving. A
+        // label put on is each mailbox's own too, made where it is missing —
+        // in a mailbox that owns its labels; one that does not yet refuses.
+        $attaching = 'label' === $action && false !== ($body['attach'] ?? true);
+
+        if (null !== $filedUnder && null === $filedUnder->role && 'move-to' !== $action && ('label' !== $action || $attaching)) {
             foreach ($byAccount as $messages) {
-                if (false === LabelFit::fits($filedUnder, $messages[0]->account)) {
+                $own = $attaching
+                    ? $this->labelsForMailbox->forLabelling($filedUnder, $messages[0]->account)
+                    : $this->labelsForMailbox->existing($filedUnder, $messages[0]->account);
+
+                if (null === $own) {
                     throw $this->createAccessDeniedException('The label is not one of this mailbox\'s.');
                 }
             }
@@ -493,24 +555,49 @@ final class BulkStatusController extends AbstractController
         if ('move-to' === $action) {
             $scope = (string) ($body['scope'] ?? '');
             $value = (string) ($body['value'] ?? '');
-            $move  = $this->moveTo->plan($user, $target, $scope, $value);
+
+            // Each mailbox's own label with the path (#1347). Where it has
+            // none: made, where a label is all moving needs (Gmail, JMAP,
+            // POP3); asked first, where it needs a folder on the mail server
+            // that other mail apps see too (plain IMAP, Outlook).
+            $skipped = [];
+
+            if (null === $target->role) {
+                $makeFolders = array_key_exists('makeFolders', $body)
+                    ? filter_var($body['makeFolders'], FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE)
+                    : null;
+                $folders = $this->rowFiling->foldersNeeded($target, $byAccount);
+
+                if ([] !== $folders && null === $makeFolders) {
+                    return $this->askToMakeFolders($target, array_keys($folders), $rows, $emailRows, $body);
+                }
+
+                try {
+                    $skipped = $this->rowFiling->prepareMove($target, $byAccount, true === $makeFolders);
+                } catch (LabelRowFilingRefused $e) {
+                    if (LabelRowFilingRefused::NOT_OWN === $e->reason) {
+                        throw $this->createAccessDeniedException('The label is not one of this mailbox\'s.');
+                    }
+
+                    return $this->renderTurboStream('_partials/_toast.stream.html.twig', [
+                        'message' => $this->translator->trans('label.move_folders.failed', ['%account%' => $e->account->label, '%error%' => $e->getPrevious()?->getMessage() ?? '']),
+                        'type'    => 'error',
+                    ]);
+                }
+            }
+
+            $undoToken = $this->undo->remember($selected);
 
             // Moving a conversation to the list it is already in. The picker
             // hides that entry; answered as "nothing happened" rather than
             // refused, because that is what it is.
-            if (true === $move->isNoop) {
+            if (false === $this->rowFiling->move($user, $target, true === $emailRows ? $emails : $threads, $skipped, $scope, $value)) {
                 return $this->renderTurboStream('thread/status/_bulk.stream.html.twig', [
                     'count'   => 0,
                     'threads' => [],
                     'leaves'  => false,
                 ]);
             }
-
-            $undoToken = $this->undo->remember($selected);
-
-            true === $emailRows
-                ? $this->moveTo->moveEmails($emails, $move)
-                : $this->moveTo->move($threads, $move);
 
             return $this->renderTurboStream('thread/status/_moved_to.stream.html.twig', [
                 'count'     => count($rows),
@@ -669,7 +756,8 @@ final class BulkStatusController extends AbstractController
                 throw $this->createAccessDeniedException('Unknown label.');
             }
 
-            $this->denyAccessUnlessGranted(LabelVoter::USE, $label);
+            // Seen is enough for a custom label: it names the path (#1347).
+            $this->denyAccessUnlessGranted(null === $label->role ? LabelVoter::SEE : LabelVoter::USE, $label);
 
             if (true === $label->isSystem) {
                 throw $this->createAccessDeniedException('System state is moved into, not labelled with.');
@@ -683,8 +771,10 @@ final class BulkStatusController extends AbstractController
             $attach    = false !== ($body['attach'] ?? true);
             $undoToken = $this->undo->remember($selected);
 
-            foreach ($byAccount as $messages) {
-                $this->status->applyLabel($messages, $label, $attach, asCopy: true);
+            try {
+                $this->rowFiling->label($byAccount, $label, $attach);
+            } catch (LabelRowFilingRefused) {
+                throw $this->createAccessDeniedException('The label is not one of this mailbox\'s.');
             }
 
             return $this->renderTurboStream('thread/status/_labelled.stream.html.twig', [
@@ -869,5 +959,27 @@ final class BulkStatusController extends AbstractController
         } catch (\Exception) {
             return new DateTimeImmutable('+1 day');
         }
+    }
+
+    /**
+     * The answer to a move that would make folders: the app's dialog, opened
+     * by an element the stream puts on the page (ui--modal's autoOpen).
+     *
+     * @param list<int>                          $accountIds
+     * @param list<Message>|list<MessageThread>  $rows
+     * @param array<string, mixed>               $body
+     */
+    private function askToMakeFolders(Label $target, array $accountIds, array $rows, bool $emailRows, array $body): Response
+    {
+        $url = $this->generateUrl('app_status_bulk_folders', [
+            'labelId'  => $target->id,
+            'accounts' => $accountIds,
+            'ids'      => array_map(static fn (Message|MessageThread $row): int => (int) $row->id, $rows),
+            'type'     => $emailRows ? 'message' : 'thread',
+            'scope'    => (string) ($body['scope'] ?? ''),
+            'value'    => (string) ($body['value'] ?? ''),
+        ]);
+
+        return $this->renderTurboStream('thread/status/_ask_make_folders.stream.html.twig', ['url' => $url]);
     }
 }

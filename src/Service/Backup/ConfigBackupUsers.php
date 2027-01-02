@@ -209,6 +209,9 @@ final readonly class ConfigBackupUsers
         // Merged or by account (#690): the same kind of preference, and as
         // portable.
         User::SETTING_LABELS_BY_ACCOUNT,
+        // Together or apart, and the reader's own colour and hiding per row (#1347).
+        User::SETTING_LABELS_APART,
+        User::SETTING_LABEL_ROWS,
         // Row names, no ids, and the same on any install — and an empty list
         // is a choice that has to survive ("nothing behind More"), which is
         // why this is carried even though most bags never hold it.

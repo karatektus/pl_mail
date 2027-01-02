@@ -2819,6 +2819,10 @@ compose:
     status:
         deleted_elsewhere: "Ce brouillon a été supprimé ailleurs."
         deleted_elsewhere_kept: "Ce brouillon a été supprimé ailleurs. Votre texte est toujours là et sera enregistré comme nouveau brouillon. Les fichiers joints ont disparu ; ajoutez-les à nouveau si besoin."
+        sent_elsewhere: 'Ce message a été envoyé.'
+        sent_elsewhere_kept: 'Ce message avait déjà été envoyé. Ce que vous avez écrit est enregistré comme nouveau brouillon. Les fichiers joints n’y sont pas ; ajoutez-les à nouveau si nécessaire.'
+        being_sent: 'Ce message est en cours d’envoi'
+        being_sent_hint: 'Il quitte les brouillons dans quelques secondes.'
         fetching: "Récupération…"
         pending_many: "%count% caractères de plus à enregistrer"
         pending_one: un caractère de plus à enregistrer
@@ -3502,6 +3506,7 @@ form:
         hint: PNG, JPEG, GIF ou WebP
     select:
         no_results: Aucun résultat
+    back: 'Retour'
     cancel: Annuler
     submit: Enregistrer
 
@@ -3742,6 +3747,7 @@ label:
         color: Couleur
         delete: Supprimer le libellé
         delete_hint: 'La suppression retire le libellé de tous les comptes, ainsi que les libellés imbriqués dessous. Le courrier qui le porte garde ses autres libellés et n’est pas supprimé.'
+        delete_hint_mailbox: 'Supprimer retire le libellé de %account%, ainsi que tous les libellés imbriqués dessous. Les libellés du même nom dans d’autres boîtes restent. Les messages qui le portent gardent leurs autres libellés et ne sont pas supprimés.'
         edit_title: Modifier le libellé
         name: Nom
         no_color: '— aucune —'
@@ -3774,7 +3780,27 @@ label:
     menu:
         create: Créer
         empty: Aucun libellé pour l’instant.
+    move_folders:
+        body: '« %name% » n’est pas encore un dossier sur ces comptes. Y déplacer le courrier crée le dossier sur le serveur de messagerie :'
+        create: 'Créer les dossiers et déplacer'
+        failed: 'Le dossier n’a pas pu être créé sur %account% : %error%'
+        hint: 'Les autres applications de messagerie voient aussi le dossier. Il est créé à la racine, ou dans le dossier de son parent.'
+        skip: 'Déplacer seulement là où il existe'
+        title: 'Créer les dossiers ?'
     remove_filter: "Retirer le filtre « %name% »"
+    row:
+        color: 'Couleur dans votre liste'
+        color_help: 'Pour vous seul. Les libellés des boîtes gardent leurs couleurs.'
+        color_labels: 'Celle du libellé'
+        edit_member: 'Modifier'
+        hidden: 'Masquer de ma liste'
+        hidden_help: 'Pour vous seul. Réglages → Libellés l’affiche à nouveau.'
+        members: 'Dans ces boîtes'
+        open: 'Votre couleur et masquage…'
+        saved: 'Enregistré pour votre liste.'
+        shown: 'De retour dans votre liste.'
+        title: 'Libellé dans votre liste'
+        yours: 'Le vôtre, dans aucune boîte pour l’instant'
     updated: Libellé mis à jour.
     visibility:
         hidden: Le libellé est maintenant masqué.
@@ -5408,7 +5434,6 @@ settings:
         add_action: Ajouter une action
         add_condition: Ajouter une condition
         add_group: Ajouter un groupe
-        all_accounts: Tous les comptes
         category_missing: "(catégorie supprimée)"
         count: '%count% filtres'
         count_capped: 'Correspond à %count%+ messages existants'
@@ -5518,6 +5543,9 @@ settings:
             queued: 'En file…'
             running: 'Application… %count% jusqu’ici'
         run_confirm: 'Appliquer « %name% » au courrier que vous avez déjà ? Cela peut déplacer et réétiqueter beaucoup de messages d’un coup.'
+        runs_nowhere: 'Ne s’applique nulle part'
+        runs_on: 'S’applique à'
+        runs_on_help: 'Une copie s’applique à chaque boîte cochée. Les boîtes dont quelqu’un d’autre gère les filtres n’apparaissent pas.'
         saved: Filtre enregistré.
         spam_rule_name: 'Spam : %sender%'
         stop: Arrêter après ce filtre
@@ -6188,7 +6216,18 @@ settings:
             hint: 'Liste aussi les dossiers dans la section Libellés commune, en plus de leur place sous chaque compte. Seulement pour la liste commune : par compte, tout est déjà sous son compte.'
             title: 'Dossiers dans Libellés'
         heading: Libellés
+        hidden_rows:
+            show: 'Afficher'
+            title: 'Masqués de votre liste'
         hide: Masquer le libellé
+        listing:
+            apart: 'Séparés'
+            apart_hint: 'Les libellés de chaque boîte dans la section Libellés, avec le nom de la boîte à côté.'
+            by_account: 'Par compte'
+            by_account_hint: 'Les libellés de chaque compte sous ce compte, à côté de ses dossiers. La section Libellés ne garde que ceux qui ne sont dans aucun compte.'
+            title: 'Affichage des libellés'
+            together: 'Ensemble'
+            together_hint: 'Une ligne par nom de libellé, pour toutes les boîtes de votre boîte de réception. Elle montre les messages de toutes.'
         seg:
             off: 'Désactivé'
             on: 'Activé'
@@ -6328,6 +6367,8 @@ settings:
         inbox_none: 'Seulement sous Boîtes partagées'
         inbox_off: 'Ses messages n''apparaissent plus dans votre boîte de réception'
         inbox_on: 'Ses messages apparaissent maintenant dans votre boîte de réception'
+        labels_off: 'Ses libellés ne s’affichent plus avec les vôtres'
+        labels_on: 'Ses libellés s’affichent avec les vôtres'
         moved: 'Ordre enregistré'
         nickname: 'Votre nom pour elle'
         nickname_help: 'Vide reprend le nom du propriétaire. Vous seul le voyez.'
@@ -6337,6 +6378,7 @@ settings:
         sender_name_help:
             as: 'Les destinataires voient ce nom sur ce que vous envoyez depuis la boîte. Vide utilise le nom de la boîte.'
             on_behalf: 'Affiché comme « %name% au nom de la boîte ». Vide utilise votre propre nom.'
+        show_labels: 'Afficher ses libellés avec les vôtres'
         signature: 'Votre signature'
         signature_help: 'Utilisée quand vous écrivez depuis cette boîte. Vide utilise la signature de la boîte.'
         signature_placeholder: 'La signature de la boîte'
@@ -7099,6 +7141,8 @@ thread_row:
         unavailable: 'Non envoyé : votre fournisseur était injoignable'
     remove_label: 'Retirer %label%'
     scheduled: 'Programmé %when%'
+    sending: 'Envoi en cours…'
+    draft_count: '%count% brouillons'
     select: Sélectionner
     sheet:
         label: Actions pour cette conversation
