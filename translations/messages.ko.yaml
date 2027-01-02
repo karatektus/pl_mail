@@ -5481,6 +5481,16 @@ settings:
     language:
         heading: 언어
         subheading: 'plMail 메뉴에 표시할 언어입니다. 메일 내용은 작성된 언어 그대로 표시합니다.'
+    start_mailbox:
+        all_mail: "전체 메일"
+        heading: "시작 위치"
+        hint: "선택한 받은편지함이나 라벨이 삭제되면 다시 고를 때까지 받은편지함이 열립니다."
+        inbox: "받은편지함"
+        label: "plMail 시작 위치"
+        labels: "라벨"
+        places: "위치"
+        starred: "별표편지함"
+        subheading: "로그인 후, 로고를 클릭할 때, 앱을 시작할 때 plMail이 여는 곳입니다."
     disposal:
         delete_now: '즉시 삭제 버튼'
         delete_now_hint: '스팸함과 휴지통에서 각 메일과 선택한 메일 위에 ‘영구 삭제’를 표시합니다. 메일 서버에서도 삭제되며 되돌릴 수 없어 기본적으로 꺼져 있습니다.'
@@ -5714,6 +5724,7 @@ settings:
             conversation_view: '대화 스레드 묶기 개별 메일 목록 묶음 해제'
             dark_reading: '다크 모드 야간 메일 메시지 읽기 창 색상 반전 원본 흰색 어둡게'
             disposal: '삭제 휴지통 영구 비우기'
+            start_mailbox: "시작 열기 기본 메일함 홈 첫 화면 전체 메일"
             encryption: 'PGP OpenPGP GPG 키'
             filters: '규칙 Sieve 자동 이동 전달 필터'
             handwriting: '서명 PDF 그리기'

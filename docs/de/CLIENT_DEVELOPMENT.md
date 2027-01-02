@@ -1,4 +1,4 @@
-<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:c26d63dc5f84523d355b607edc6496fa13085c16 -->
+<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:e2c9d71569c7066cfe141392f3f87229105adfbc -->
 # Einen Client für plMail bauen
 
 Alles, was eine Entwicklerin (oder ein Agent) braucht, um einen *neuen* plMail-Client zu schreiben
@@ -658,7 +658,14 @@ ist derselbe Wert, den das Web liest; eine Änderung in deiner App erscheint im 
   mit `HOLDFOR` auf diesen Wert (bei `0` ohne) und biete „Rückgängig“ zwei Sekunden kürzer an, wie
   das Web; bei `0` biete keins an. Und `sendAndArchiveByDefault`
   ([#1012](https://github.com/karatektus/pl_mail/issues/1012)): ob der Senden-Knopf einer Antwort auch
-  die Konversation archiviert, sobald die Mail raus ist; biete die andere Wahl daneben an.
+  die Konversation archiviert, sobald die Mail raus ist; biete die andere Wahl daneben an. Und
+  `startMailbox` ([#1403](https://github.com/karatektus/pl_mail/issues/1403)): wo plMail öffnet.
+  `inbox` (auch das, was ohne Wahl gelesen wird), `all` (Alle E-Mails), `starred`, `inbox:<id>`
+  (ein Sammelposteingang, nach seiner `UnifiedInbox`-Id) oder `label:<path>` (eine Label-Zeile, nach
+  ihrem `LabelGroup`-Pfad). Öffne dort, wenn deine App startet; steht dieser Posteingang oder diese
+  Label-Zeile nicht mehr in deinen Listen, öffne den Posteingang und lass den Wert stehen, wie das
+  Web. Ein falsch geschriebener Wert ist `invalidProperties`; ein Ort, den es inzwischen nicht mehr
+  gibt, nicht, denn er kann zurückkommen.
 - **`Preferences/set`** `update: { "singleton": { ... } }` mit beliebigen davon. Ein Patch wird
   als Ganzes geprüft: Ein Wert außerhalb des Bereichs ist `invalidProperties` mit dem Namen der
   Eigenschaft, und nichts aus diesem Patch wird geschrieben. Werte werden abgelehnt, nie
@@ -1094,7 +1101,7 @@ niemals fest**, und lies `apiUrl` und Konsorten immer wieder von hier:
           "maxMailboxDepth": null,
           "maxSizeMailboxName": 255,
           "maxSizeAttachmentsPerEmail": 50000000,
-          "emailQuerySortOptions": ["receivedAt", "from", "to", "subject", "size"],
+          "emailQuerySortOptions": ["receivedAt", "sentAt", "from", "to", "subject", "size", "pinned", "relevance"],
           "mayCreateTopLevelMailbox": true
         },
         "urn:ietf:params:jmap:submission": {
@@ -1287,6 +1294,8 @@ Alles, was in [`src/Jmap/Method/`](../src/Jmap/Method/) registriert ist:
 | `NotificationSettings/get` / `NotificationSettings/set` | `urn:plmail:params:jmap:notifications`. Siehe [Benachrichtigungs-Einstellungen](#benachrichtigungs-einstellungen-urnplmailparamsjmapnotifications). |
 | `TrustedImageSender/get` / `TrustedImageSender/set` | `urn:plmail:params:jmap:remoteimages`. Siehe [Externe Bilder](#externe-bilder-urnplmailparamsjmapremoteimages). |
 | `Email/react` / `Email/unreact` | `urn:plmail:params:jmap:reactions`. Siehe [Reaktionen](#reaktionen-urnplmailparamsjmapreactions). |
+| `Email/purge` | `urn:plmail:params:jmap:disposal`. Löscht Mail aus Papierkorb oder Spam endgültig. Siehe [Endgültig löschen](#endgültig-löschen-urnplmailparamsjmapdisposal). |
+| `AttachmentPreview/get` | `urn:plmail:params:jmap:attachmentpreview`. Der Dokumentbetrachter des Webs für eine App. Siehe [Anhangsvorschau](#anhangsvorschau-urnplmailparamsjmapattachmentpreview). |
 | `Integration/get` / `Integration/upload` / `Integration/browse` / `Integration/fetch` | `urn:plmail:params:jmap:integrations`. Siehe [Anhänge in Integrationen speichern](#anhänge-in-integrationen-speichern-urnplmailparamsjmapintegrations). |
 | `Blob/copy` | RFC 8620 §6.3 ([#940](https://github.com/karatektus/pl_mail/issues/940)): kopiert Uploads, Anhänge (`p-`) und Nachrichten (`m-`) zwischen zwei Konten des Benutzers; jede Kopie ist ein Upload des Zielkontos, wie ihn `POST /jmap/upload` anlegen würde. Nutze es, wenn das Absender-Konto eines Entwurfs wechselt, damit seine Anhänge mitgehen, ohne durch den Client zu laufen. Ein Blob, der nicht zum Quellkonto gehört, ist `blobNotFound`. |
 
@@ -1466,7 +1475,13 @@ Label-IDs** nehmen statt Mailbox-(Binding-)IDs. Die gibt es für Mail-Regeln, di
 haben, vom JMAP-ID-Raum zu wissen. Sie gehören nicht zum Filtervokabular für Clients — nimm
 `inMailbox`.
 
-**Sortierung:** `receivedAt`, `from`, `to`, `subject`, `size`. **Limit:** gedeckelt bei 500
+**Sortierung:** `receivedAt`, `sentAt`, `from`, `to`, `subject`, `size`, `pinned` und die
+plMail-Erweiterung `relevance` ([#1402](https://github.com/karatektus/pl_mail/issues/1402)): wie gut
+die Mail zu den `text`-Bedingungen des Filters passt, wobei ein Treffer im Betreff mehr zählt als
+einer beim Absender und der mehr als einer im Text. Gleich gut passende Mail kommt neueste zuerst.
+Ohne `text`-Bedingung ist jede Nachricht gleich gut, `relevance` ist dann die Datumsreihenfolge; ein
+`text` innerhalb von `NOT` zählt nicht. Nimm sie absteigend für die Suchreihenfolge, die das Web
+„Relevanteste“ nennt (`searchSort: "relevance"` in Preferences). **Limit:** gedeckelt bei 500
 (`null` oder größer wird 500). `collapseThreads` wird unterstützt.
 
 Die Volltext-Konfigurationszeichenkette (`'english'`) muss zu der passen, mit der die Spalte
@@ -1520,6 +1535,30 @@ Legt Entwürfe an, aktualisiert Keywords und `mailboxIds`, und „zerstört".
 Posteingangs-Label*. Zum Archivieren entfernst du die Mailbox-ID des Posteingangs. Das
 Archiv-Label selbst ist Buchführung über den IMAP-Ort für reine IMAP-Konten und standardmäßig
 verborgen.
+
+### Endgültig löschen: `urn:plmail:params:jmap:disposal`
+
+`Email/set` `destroy` verschiebt Mail in den Papierkorb, weil ein Client, der nur RFC 8621 kennt, zu
+Recht ein Löschen erwartet, das sich noch rückgängig machen lässt. Endgültiges Löschen, hier und beim
+Mailanbieter, hat eine eigene Methode, nach der ein Client mit Absicht fragen muss
+([#1401](https://github.com/karatektus/pl_mail/issues/1401)):
+
+```json
+["Email/purge", { "accountId": "7", "ids": ["456", "457"] }, "p"]
+→ { "accountId": "7", "purged": ["456"],
+    "notPurged": { "457": { "type": "notDiscarded", "description": "…" } }, "newState": "…" }
+```
+
+- **Nur mit eingeschaltetem Schalter.** Der Wert der Capability auf oberster Ebene ist
+  `{ "deleteNow": true|false }`, im Web Einstellungen → Posteingang → Entsorgen (`deleteNowButtons`
+  in Preferences). Ist er aus, zeichne keinen Knopf für endgültiges Löschen; der Aufruf wird mit
+  `forbidden` abgelehnt.
+- **Nur Mail, die schon weggeworfen ist.** Eine E-Mail, die nicht im Papierkorb oder im Spam liegt,
+  ist `notDiscarded` und bleibt, wo sie ist; eine unbekannte Id ist `notFound`. Den Papierkorb
+  leeren heißt `Email/query` auf den Papierkorb, dann dies, bis zu 500 Ids pro Aufruf
+  (`requestTooLarge` darüber).
+- Es lässt sich nicht rückgängig machen, also frag vorher, wie das Web. Die gelöschten E-Mails und
+  jeder leer gewordene Thread kommen über `Email/changes` und `Thread/changes` als gelöscht zurück.
 
 ### Verschieben: Thread/set `moveTo`
 
@@ -2341,6 +2380,42 @@ weiterreicht. Bau keinen Betrachter, der inline gerendertes Beliebiges vorausset
 
 Das Segment `{name}` dient nur dem Dateinamen beim Download und wird nie für das Nachschlagen
 geglaubt.
+
+### Anhangsvorschau: `urn:plmail:params:jmap:attachmentpreview`
+
+Das Web öffnet Word-, OpenDocument-, RTF-, Tabellen-, CSV-, Text- und Folien-Anhänge in einem
+Betrachter und listet, was in einem Archiv steckt. Die Leser liegen auf dem Server, in einer Kopie;
+deine App liest diese Dateien nicht selbst
+([#1404](https://github.com/karatektus/pl_mail/issues/1404)). Frag, als was ein Anhang gezeigt
+werden kann:
+
+```json
+["AttachmentPreview/get", { "accountId": "7", "blobIds": ["p-123", "p-124", "p-125"] }, "a"]
+→ { "accountId": "7", "notFound": [], "list": [
+    { "blobId": "p-123", "kind": "page", "format": "xlsx",
+      "url": "https://mail.example.com/app-preview/…", "expires": "2027-01-02T10:30:00Z" },
+    { "blobId": "p-124", "kind": "archive", "format": "zip", "archive": { … } },
+    { "blobId": "p-125", "kind": "none", "format": null, "reason": "unsupported" } ] }
+```
+
+- **`page`**: öffne `url` in einer WebView. Es ist die Seite des Web-Betrachters ohne das Web
+  drumherum: keine Titelleiste, kein Download-Knopf (zeichne deinen eigenen), keine Sitzung und kein
+  Cookie. Häng beliebige von `theme=light|dark` (weggelassen: das eigene Theme der Person),
+  `lang=<locale>` (weggelassen: ihre Sprache) und `textSize=<Prozent>` (50–200) als Query-Parameter
+  an. Die URL gilt bis `expires`, für alles, was die Seite lädt (ihre Bilder, ihre Tabellenblätter),
+  und hört früher auf, wenn die Person den Zugriff auf das Postfach verliert. Der Wert der
+  Capability auf oberster Ebene sagt, wie lange das ist (`{ "grantLifetime": 1800 }`, Sekunden);
+  frag jedes Mal neu, wenn der Betrachter aufgeht, statt URLs aufzuheben. Ein Dokument, das sich
+  nicht lesen lässt, öffnet eine Seite, die das sagt, wie im Web.
+- **`archive`**: die Liste als Daten, für deine eigene Liste: `files`, `size` (beide eine Untergrenze,
+  wenn `complete` false ist), `truncated` (Einträge wurden weggelassen), `encrypted` und `entries`,
+  jeder mit `path`, `name`, `depth`, `isFolder`, `size`, `modified` (UTCDate oder `null`) und
+  `encrypted`, in der Reihenfolge, in der sie zu zeichnen sind, Ordner vor ihrem Inhalt. Nichts in
+  einem Archiv lässt sich öffnen.
+- **`none`**, mit `reason`: `unsupported` (kein Leser dafür: ein PDF, ein Bild oder Video, ein altes
+  `.doc`; zeig, was du selbst zeigen kannst), `encrypted` (der Teil ist noch verschlüsselt),
+  `tooLarge` oder `unreadable`. Biete stattdessen Herunterladen und Öffnen mit an.
+- Bis zu 50 Blob-Ids pro Aufruf. Eine Id, die kein Anhang dieses Kontos ist, steht in `notFound`.
 
 ### Aktuell bleiben: Push
 

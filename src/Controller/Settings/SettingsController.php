@@ -669,17 +669,24 @@ final class SettingsController extends AbstractController
      * Settings → Unified inboxes (#265): the reader's inboxes in order, and
      * which one each account is listed in, keyed by account id.
      *
-     * @return array{unifiedInboxes: list<\App\Entity\Mail\UnifiedInbox>, inboxOfAccount: array<int, list<int>>}
+     * And where plMail opens (#1403): the places to choose from — the
+     * inboxes the sidebar shows (not an empty Other), then the label rows,
+     * indented — and the one chosen.
+     *
+     * @return array{unifiedInboxes: list<\App\Entity\Mail\UnifiedInbox>, inboxOfAccount: array<int, list<int>>, startInboxes: list<\App\Entity\Mail\UnifiedInbox>, startLabels: list<\App\Domain\DTO\Label\LabelGroup>, startMailbox: string}
      */
     private function inboxesSectionData(string $section, mixed $user): array
     {
         if ('inboxes' !== $section || false === $user instanceof User) {
-            return ['unifiedInboxes' => [], 'inboxOfAccount' => []];
+            return ['unifiedInboxes' => [], 'inboxOfAccount' => [], 'startInboxes' => [], 'startLabels' => [], 'startMailbox' => ''];
         }
 
         return [
             'unifiedInboxes' => $this->unifiedInboxes->all($user),
             'inboxOfAccount' => $this->unifiedInboxes->membership($user),
+            'startInboxes'   => $this->unifiedInboxes->shown($user),
+            'startLabels'    => $this->labelGroups->flattened($user, merged: true),
+            'startMailbox'   => $user->startMailbox->value(),
         ];
     }
 }

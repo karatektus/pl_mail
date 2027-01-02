@@ -1,0 +1,68 @@
+{#
+app_preview/page.html.twig
+─────────────────────────────────────────────────────────────────────────────
+An attachment in the web viewer's drawing, for an app's WebView (#1404):
+_document_body and nothing around it. The app has its own title bar with the
+file's name and its own download and share buttons, so the page has none.
+
+A page of its own rather than an extension of _layout/app.html.twig, for the
+reason sharing/_layout gives: that layout renders a CSRF token, which starts a
+session, and the WebView would be handed a cookie it never asked for. Nothing
+here touches app.user, app.session or csrf_token, and nothing may be added
+that does (AppPreviewController serves it under `security: false`).
+
+The colours are the user's own theme (PublicAppearance), with the app's light
+or dark choice on top when it sent one: the app's dark mode is not
+necessarily the web's. Text size is a zoom on the whole page, because the
+documents are drawn in pixels, as the web's are.
+
+Variables:
+  part        MessagePart            the attachment
+  format      DocumentFormat
+  preview     DocumentPreview|null   null when it could not be read
+  grant       string                 the grant the page was opened with
+  carried     array                  the app's choices, for the sheet tabs
+  textSize    int                    a percentage, 50–200
+  appearance  PublicAppearance
+  dark        bool|null              the app's theme, or null for the user's
+#}
+{% set classes = appearance.htmlClass|split(' ')|filter(c => c != '' and (dark is null or c != 'dark')) %}
+{% if dark %}{% set classes = classes|merge(['dark']) %}{% endif %}
+<!DOCTYPE html>
+<html lang="{{ app.request.locale|replace({'_': '-'}) }}"
+      class="h-full {{ classes|join(' ') }}"
+      data-theme="{{ dark is null ? appearance.theme : (dark ? 'dark' : 'light') }}"
+      style="{{ appearance.cssVariables }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>{{ part.filename ?: 'attachment.preview.untitled'|trans }}</title>
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="referrer" content="no-referrer">
+
+    {% if dark is null %}
+        {# The user's theme, when it is `system`: the phone decides, as the
+           web's no-flash script lets the browser decide. #}
+        <script nonce="{{ csp_nonce() }}">
+            if (document.documentElement.dataset.theme === 'system' &&
+                window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                document.documentElement.classList.add('dark');
+            }
+        </script>
+    {% endif %}
+
+    <link rel="stylesheet" href="{{ asset('styles/app.css') }}">
+    <meta name="csp-nonce" content="{{ csp_nonce() }}">
+    {{ importmap_once('app') }}
+</head>
+<body class="h-full app-bg text-ink antialiased">
+    <div class="h-full flex flex-col" data-document-preview="{{ format.value }}" data-app-preview
+         {% if textSize != 100 %}style="zoom: {{ textSize }}%"{% endif %}>
+        {% include 'mail/_document_body.html.twig' with {
+            preview: preview,
+            images:  { route: 'app_preview_image', params: { grant: grant } },
+            sheets:  { route: 'app_preview_page', params: { grant: grant }|merge(carried), frame: null },
+        } only %}
+    </div>
+</body>
+</html>

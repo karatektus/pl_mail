@@ -157,6 +157,10 @@ final class SettingsDefinitions
 
             // ── Inbox ─────────────────────────────────────────────────
             self::link('unifiedInboxes', 'card-unified-inboxes', 'settings.unified_inboxes.heading', 'unifiedInboxes'),
+            // Where plMail opens (#1403): a place among the inboxes and the
+            // label rows, which are the app's own lists to pick from, so a
+            // screen of its own. The value is Preferences' `startMailbox`.
+            self::link('startMailbox', 'card-start-mailbox', 'settings.start_mailbox.heading', 'startMailbox'),
             // A live preview of a row at three widths: nothing to set.
             self::link('listPreview', 'card-list-preview', 'settings.message_list.preview.heading', null),
             self::choice('conversationView', 'card-conversation-view', 'settings.conversation_view.label', 'pref:conversationView', [

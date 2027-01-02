@@ -5458,6 +5458,16 @@ settings:
     language:
         heading: 'Idioma'
         subheading: 'O idioma em que a interface do plMail é exibida. Seus e-mails ficam como foram escritos.'
+    start_mailbox:
+        all_mail: "Todos os e-mails"
+        heading: "Abrir em"
+        hint: "Se a caixa ou o marcador escolhido for excluído, o plMail abre a Caixa de entrada até você escolher de novo."
+        inbox: "Caixa de entrada"
+        label: "Abrir o plMail em"
+        labels: "Marcadores"
+        places: "Locais"
+        starred: "Com estrela"
+        subheading: "Onde o plMail abre depois de entrar, ao clicar no logotipo e quando os apps iniciam."
     disposal:
         delete_now: 'Botões de exclusão imediata'
         delete_now_hint: 'Mostra “Excluir definitivamente” nas linhas do Spam e da Lixeira e acima de uma seleção feita ali. Remove o e-mail também do seu servidor e não pode ser desfeito, por isso fica desativado até você ativar.'
@@ -5691,6 +5701,7 @@ settings:
             conversation_view: 'threads tópicos conversas e-mails individuais agrupar lista simples'
             dark_reading: 'modo escuro noite noturno e-mail mensagem painel de leitura inverter original branco'
             disposal: 'excluir apagar lixeira definitivamente esvaziar'
+            start_mailbox: "início abrir padrão caixa página inicial primeira página todos os e-mails"
             encryption: 'pgp openpgp gpg chave'
             filters: 'regras sieve automático mover encaminhar'
             handwriting: 'assinar pdf desenhar'

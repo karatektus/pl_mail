@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Entity\User;
 
+use App\Domain\DTO\Mail\StartMailbox;
 use App\Domain\DTO\Push\NotifyScope;
 use App\Domain\DTO\User\Keymap;
 use App\Domain\Enum\Calendar\CalendarView;
@@ -1763,6 +1764,14 @@ class User extends UserEntityModel implements UserInterface, PasswordAuthenticat
     public const string SETTING_DISPOSAL_DELETE_NOW = 'disposal.delete_now';
 
     /**
+     * The place plMail opens on (#1403), as StartMailbox writes it: `all`,
+     * `starred`, `inbox:12`, `label:Clients/Acme`. Absent for the Inbox, so
+     * the bag carries nothing for anybody who never chose. Settings → Inbox →
+     * Inboxes on the web, `startMailbox` in Preferences for the apps.
+     */
+    public const string SETTING_START_MAILBOX = 'mail.start_mailbox';
+
+    /**
      * Pinned conversations (#654), three keys in the bag: no column and no
      * migration for a choice about how this person's lists behave.
      *
@@ -1855,6 +1864,22 @@ class User extends UserEntityModel implements UserInterface, PasswordAuthenticat
         get => true === $this->getSetting(self::SETTING_DISPOSAL_DELETE_NOW, false);
         set(bool $on) {
             $this->setSetting(self::SETTING_DISPOSAL_DELETE_NOW, $on ? true : null);
+        }
+    }
+
+    /**
+     * Virtual, out of the settings bag — see SETTING_START_MAILBOX. A stored
+     * value that no longer parses reads as the Inbox rather than failing a
+     * sign-in, and the Inbox is stored as nothing.
+     */
+    public StartMailbox $startMailbox {
+        get {
+            $stored = $this->getSetting(self::SETTING_START_MAILBOX);
+
+            return StartMailbox::parse(true === is_string($stored) ? $stored : null) ?? StartMailbox::inbox();
+        }
+        set(StartMailbox $place) {
+            $this->setSetting(self::SETTING_START_MAILBOX, true === $place->isInbox() ? null : $place->value());
         }
     }
 

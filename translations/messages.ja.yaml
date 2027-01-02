@@ -5562,6 +5562,16 @@ settings:
     language:
         heading: '言語'
         subheading: 'plMailのインターフェースを表示する言語です。メール本文は元のままです。'
+    start_mailbox:
+        all_mail: "すべてのメール"
+        heading: "起動時に開く場所"
+        hint: "選んだ受信トレイやラベルが削除された場合は、選び直すまで受信トレイを開きます。"
+        inbox: "受信トレイ"
+        label: "plMail を開く場所"
+        labels: "ラベル"
+        places: "場所"
+        starred: "スター付き"
+        subheading: "サインイン後、ロゴをクリックしたとき、アプリの起動時に plMail が開く場所です。"
     disposal:
         delete_now: '今すぐ削除ボタン'
         delete_now_hint: '迷惑メールとゴミ箱の行と、そこでチェックを付けた選択項目の上に「完全に削除」を表示します。メールサーバーからもメールが削除され、元に戻せないため、オンにするまではオフです。'
@@ -5795,6 +5805,7 @@ settings:
             conversation_view: 'スレッド 会話 個別のメール グループ化 リスト threads threading conversations single emails grouping flat list'
             dark_reading: 'ダーク ダークモード 夜 メール 閲覧 反転 オリジナル 白'
             disposal: '削除 ゴミ箱 完全に削除 空にする delete trash bin forever empty'
+            start_mailbox: "起動 開く 既定 メールボックス ホーム 最初 すべてのメール"
             encryption: '暗号化 鍵 pgp openpgp gpg key'
             filters: 'フィルター ルール 振り分け 自動 移動 転送 rules sieve automatic move forward'
             handwriting: '手書き サイン 署名 pdf 描く sign draw'

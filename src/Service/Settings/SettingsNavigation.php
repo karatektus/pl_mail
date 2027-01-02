@@ -155,6 +155,7 @@ final class SettingsNavigation
         'inbox' => ['sym sym-inbox', [
             'inboxes' => [
                 ['card-unified-inboxes', 'settings.unified_inboxes.heading', null],
+                ['card-start-mailbox', 'settings.start_mailbox.heading', 'settings.search.keywords.start_mailbox'],
             ],
             'message-list' => [
                 ['card-list-preview', 'settings.message_list.preview.heading', null],

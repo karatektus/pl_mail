@@ -6020,6 +6020,16 @@ settings:
     language:
         heading: Tongue
         subheading: The tongue plMail speaks to ye in. Yer bottles be left as they were writ.
+    start_mailbox:
+        all_mail: "Every bottle aboard"
+        heading: "Drop anchor at"
+        hint: "If the port ye chose be sunk, plMail drops anchor at the bottles washed ashore till ye choose again."
+        inbox: "Bottles washed ashore"
+        label: "Drop anchor at"
+        labels: "Flags"
+        places: "Ports"
+        starred: "Marked with an X"
+        subheading: "Where plMail drops anchor after ye board, when ye click the flag, and when the apps set sail."
     disposal:
         delete_now: "Davy Jones buttons"
         delete_now_hint: "Shows 'Send to Davy Jones for good' on a bottle in Spam an' the bin, an' above a ticked pile there. It strikes the mail from the mail server too an' can't be fished back, so it be off till ye turn it on."
@@ -6257,6 +6267,7 @@ settings:
             conversation_view: 'threads yarns conversations single letters groupin'' flat list'
             dark_reading: 'dark night mode bottle letter readin'' invert original white'
             disposal: "delete trash bin forever empty"
+            start_mailbox: "start startup open default mailbox home landing first page all mail anchor"
             encryption: "pgp openpgp gpg key"
             filters: "rules sieve automatic move forward"
             handwriting: "sign pdf draw"

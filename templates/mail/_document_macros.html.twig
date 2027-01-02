@@ -1,0 +1,82 @@
+{#
+mail/_document_macros.html.twig
+─────────────────────────────────────────────────────────────────────────────
+The pieces a document is drawn from: a run of text, a paragraph, a list of
+blocks (paragraphs, tables, page breaks), and a byte count. Shared by the web's
+viewer (_document_preview) and the app's page (app_preview/page), which differ
+only in where a picture inside the document is fetched from.
+
+`images` says that: `{ route, params }`, the route a picture is served by and
+its parameters, to which the picture's `name` inside the package is added. The
+web's is app_mail_attachment_document_image with the part's id; the app's is
+app_preview_image with its grant (#1404).
+
+Everything here is escaped, and the whitespace trimming matters — see
+_document_preview's header, which has the reasons.
+#}
+{# Bytes as the larger unit that keeps the number short. #}
+{% macro size(bytes) -%}
+    {%- if bytes < 1024 -%}{{ bytes }} B
+    {%- elseif bytes < 1048576 -%}{{ (bytes / 1024)|round }} KB
+    {%- elseif bytes < 1073741824 -%}{{ (bytes / 1048576)|round(1) }} MB
+    {%- else -%}{{ (bytes / 1073741824)|round(1) }} GB
+    {%- endif -%}
+{%- endmacro %}
+
+{% macro run(run, images) -%}
+    {%- if run.image -%}
+        <img src="{{ path(images.route, images.params|merge({ name: run.image })) }}"
+             alt="" loading="lazy" decoding="async"
+             data-controller="ui--broken-image" data-action="error->ui--broken-image#remove"
+             class="inline-block max-w-full h-auto align-bottom">
+    {%- else -%}
+        {%- set decoration = [run.underline ? 'underline', run.strike ? 'line-through']|filter(v => v)|join(' ') -%}
+        {%- set style = (run.color ? 'color:' ~ run.color ~ ';') ~ (run.highlight ? 'background-color:' ~ run.highlight ~ ';') ~ (decoration ? 'text-decoration-line:' ~ decoration ~ ';') -%}
+        {%- set classes = [run.bold ? 'font-bold', run.italic ? 'italic', run.position ? 'text-[0.75em]', run.position == 'super' ? 'align-super', run.position == 'sub' ? 'align-sub']|filter(v => v)|join(' ') -%}
+        {%- if run.href -%}<a href="{{ run.href }}" target="_blank" rel="noopener noreferrer nofollow" class="text-[#1a56db] underline">{%- endif -%}
+        {%- if style or classes -%}<span{% if classes %} class="{{ classes }}"{% endif %}{% if style %} style="{{ style }}"{% endif %}>{{ run.text }}</span>{%- else -%}{{ run.text }}{%- endif -%}
+        {%- if run.href -%}</a>{%- endif -%}
+    {%- endif -%}
+{%- endmacro %}
+
+{% macro paragraph(block, images) -%}
+    {%- import _self as doc -%}
+    {%- set sizes = { 1: 'text-[1.6em] font-bold mt-6 mb-3', 2: 'text-[1.35em] font-bold mt-5 mb-2', 3: 'text-[1.15em] font-bold mt-4 mb-2', 4: 'font-bold mt-3 mb-1', 5: 'font-bold mt-3 mb-1', 6: 'font-semibold italic mt-3 mb-1' } -%}
+    {%- set tag = block.heading > 0 ? 'h' ~ block.heading : 'p' -%}
+    {%- set indent = block.marker is not null ? (block.level + 1) * 1.75 : block.level * 1.75 -%}
+    {%- set style = (block.align ? 'text-align:' ~ block.align ~ ';') ~ (indent > 0 ? 'padding-left:' ~ indent ~ 'em;') ~ (block.marker is not null ? 'text-indent:-1.75em;' : '') -%}
+    <{{ tag }} class="whitespace-pre-wrap break-words min-h-[1lh] {{ block.heading > 0 ? sizes[block.heading] : 'mb-2' }}"{% if style %} style="{{ style }}"{% endif %}>
+        {%- if block.marker is not null -%}<span class="inline-block min-w-[1.75em] pr-1 indent-0">{{ block.marker }}</span>{%- endif -%}
+        {%- for run in block.runs -%}{{ doc.run(run, images) }}{%- endfor -%}
+    </{{ tag }}>
+{%- endmacro %}
+
+{% macro blocks(blocks, images) %}
+    {% import _self as doc %}
+    {% for block in blocks %}
+        {% if block is null %}
+            {# A page break: the document's pages, one after another. #}
+            <hr class="my-8 border-0 border-t border-dashed border-[#c9c9c9]">
+        {% elseif block.rows is defined %}
+            <div class="my-3 overflow-x-auto">
+                <table class="border-collapse">
+                    <tbody>
+                        {% for row in block.rows %}
+                            <tr>
+                                {% for cell in row %}
+                                    <td{% if cell.colspan > 1 %} colspan="{{ cell.colspan }}"{% endif %}{% if cell.rowspan > 1 %} rowspan="{{ cell.rowspan }}"{% endif %}
+                                        class="border border-[#c9c9c9] px-2 pt-1 align-top [&>*:last-child]:mb-1"
+                                        {% if cell.fill %}style="background-color:{{ cell.fill }}"{% endif %}>
+                                        {{ doc.blocks(cell.blocks, images) }}
+                                    </td>
+                                {% endfor %}
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            {{ doc.paragraph(block, images) }}
+        {% endif %}
+    {% endfor %}
+{% endmacro %}

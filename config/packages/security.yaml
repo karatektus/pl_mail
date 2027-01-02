@@ -98,6 +98,14 @@ security:
             pattern: ^/mail/(image-proxy$|inline/\d+$)
             security: false
 
+        # The attachment viewer's page for the apps (#1404). A WebView holds
+        # no session, and the grant in the path is the whole gate: signed,
+        # short-lived, and checked again against the mailbox on every request
+        # — see App\Controller\Mail\AppPreviewController.
+        app_preview:
+            pattern: ^/app-preview/
+            security: false
+
         main:
             lazy: true
             provider: app_user_provider

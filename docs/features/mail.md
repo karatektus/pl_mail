@@ -145,6 +145,12 @@ account keeps its own inbox under **Accounts**. A configuration backup carries t
 accounts are in each. Phone apps can read them over JMAP (`UnifiedInbox/get`); they are arranged
 only here.
 
+**Where plMail opens** is the Inbox, unless you choose another place under **Settings → Inbox →
+Account groups → Open on**: one of your inboxes, **All Mail**, **Starred** or a label. That is where you
+land after signing in, when you click the logo, and in the phone apps when they start. If the inbox
+or label you chose is deleted or renamed, plMail opens on the Inbox until you choose again, and a
+configuration backup carries the choice.
+
 ## Shared mailboxes
 
 A mailbox your administrator, or its owner (see [Sharing your own mailbox](accounts.md#sharing-your-own-mailbox)),

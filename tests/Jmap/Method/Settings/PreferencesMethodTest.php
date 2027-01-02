@@ -92,6 +92,29 @@ final class PreferencesMethodTest extends JmapTestCase
         }
     }
 
+    /**
+     * Where plMail opens (#1403): the web's value, set from an app, and a
+     * value that is no place refused rather than read as the Inbox.
+     */
+    public function testTheStartMailboxIsTheWebsChoiceAndNonsenseIsRefused(): void
+    {
+        self::assertSame('inbox', $this->get()['list'][0]['startMailbox'], 'nothing chosen is the Inbox');
+
+        $this->set(['startMailbox' => 'label:Clients/Acme']);
+        self::assertSame('label:Clients/Acme', $this->user->startMailbox->value());
+
+        foreach (['inbox:', 'inbox:abc', 'label:  ', 'somewhere', 7] as $bad) {
+            $result = $this->set(['startMailbox' => $bad]);
+
+            self::assertSame('invalidProperties', $result['notUpdated']['singleton']['type'], json_encode($bad, JSON_THROW_ON_ERROR));
+        }
+
+        self::assertSame('label:Clients/Acme', $this->user->startMailbox->value(), 'the refused values changed nothing');
+
+        $this->set(['startMailbox' => 'inbox']);
+        self::assertNull($this->user->getSetting(User::SETTING_START_MAILBOX), 'the Inbox is stored as nothing');
+    }
+
     public function testTheAssistantsSettingsAreThePagesWithItsRefusals(): void
     {
         $this->em->getConnection()->executeStatement('DELETE FROM ai_settings');
