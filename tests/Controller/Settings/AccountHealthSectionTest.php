@@ -538,6 +538,30 @@ final class AccountHealthSectionTest extends WebTestCase
         self::assertResponseStatusCodeSame(403);
     }
 
+    /**
+     * A reconnect names its mailbox to the provider (#1334), so the account
+     * picker opens on it; adding an account names none.
+     */
+    public function testAReconnectNamesTheMailboxToTheProvider(): void
+    {
+        $client  = static::createClient();
+        $user    = $this->boot($client);
+        $account = $this->oauthAccount($user, 'hinted@joder.dev');
+
+        $client->request('GET', '/oauth/google/connect?reconnect=' . $account->id);
+
+        self::assertResponseRedirects();
+        parse_str((string) parse_url((string) $client->getResponse()->headers->get('Location'), PHP_URL_QUERY), $query);
+        self::assertSame('hinted@joder.dev', $query['login_hint'] ?? null);
+        self::assertSame('consent', $query['prompt'] ?? null, 'the provider\'s own options stay');
+
+        $client->request('GET', '/oauth/google/connect');
+
+        self::assertResponseRedirects();
+        parse_str((string) parse_url((string) $client->getResponse()->headers->get('Location'), PHP_URL_QUERY), $query);
+        self::assertArrayNotHasKey('login_hint', $query, 'a new account could be any of them');
+    }
+
     /** The calendar resync really does clear the backoff, not just dispatch. */
     public function testResyncingClearsTheBackoffSoTheSweepPicksItUpAgain(): void
     {

@@ -339,6 +339,12 @@ final class ProviderTest extends TestCase
         }
     }
 
+    /** Microsoft signs in the browser's current account unless asked to let the user pick (#1334). */
+    public function testOneDriveLetsTheUserPickTheMicrosoftAccount(): void
+    {
+        self::assertSame(['prompt' => 'select_account'], Provider::OneDrive->authorizationUrlOptions());
+    }
+
     /**
      * The tutorial partials are included by slug, so a wrong one is a silently
      * missing tutorial rather than an error.
