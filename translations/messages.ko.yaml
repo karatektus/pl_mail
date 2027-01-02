@@ -3130,6 +3130,7 @@ form:
         hint: 'PNG, JPEG, GIF 또는 WebP'
     select:
         no_results: '검색 결과가 없습니다.'
+    back: '뒤로'
     cancel: 취소
     submit: 저장
 confirm_dialog:
@@ -3361,6 +3362,7 @@ label:
         color: 색상
         delete: '라벨 삭제'
         delete_hint: '모든 계정에서 이 라벨과 하위 라벨을 삭제합니다. 메일과 다른 라벨은 그대로 유지됩니다.'
+        delete_hint_mailbox: '삭제하면 %account%에서 이 라벨과 그 아래의 라벨이 모두 제거됩니다. 다른 메일함에 있는 같은 이름의 라벨은 남습니다. 이 라벨이 붙은 메일은 다른 라벨을 유지하며 삭제되지 않습니다.'
         edit_title: '라벨 수정'
         name: 이름
         no_color: 없음

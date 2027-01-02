@@ -3502,6 +3502,7 @@ form:
         hint: PNG, JPEG, GIF ou WebP
     select:
         no_results: Aucun résultat
+    back: 'Retour'
     cancel: Annuler
     submit: Enregistrer
 
@@ -3742,6 +3743,7 @@ label:
         color: Couleur
         delete: Supprimer le libellé
         delete_hint: 'La suppression retire le libellé de tous les comptes, ainsi que les libellés imbriqués dessous. Le courrier qui le porte garde ses autres libellés et n’est pas supprimé.'
+        delete_hint_mailbox: 'Supprimer retire le libellé de %account%, ainsi que tous les libellés imbriqués dessous. Les libellés du même nom dans d’autres boîtes restent. Les messages qui le portent gardent leurs autres libellés et ne sont pas supprimés.'
         edit_title: Modifier le libellé
         name: Nom
         no_color: '— aucune —'

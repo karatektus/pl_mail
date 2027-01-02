@@ -3485,6 +3485,7 @@ form:
         hint: PNG, JPEG, GIF or WebP
     select:
         no_results: No matches
+    back: 'Back'
     cancel: Cancel
     submit: Save
 
@@ -3725,6 +3726,7 @@ label:
         color: Color
         delete: Delete label
         delete_hint: 'Deleting removes the label from every account, along with any labels nested under it. Mail carrying it keeps its other labels and is not deleted.'
+        delete_hint_mailbox: 'Deleting removes the label from %account%, along with any labels nested under it. Labels with the same name in other mailboxes stay. Mail carrying it keeps its other labels and is not deleted.'
         edit_title: Edit label
         name: Name
         no_color: '— none —'

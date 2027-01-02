@@ -3491,6 +3491,7 @@ form:
         hint: PNG, JPEG, GIF oder WebP
     select:
         no_results: Keine Treffer
+    back: 'Zurück'
     cancel: Abbrechen
     submit: Speichern
 
@@ -3729,6 +3730,7 @@ label:
         color: Farbe
         delete: Label löschen
         delete_hint: 'Beim Löschen verschwindet das Label aus allen Konten, zusammen mit allen darunter eingeordneten Labels. Nachrichten damit behalten ihre übrigen Labels und werden nicht gelöscht.'
+        delete_hint_mailbox: 'Löschen entfernt das Label aus %account%, samt allen Labels darunter. Labels mit demselben Namen in anderen Postfächern bleiben. Mail, die es trägt, behält ihre anderen Labels und wird nicht gelöscht.'
         edit_title: Label bearbeiten
         name: Name
         no_color: '— keine —'

@@ -3369,6 +3369,7 @@ form:
         hint: PNG, JPEG, GIF or WebP
     select:
         no_results: Nary a match in these waters
+    back: 'Back'
     cancel: Belay that
     submit: Stow it
 
@@ -3607,6 +3608,7 @@ label:
         color: Colour
         delete: Strike this flag
         delete_hint: 'Strikin'' it brings the flag down on every ship in the fleet, an'' every flag flyin'' beneath it too. Yarns that carried it keep their other flags an'' be not thrown overboard.'
+        delete_hint_mailbox: 'Scuttlin'' it strikes the label from %account%, along with any labels nested under it. Labels o'' the same name in other mailboxes stay afloat. Mail carryin'' it keeps its other labels and be not sunk.'
         edit_title: Mend this flag
         name: Name
         no_color: '— none —'

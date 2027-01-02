@@ -31,7 +31,7 @@ Variables:
                                 {{ member.account ? account_label(member.account) : 'label.row.yours'|trans }}
                             </span>
                             {% if member.account is null or mailbox_rights(member.account).mayOrganize %}
-                                <a href="{{ path('app_label_edit', { id: member.id }) }}"
+                                <a href="{{ path('app_label_edit', { id: member.id, row: 1 }) }}"
                                    data-turbo-frame="modal"
                                    class="shrink-0 text-xs font-medium text-accent hover:underline">{{ 'label.row.edit_member'|trans }}</a>
                             {% endif %}

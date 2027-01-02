@@ -113,6 +113,19 @@ final class FilterCopiesTest extends WebTestCase
         self::assertSame(self::FROM_SHOP, $copies[(int) $this->second->id]->conditions);
     }
 
+    /** The mailbox's "invoices" is the copy's "Invoices": no second one is made. */
+    public function testACopyTakesTheMailboxsLabelWhateverItsCase(): void
+    {
+        $receipts = $this->label($this->account, 'Invoices');
+        $theirs   = $this->label($this->second, 'invoices');
+
+        $this->save('Shop receipts', $receipts, [$this->account, $this->second]);
+
+        $copies = $this->copiesOf($this->filter('Shop receipts'));
+        self::assertSame($theirs->id, $copies[(int) $this->second->id]->actions[0]['labelId']);
+        self::assertCount(1, $this->em->getRepository(Label::class)->findBy(['account' => $this->second->id]), 'a second spelling was made');
+    }
+
     public function testUntickingTakesTheCopyAwayAndAnEditReachesTheRest(): void
     {
         $receipts = $this->label($this->account, 'Receipts');

@@ -138,6 +138,34 @@ final class LabelGroupViewTest extends WebTestCase
         self::assertSame(['Invoices 2'], $this->rows($this->client->request('GET', '/mail/inbox')));
     }
 
+    /**
+     * A label's editor opened from the row's dialog offers the way back, and
+     * keeps offering it after a rejected save. It names only its own
+     * mailbox's places: the other mailbox's label is another label.
+     */
+    public function testTheEditorOpenedFromTheRowGoesBackToIt(): void
+    {
+        $this->invoice($this->account, 'Gmail invoice');
+        $this->invoice($this->shop, 'Shop invoice');
+
+        $row  = $this->client->request('GET', '/labels/row?path=Invoices');
+        $edit = $row->filter('a[href*="row=1"]');
+        self::assertCount(2, $edit, 'each label of the row has an Edit link that says where it came from');
+
+        $editor = $this->client->request('GET', (string) $edit->first()->attr('href'));
+        self::assertResponseIsSuccessful();
+
+        $back = $editor->filter('[data-modal-back]');
+        self::assertCount(1, $back);
+        self::assertSame('/labels/row?path=Invoices', $back->attr('href'));
+        self::assertStringContainsString('row=1', (string) $editor->filter('form[name="label"]')->attr('action'));
+        self::assertLessThanOrEqual(1, $editor->filter('[data-label-place]')->count(), 'the other mailbox\'s places were listed');
+        self::assertStringContainsString('Labels with the same name in other mailboxes stay.', $editor->text(), 'the delete note still says every account');
+
+        $alone = $this->client->request('GET', str_replace(['?row=1', '&row=1'], '', (string) $edit->first()->attr('href')));
+        self::assertCount(0, $alone->filter('[data-modal-back]'), 'opened on its own, there is nothing to go back to');
+    }
+
     public function testAColourOfTheReadersOwnIsTheRowsAndLeavesTheLabelsAlone(): void
     {
         $this->invoice($this->account, 'Gmail invoice');

@@ -3115,6 +3115,7 @@ form:
         hint: 'PNG, JPEG, GIF ou WebP'
     select:
         no_results: 'Sem resultados'
+    back: 'Voltar'
     cancel: 'Cancelar'
     submit: 'Guardar'
 confirm_dialog:
@@ -3346,6 +3347,7 @@ label:
         color: 'Cor'
         delete: 'Eliminar marcador'
         delete_hint: 'Eliminar remove o marcador de todas as contas, juntamente com os marcadores subordinados. O correio que o tem mantém os outros marcadores e não é eliminado.'
+        delete_hint_mailbox: 'Eliminar remove a etiqueta de %account%, com todas as etiquetas dentro dela. As etiquetas com o mesmo nome noutras caixas ficam. O correio que a tem mantém as outras etiquetas e não é eliminado.'
         edit_title: 'Editar marcador'
         name: 'Nome'
         no_color: '— nenhuma —'

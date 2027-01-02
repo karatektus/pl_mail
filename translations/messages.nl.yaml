@@ -3154,6 +3154,7 @@ form:
         hint: 'PNG, JPEG, GIF of WebP'
     select:
         no_results: 'Geen resultaten'
+    back: 'Terug'
     cancel: Annuleren
     submit: Opslaan
 confirm_dialog:
@@ -3385,6 +3386,7 @@ label:
         color: Kleur
         delete: 'Label verwijderen'
         delete_hint: 'Verwijderen haalt het label weg uit elk account, samen met eventuele labels die eronder genest zijn. Mail met het label houdt zijn andere labels en wordt niet verwijderd.'
+        delete_hint_mailbox: 'Verwijderen haalt het label weg uit %account%, met alle labels eronder. Labels met dezelfde naam in andere postvakken blijven. Mail met dit label houdt zijn andere labels en wordt niet verwijderd.'
         edit_title: 'Label bewerken'
         name: Naam
         no_color: '— geen —'

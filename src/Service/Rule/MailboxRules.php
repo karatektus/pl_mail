@@ -9,6 +9,7 @@ use App\Entity\Mail\Account;
 use App\Entity\Rule\MailRule;
 use App\Repository\Label\Label\LabelRepository;
 use App\Repository\Rule\MailRule\MailRuleRepository;
+use App\Service\Label\LabelForMailbox;
 use App\Service\Label\LabelResolver;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -37,6 +38,7 @@ final readonly class MailboxRules
         private LabelRepository        $labels,
         private LabelResolver          $resolver,
         private EntityManagerInterface $em,
+        private LabelForMailbox        $labelsForMailbox,
     ) {
     }
 
@@ -52,6 +54,9 @@ final readonly class MailboxRules
         }
 
         $position = $this->rules->nextSortOrder($account);
+
+        // The mailbox's labels have just moved: read them afresh.
+        $this->labelsForMailbox->reset();
 
         foreach ($this->rules->findForUserOrdered($owner) as $rule) {
             if ($rule->account === $account) {
@@ -167,6 +172,15 @@ final readonly class MailboxRules
         // person's own does.
         if (false === $label instanceof Label || null !== $label->role || $label->account === $account) {
             return $id;
+        }
+
+        // The mailbox's label with the path as the label list matches it,
+        // case and Unicode form aside (LabelPathKey), so "invoices" on the
+        // mailbox is the copy's "Invoices" and no second one is made.
+        $own = $this->labelsForMailbox->forLabelling($label, $account);
+
+        if (null !== $own) {
+            return (int) $own->id;
         }
 
         /** @var non-empty-list<string> $segments */

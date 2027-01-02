@@ -3180,6 +3180,7 @@ form:
         hint: 'PNG、JPEG、GIF 或 WebP'
     select:
         no_results: 没有匹配结果
+    back: '返回'
     cancel: 取消
     submit: 保存
 confirm_dialog:
@@ -3411,6 +3412,7 @@ label:
         color: '颜色'
         delete: '删除标签'
         delete_hint: '删除后，所有账户中的此标签及其下的嵌套标签都会移除。带有此标签的邮件会保留其他标签，不会被删除。'
+        delete_hint_mailbox: '删除会从 %account% 中移除此标签及其下所有嵌套标签。其他邮箱中同名的标签会保留。带有此标签的邮件保留其他标签，不会被删除。'
         edit_title: '编辑标签'
         name: '名称'
         no_color: '— 无 —'
