@@ -3537,6 +3537,19 @@ export default class extends Controller {
         this._draftIsGone(sent);
     }
 
+    /** Whether a message this window had open has been sent; false when it cannot tell. */
+    async _wasSent(id) {
+        try {
+            const response = await fetch(`/compose/draft-exists/${id}`, {
+                headers: { 'X-Requested-With': 'fetch' },
+            });
+
+            return true === response.ok && true === (await response.json()).sent;
+        } catch {
+            return false;
+        }
+    }
+
     /**
      * The draft behind this window has been deleted somewhere else, or sent.
      * The window goes with it, unless there is writing in it the server never
@@ -3851,8 +3864,9 @@ export default class extends Controller {
                 // costs nothing and must not be interrupted.
                 this._unsaved = false;
             } else if (404 === response.status && null !== this._messageId()) {
-                // Deleted elsewhere, and this save is how the window found out.
-                this._draftIsGone();
+                // Deleted elsewhere, or sent underneath the window, and this
+                // save is how the window found out: it asks which (#1393).
+                this._draftIsGone(await this._wasSent(this._messageId()));
             } else {
                 throw new Error('Server error');
             }
