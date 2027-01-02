@@ -40,6 +40,54 @@ final class ImapUidSearch
         }
     }
 
+    /**
+     * Which of these UIDs the folder still holds.
+     *
+     * A set, so the refusal above is not read as "none" (see the class): one
+     * gone UID may be why the server refused them all. It is asked again one
+     * UID at a time instead, where "no such message" can only mean that one
+     * is gone. Any other refusal is thrown, and says nothing about the UIDs.
+     *
+     * @param list<int> $uids
+     *
+     * @return list<int> ascending
+     */
+    public static function held(ImapSession $session, string $path, array $uids): array
+    {
+        if ([] === $uids) {
+            return [];
+        }
+
+        try {
+            return $session->uidSearch($path, 'UID ' . ImapSession::uidSet($uids));
+        } catch (ImapCommandException $refused) {
+            if (false === self::saysNoSuchMessage($refused)) {
+                throw $refused;
+            }
+        }
+
+        if (1 === count($uids)) {
+            return [];
+        }
+
+        $held = [];
+
+        foreach ($uids as $uid) {
+            try {
+                $held = [...$held, ...$session->uidSearch($path, sprintf('UID %d', $uid))];
+            } catch (ImapCommandException $refused) {
+                if (false === self::saysNoSuchMessage($refused)) {
+                    throw $refused;
+                }
+            }
+        }
+
+        $held = array_values(array_unique($held));
+        sort($held);
+
+        return $held;
+    }
+
     /** Whether the server's NO was the one Proton Mail Bridge gives for "found nothing". */
     public static function saysNoSuchMessage(ImapCommandException $refused): bool
     {

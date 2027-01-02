@@ -226,7 +226,9 @@ final readonly class ImapCopies
 
         foreach ($folders as $id => $folder) {
             try {
-                $kept = $session->uidSearch($folder->serverPath(), 'UID ' . ImapSession::uidSet(array_keys($copies[$id])));
+                // Proton Mail Bridge refuses a search that finds nothing, which
+                // is what a moved copy's UID finds: see ImapUidSearch::held().
+                $kept = ImapUidSearch::held($session, $folder->serverPath(), array_keys($copies[$id]));
             } catch (ImapCommandException) {
                 // No answer is not an answer: the folder's own listing decides.
                 continue;
