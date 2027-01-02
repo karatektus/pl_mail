@@ -2809,6 +2809,10 @@ compose:
     status:
         deleted_elsewhere: "This draft was deleted somewhere else."
         deleted_elsewhere_kept: "This draft was deleted somewhere else. Your text is still here and is saved as a new draft. Attached files are gone; add them again if you need them."
+        sent_elsewhere: 'This message has been sent.'
+        sent_elsewhere_kept: 'This message had already been sent. What you wrote is saved as a new draft. Attached files are not in it; add them again if you need them.'
+        being_sent: 'This message is being sent'
+        being_sent_hint: 'It leaves Drafts in a few seconds.'
         fetching: "Fetching…"
         pending_many: "%count% more characters to save"
         pending_one: one more character to save
@@ -7099,6 +7103,8 @@ thread_row:
         unavailable: 'Not sent: your mail provider could not be reached'
     remove_label: 'Remove %label%'
     scheduled: 'Scheduled %when%'
+    sending: 'Sending…'
+    draft_count: '%count% drafts'
     select: Select
     # The long-press sheet's own names: its dialog label, and the entry that ticks the row.
     sheet:

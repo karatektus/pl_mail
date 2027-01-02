@@ -2536,6 +2536,10 @@ compose:
     status:
         deleted_elsewhere: "Dit concept is ergens anders verwijderd."
         deleted_elsewhere_kept: "Dit concept is ergens anders verwijderd. Je tekst staat er nog en wordt als nieuw concept opgeslagen. Bijlagen zijn weg; voeg ze zo nodig opnieuw toe."
+        sent_elsewhere: 'Dit bericht is verzonden.'
+        sent_elsewhere_kept: 'Dit bericht was al verzonden. Wat je hebt geschreven, is als nieuw concept opgeslagen. Bijlagen zitten er niet bij; voeg ze zo nodig opnieuw toe.'
+        being_sent: 'Dit bericht wordt verzonden'
+        being_sent_hint: 'Het verdwijnt over een paar seconden uit Concepten.'
         fetching: Ophalen…
         pending_many: 'nog %count% tekens om op te slaan'
         pending_one: 'nog één teken om op te slaan'
@@ -6342,6 +6346,8 @@ thread_row:
         unavailable: 'Niet verzonden: je mailprovider kon niet worden bereikt'
     remove_label: '%label% verwijderen'
     scheduled: 'Gepland %when%'
+    sending: 'Verzenden…'
+    draft_count: '%count% concepten'
     select: Selecteren
     sheet:
         label: 'Acties voor dit gesprek'

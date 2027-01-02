@@ -1,4 +1,4 @@
-<!-- translated-from: features/mail.md sha1:56864c2d039037809b27562d2be662a471765b76 -->
+<!-- translated-from: features/mail.md sha1:509126110a9b577faf07a97125428113efe529e3 -->
 
 # Mail
 
@@ -2484,6 +2484,12 @@ Nachricht danach ihren Platz in der Konversation ein — außer es war eine **We
 beginnt eine eigene Konversation und steht darum unter **Gesendet** und nicht unter der Mail, aus
 der du sie weitergeleitet hast —, und ein Entwurf, den du aus der Liste **Entwürfe** sendest,
 verschwindet aus dieser Liste.
+
+Bis die Rückhaltung vorbei ist, steht die Nachricht noch in den **Entwürfen**, mit **Wird gesendet …**
+in ihrer Zeile. Öffnest du sie dort, erscheint ein Hinweis statt des Editors. Ein Fenster, das in
+einem anderen Tab schon auf diesem Entwurf offen war, schließt sich, sobald die Mail weg ist; hattest
+du seitdem etwas geschrieben, bleibt der Text als neuer Entwurf erhalten, ohne die angehängten
+Dateien. Liegt in einer Konversation mehr als ein Entwurf, nennt ihre Zeile die Anzahl.
 
 Ein Abbruch sagt nichts. Der Entwurf, der mit allem darin zurückkommt — Empfänger, Betreff, Text,
 Anhänge —, ist die Bestätigung, und das ist in beiden Fenstern gleich.

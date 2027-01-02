@@ -31,6 +31,7 @@ use App\Service\Mail\MailChangeRecorder;
 use App\Service\Mail\MailSenderRegistry;
 use App\Service\Mail\RawMessageResolver;
 use App\Service\Mail\SendAndArchive;
+use App\Service\Mail\SendsUnderWay;
 use App\Service\Mail\SendOutcomeNotifier;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
@@ -148,6 +149,7 @@ final class SendMessageHandlerNoDuplicateTest extends KernelTestCase
             $container->get(SendOutcomeNotifier::class),
             $container->get(SendAndArchive::class),
             new NullLogger(),
+            $container->get(SendsUnderWay::class),
         );
     }
 

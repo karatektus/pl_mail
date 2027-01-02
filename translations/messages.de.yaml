@@ -2822,6 +2822,10 @@ compose:
     status:
         deleted_elsewhere: "Dieser Entwurf wurde an anderer Stelle gelöscht."
         deleted_elsewhere_kept: "Dieser Entwurf wurde an anderer Stelle gelöscht. Dein Text ist noch da und wird als neuer Entwurf gespeichert. Angehängte Dateien sind weg; füge sie bei Bedarf wieder hinzu."
+        sent_elsewhere: 'Diese Nachricht wurde gesendet.'
+        sent_elsewhere_kept: 'Diese Nachricht war schon gesendet. Was du geschrieben hast, ist als neuer Entwurf gespeichert. Angehängte Dateien fehlen darin; füge sie bei Bedarf wieder hinzu.'
+        being_sent: 'Diese Nachricht wird gerade gesendet'
+        being_sent_hint: 'Sie verlässt die Entwürfe in wenigen Sekunden.'
         fetching: "Wird abgerufen…"
         pending_many: "noch %count% Zeichen bis zum Speichern"
         pending_one: noch ein Zeichen bis zum Speichern
@@ -7128,6 +7132,8 @@ thread_row:
         unavailable: 'Nicht gesendet: dein Mailanbieter war nicht erreichbar'
     remove_label: '%label% entfernen'
     scheduled: 'Geplant %when%'
+    sending: 'Wird gesendet …'
+    draft_count: '%count% Entwürfe'
     select: Auswählen
     sheet:
         label: Aktionen für diese Unterhaltung

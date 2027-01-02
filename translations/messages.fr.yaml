@@ -2819,6 +2819,10 @@ compose:
     status:
         deleted_elsewhere: "Ce brouillon a été supprimé ailleurs."
         deleted_elsewhere_kept: "Ce brouillon a été supprimé ailleurs. Votre texte est toujours là et sera enregistré comme nouveau brouillon. Les fichiers joints ont disparu ; ajoutez-les à nouveau si besoin."
+        sent_elsewhere: 'Ce message a été envoyé.'
+        sent_elsewhere_kept: 'Ce message avait déjà été envoyé. Ce que vous avez écrit est enregistré comme nouveau brouillon. Les fichiers joints n’y sont pas ; ajoutez-les à nouveau si nécessaire.'
+        being_sent: 'Ce message est en cours d’envoi'
+        being_sent_hint: 'Il quitte les brouillons dans quelques secondes.'
         fetching: "Récupération…"
         pending_many: "%count% caractères de plus à enregistrer"
         pending_one: un caractère de plus à enregistrer
@@ -7137,6 +7141,8 @@ thread_row:
         unavailable: 'Non envoyé : votre fournisseur était injoignable'
     remove_label: 'Retirer %label%'
     scheduled: 'Programmé %when%'
+    sending: 'Envoi en cours…'
+    draft_count: '%count% brouillons'
     select: Sélectionner
     sheet:
         label: Actions pour cette conversation
