@@ -107,7 +107,7 @@ final class TaskWriterTest extends KernelTestCase
         $list->isReadOnly = true;
 
         $attempts = [
-            fn () => $this->writer->create($this->user, $list, new TaskDraft('New')),
+            fn (): Task => $this->writer->create($this->user, $list, new TaskDraft('New')),
             fn () => $this->writer->update($task, new TaskDraft('After')),
             fn () => $this->writer->complete($task),
             fn () => $this->writer->reopen($task),

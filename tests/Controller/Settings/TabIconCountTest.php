@@ -82,7 +82,7 @@ final class TabIconCountTest extends WebTestCase
 
     public function testOffSendsNoNumber(): void
     {
-        $this->choose(static fn (User $user) => $user->tabIconCount = false);
+        $this->choose(static fn (User $user): false => $user->tabIconCount = false);
 
         self::assertArrayNotHasKey(TabIconCount::KEY, $this->counts());
         self::assertCount(0, $this->client->request('GET', '/settings/notifications')->filter('meta[name="tab-icon-count"]'));
@@ -104,14 +104,14 @@ final class TabIconCountTest extends WebTestCase
 
     public function testUnreadCountsWhatWasShownToo(): void
     {
-        $this->choose(static fn (User $user) => $user->tabIconCountKind = TabIconCountKind::Unread);
+        $this->choose(static fn (User $user): TabIconCountKind => $user->tabIconCountKind = TabIconCountKind::Unread);
 
         self::assertSame(4, $this->counts()[TabIconCount::KEY]);
     }
 
     public function testThisWorkspaceCountsOnlyItsAccounts(): void
     {
-        $this->choose(static fn (User $user) => $user->tabIconCountThisWorkspace = true);
+        $this->choose(static fn (User $user): true => $user->tabIconCountThisWorkspace = true);
 
         self::assertSame(1, $this->counts()[TabIconCount::KEY]);
     }
@@ -120,12 +120,12 @@ final class TabIconCountTest extends WebTestCase
     {
         $first = static::getContainer()->get(UnifiedInboxes::class)->first($this->em->find(User::class, $this->user->id));
 
-        $this->choose(static fn (User $user) => $user->tabIconCountInbox = (int) $first->id);
+        $this->choose(static fn (User $user): int => $user->tabIconCountInbox = (int) $first->id);
         self::assertSame(1, $this->counts()[TabIconCount::KEY], 'Home alone');
 
         // A group outside the workspace on screen, with "this workspace" on:
         // nothing of it is on screen, so nothing is counted.
-        $this->choose(static fn (User $user) => $user->tabIconCountThisWorkspace = true);
+        $this->choose(static fn (User $user): true => $user->tabIconCountThisWorkspace = true);
         self::assertSame(0, $this->counts()[TabIconCount::KEY]);
     }
 

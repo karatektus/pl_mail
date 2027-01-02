@@ -396,7 +396,7 @@ final class UndoSendTest extends WebTestCase
     /** @internal called by the recording sender above */
     public function recordSend(Email $email): bool
     {
-        ($this->onSend ?? static fn () => null)();
+        ($this->onSend ?? static fn (): null => null)();
 
         if (false === $this->sendSucceeds) {
             return false;

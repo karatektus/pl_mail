@@ -63,14 +63,14 @@ final class CalendarMonthReadabilityTest extends WebTestCase
         self::assertResponseIsSuccessful();
 
         $chip = $crawler->filter(sprintf('[data-calendar-grid="month"] [data-day="%s"] button[data-event-chip]', $today->format('Y-m-d')))
-            ->reduce(static fn ($node) => str_contains($node->text(), 'Quartalsplanung'));
+            ->reduce(static fn ($node): bool => str_contains($node->text(), 'Quartalsplanung'));
         self::assertCount(1, $chip, 'the event is drawn on its day');
 
         // Placed by the chip's grid rather than by source order, which puts the
         // time first for every other view's sake: the title takes row 1 and the
         // details row 2.
-        $title   = $chip->filter('span')->reduce(static fn ($node) => 'Quartalsplanung Q4' === trim($node->text()));
-        $details = $chip->filter('span')->reduce(static fn ($node) => str_contains($node->text(), 'Raum Elbe') && str_contains($node->text(), '10:00'));
+        $title   = $chip->filter('span')->reduce(static fn ($node): bool => 'Quartalsplanung Q4' === trim($node->text()));
+        $details = $chip->filter('span')->reduce(static fn ($node): bool => str_contains($node->text(), 'Raum Elbe') && str_contains($node->text(), '10:00'));
 
         self::assertCount(1, $title);
         self::assertStringContainsString('row-start-1', (string) $title->attr('class'), 'the title is on the first line');
@@ -106,7 +106,7 @@ final class CalendarMonthReadabilityTest extends WebTestCase
         $lists = $crawler->filter('[data-list-day]');
         self::assertCount(42, $lists, 'one list per day of the six weeks');
 
-        $open = $lists->reduce(static fn ($node) => null === $node->attr('hidden'));
+        $open = $lists->reduce(static fn ($node): bool => null === $node->attr('hidden'));
         self::assertCount(1, $open);
         self::assertSame($today, $open->attr('data-list-day'), 'the list starts on today');
 

@@ -91,7 +91,7 @@ final class AttachmentDocumentPreviewTest extends WebTestCase
         $crawler = $this->client->request('GET', '/mail/attachment/' . $part->id . '/preview');
 
         self::assertResponseIsSuccessful();
-        self::assertSame(['Budget', 'Notes'], $crawler->filter('#modal nav a')->each(static fn ($a) => trim($a->text())));
+        self::assertSame(['Budget', 'Notes'], $crawler->filter('#modal nav a')->each(static fn ($a): string => trim($a->text())));
         self::assertStringContainsString('Budget 2027', $crawler->filter('#modal [data-document-sheet]')->text());
 
         $second = $crawler->filter('#modal nav a')->eq(1)->attr('href');

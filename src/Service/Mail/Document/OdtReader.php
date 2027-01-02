@@ -643,7 +643,7 @@ final class OdtReader
                 $repeat  = $cell->getAttributeNS(self::TABLE, 'number-columns-repeated');
                 $colspan = $cell->getAttributeNS(self::TABLE, 'number-columns-spanned');
                 $rowspan = $cell->getAttributeNS(self::TABLE, 'number-rows-spanned');
-                $blocks  = array_values(array_filter(iterator_to_array($this->blocksOf($cell), false), static fn ($b) => null !== $b));
+                $blocks  = array_values(array_filter(iterator_to_array($this->blocksOf($cell), false), static fn ($b): bool => null !== $b));
                 $fill    = $this->prop($cell->getAttributeNS(self::TABLE, 'style-name'), 'background-color');
 
                 // A text table repeats only to fill empty columns; ten is

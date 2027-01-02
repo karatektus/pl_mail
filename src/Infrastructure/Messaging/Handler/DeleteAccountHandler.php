@@ -150,7 +150,7 @@ final readonly class DeleteAccountHandler
         // Messages caught between ingest and threading, which no thread batch
         // reaches. One statement each round, so atomic without help.
         while ([] !== ($messageIds = $this->purge->threadlessMessageIdBatch($accountId, self::BATCH))) {
-            $this->withRetry(fn () => $this->purge->deleteMessages($messageIds));
+            $this->withRetry(fn (): int => $this->purge->deleteMessages($messageIds));
 
             $removed += count($messageIds);
             $this->advance($jobId, $removed);

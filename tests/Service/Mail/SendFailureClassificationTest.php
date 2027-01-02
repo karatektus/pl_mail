@@ -81,7 +81,7 @@ final class SendFailureClassificationTest extends TestCase
             $this->createStub(MessageThreadingRepository::class),
         );
 
-        $this->assertClassified(fn () => $sender->deliver($this->email(), new Account()), $expected, $failure);
+        $this->assertClassified(fn (): ?string => $sender->deliver($this->email(), new Account()), $expected, $failure);
     }
 
     public function testGmailRateLimitCarriesAWait(): void
@@ -150,7 +150,7 @@ final class SendFailureClassificationTest extends TestCase
     {
         $sender = new GraphApiSender(new GraphApiClient(new MockHttpClient($answer), $this->tokens()), new NullLogger(), $this->outlookSmtp());
 
-        $this->assertClassified(fn () => $sender->deliver($this->email(), new Account()), $expected, $failure);
+        $this->assertClassified(fn (): ?string => $sender->deliver($this->email(), new Account()), $expected, $failure);
     }
 
     public function testGraphPassesOnTheRetryAfter(): void

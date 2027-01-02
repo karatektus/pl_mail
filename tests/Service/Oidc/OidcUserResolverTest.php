@@ -81,7 +81,7 @@ final class OidcUserResolverTest extends KernelTestCase
     {
         $user = $this->seedUser('oidc-unverified@plmail.test');
 
-        $this->assertRefused('oidc.email_unverified', fn () => $this->resolver()->resolve(
+        $this->assertRefused('oidc.email_unverified', fn (): User => $this->resolver()->resolve(
             $this->identity('subject-unverified', 'oidc-unverified@plmail.test', false),
         ));
 
@@ -108,7 +108,7 @@ final class OidcUserResolverTest extends KernelTestCase
     {
         $this->seedUser('oidc-taken@plmail.test', 'subject-original');
 
-        $this->assertRefused('oidc.linked_elsewhere', fn () => $this->resolver()->resolve(
+        $this->assertRefused('oidc.linked_elsewhere', fn (): User => $this->resolver()->resolve(
             $this->identity('subject-newcomer', 'oidc-taken@plmail.test', true),
         ));
     }
@@ -129,7 +129,7 @@ final class OidcUserResolverTest extends KernelTestCase
         $this->seedUser('oidc-twice@plmail.test');
         $this->seedUser('OIDC-Twice@plmail.test');
 
-        $this->assertRefused('oidc.ambiguous', fn () => $this->resolver()->resolve(
+        $this->assertRefused('oidc.ambiguous', fn (): User => $this->resolver()->resolve(
             $this->identity('subject-twice', 'oidc-twice@plmail.test', true),
         ));
     }
@@ -140,14 +140,14 @@ final class OidcUserResolverTest extends KernelTestCase
         $user->deletedAt = new DateTimeImmutable();
         $this->em->flush();
 
-        $this->assertRefused('oidc.no_account', fn () => $this->resolver()->resolve(
+        $this->assertRefused('oidc.no_account', fn (): User => $this->resolver()->resolve(
             $this->identity('subject-removed', 'oidc-removed@plmail.test', true),
         ));
     }
 
     public function testNobodyIsCreatedUnlessTheOperatorAllowedIt(): void
     {
-        $this->assertRefused('oidc.no_account', fn () => $this->resolver()->resolve(
+        $this->assertRefused('oidc.no_account', fn (): User => $this->resolver()->resolve(
             $this->identity('subject-stranger', 'oidc-stranger@plmail.test', true),
         ));
 

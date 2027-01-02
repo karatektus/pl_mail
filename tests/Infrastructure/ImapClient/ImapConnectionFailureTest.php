@@ -65,7 +65,7 @@ final class ImapConnectionFailureTest extends TestCase
         });
 
         $startedAt = microtime(true);
-        $stalled   = $this->loop->async(fn () => ImapConnection::open($this->loop, $this->endpoint($silent), 2.0));
+        $stalled   = $this->loop->async(fn (): ImapConnection => ImapConnection::open($this->loop, $this->endpoint($silent), 2.0));
         $working   = $this->loop->async(function () use ($prompt): ImapConnection {
             $connection = ImapConnection::open($this->loop, $this->endpoint($prompt));
             $connection->authenticate(new ImapCredentials('user', 'secret'));

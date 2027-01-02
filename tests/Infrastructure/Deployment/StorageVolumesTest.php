@@ -62,8 +62,8 @@ final class StorageVolumesTest extends TestCase
             yield 'sealed ' . $kind => [static fn (string $project) => new SealedMessageStorage($project, 'var')->write(1234, $kind, 'x')];
         }
 
-        yield 'raw message' => [static fn (string $project) => new RawMessageStorage($project, 'var')->store(7, 1234, 'x')];
-        yield 'upload'      => [static fn (string $project) => new UploadStorage($project, 'var')->store(7, 'x')];
+        yield 'raw message' => [static fn (string $project): string => new RawMessageStorage($project, 'var')->store(7, 1234, 'x')];
+        yield 'upload'      => [static fn (string $project): string => new UploadStorage($project, 'var')->store(7, 'x')];
     }
 
     /**
