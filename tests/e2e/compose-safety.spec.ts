@@ -664,8 +664,8 @@ test.describe("compose localization", () => {
         await expect(picker.locator(".emoji-menu[role='listbox'] [role='option']").first()).toBeVisible();
     });
 
-    // `pt_PT` is Symfony's spelling, `pt-PT` the page's, and the emoji data is
-    // filed under plain `pt` (#1349). "risonho" finds nothing in the English data.
+    // Portugal has emoji data of its own, beside the Brazilian `pt` (#1349):
+    // "autocarro" finds nothing in the English or the Brazilian data.
     test("the emoji picker searches in Portuguese in a Portuguese UI", async ({ page }) => {
         await useLocale(page, "pt_PT");
         await page.reload();
@@ -681,11 +681,11 @@ test.describe("compose localization", () => {
 
         await expect(
             dock.locator("[data-compose--emoji-picker-data-source-value]").first(),
-        ).toHaveAttribute("data-compose--emoji-picker-data-source-value", /\/emoji\/pt\/data/);
+        ).toHaveAttribute("data-compose--emoji-picker-data-source-value", /\/emoji\/pt_PT\/data/);
 
         await dock.locator("[data-compose-action='emoji'] button").first().click();
         const picker = page.locator("emoji-picker");
-        await picker.locator("input.search").fill("risonho");
+        await picker.locator("input.search").fill("autocarro");
         await expect(picker.locator(".emoji-menu[role='listbox'] [role='option']").first()).toBeVisible();
     });
 

@@ -11,8 +11,10 @@ language. One copy for the composer's picker and the reaction picker
 #}
 {% macro values(controller) -%}
     {%- set locale = app.request.locale|split('_')|first -%}
+    {#- Portugal has names of its own (autocarro, not ônibus); plain `pt` is the Brazilian set. -#}
+    {%- set locale = 'pt_PT' == app.request.locale ? 'pt_PT' : locale -%}
     data-{{ controller }}-locale-value="{{ locale }}"
-    data-{{ controller }}-data-source-value="{{ asset('emoji/' ~ (locale in ['de', 'fr', 'zh', 'ja', 'ko', 'nl', 'pt', 'ru'] ? locale : 'en') ~ '/data.json') }}"
+    data-{{ controller }}-data-source-value="{{ asset('emoji/' ~ (locale in ['de', 'fr', 'zh', 'ja', 'ko', 'nl', 'pt', 'pt_PT', 'ru'] ? locale : 'en') ~ '/data.json') }}"
     data-{{ controller }}-i18n-value="{{ {
         categoriesLabel:         'compose.emoji.categories'|trans,
         emojiUnsupportedMessage: 'compose.emoji.unsupported'|trans,
