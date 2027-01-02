@@ -573,6 +573,11 @@ enum Provider: string
             self::Dropbox => [
                 'token_access_type' => 'offline',
             ],
+            // Without it Microsoft signs in whichever account the browser is
+            // already using, with no way to pick another (#1334).
+            self::OneDrive => [
+                'prompt' => 'select_account',
+            ],
             default => [],
         };
     }
