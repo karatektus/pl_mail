@@ -125,6 +125,8 @@ final class RouteAccessSweepTest extends WebTestCase
         'app_settings_integrations_browser_login_poll' => 'the caller\'s own pending sign-in, by its random id',
         'app_status_undo_run'             => 'the caller\'s own undo token',
         'app_mail_inline_attachment'      => 'anonymous by design: the HMAC signature InlineAttachmentLinker mints for a reader is the authorisation',
+        'app_preview_page'                => 'anonymous by design: the signed grant AttachmentPreview/get mints names the user, who is checked against the mailbox on every request',
+        'app_preview_image'               => 'anonymous by design: the same grant as app_preview_page',
         'app_status_bulk_run'             => 'ids come in the body; covered by the list checks',
         'app_sender_picture'              => 'sender pictures are by sender, for everyone signed in',
         'app_jmap_sender_picture'         => 'sender pictures are by sender, for everyone signed in',

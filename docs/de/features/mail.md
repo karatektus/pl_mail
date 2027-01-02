@@ -1,4 +1,4 @@
-<!-- translated-from: features/mail.md sha1:509126110a9b577faf07a97125428113efe529e3 -->
+<!-- translated-from: features/mail.md sha1:0172e10ba425efaedacacf4002e0de0d4843cdb0 -->
 
 # Mail
 
@@ -162,6 +162,13 @@ es sei denn, ein Arbeitsbereich beschränkt sie auf seine Gruppen, und der Brows
 Posteingang, den du offen hast. Jedes Konto behält unter **Konten** seinen eigenen Posteingang. Eine
 Konfigurationssicherung enthält die Gruppen und welche Konten in jeder sind. Apps auf dem Telefon
 können sie über JMAP lesen (`UnifiedInbox/get`); angeordnet werden sie nur hier.
+
+**Wo plMail öffnet**, ist der Posteingang, es sei denn, du wählst unter **Einstellungen →
+Posteingang → Kontogruppen → Öffnen mit** einen anderen Ort: einen deiner Posteingänge, **Alle
+E-Mails**, **Markiert** oder ein Label. Dort landest du nach der Anmeldung, beim Klick aufs Logo und
+in den Apps auf dem Telefon, wenn sie starten. Wird der gewählte Posteingang oder das Label gelöscht
+oder umbenannt, öffnet plMail den Posteingang, bis du neu wählst, und eine Konfigurationssicherung
+enthält die Wahl.
 
 ## Geteilte Postfächer
 

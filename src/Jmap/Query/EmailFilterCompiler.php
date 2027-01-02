@@ -39,11 +39,25 @@ final class EmailFilterCompiler
     private int $parameterIndex = 0;
 
     /**
+     * The ts_rank of each `text` condition met outside a NOT, for the
+     * relevance sort (#1402). Words the filter excludes are not what a
+     * message should be ranked by: it matches them by not containing them.
+     *
+     * @var list<string>
+     */
+    private array $rankTerms = [];
+
+    /** How many NOT operators enclose the condition being compiled. */
+    private int $negations = 0;
+
+    /**
      * @param array<string,mixed> $filter
      */
     public function compile(array $filter): CompiledFilter
     {
         $this->parameterIndex = 0;
+        $this->rankTerms      = [];
+        $this->negations      = 0;
         $parameters = [];
 
         // No filter at all is itself a filter: every message. A rule scoped to
@@ -57,7 +71,12 @@ final class EmailFilterCompiler
 
         $sql = $this->node($filter, $parameters);
 
-        return new CompiledFilter($sql, $parameters);
+        // Summed rather than the best of them: a message that matches every
+        // text condition of an AND ranks above one that matches a single
+        // condition of an OR well.
+        $rank = [] === $this->rankTerms ? null : '(' . implode(' + ', $this->rankTerms) . ')';
+
+        return new CompiledFilter($sql, $parameters, $rank);
     }
 
     /**
@@ -86,7 +105,12 @@ final class EmailFilterCompiler
             throw new MethodException('invalidArguments', 'A FilterOperator requires a non-empty "conditions" array.');
         }
 
-        $parts = [];
+        $parts   = [];
+        $negated = 'NOT' === $operator;
+
+        if (true === $negated) {
+            ++$this->negations;
+        }
 
         foreach ($conditions as $condition) {
             if (false === is_array($condition)) {
@@ -94,6 +118,10 @@ final class EmailFilterCompiler
             }
 
             $parts[] = $this->node($condition, $parameters);
+        }
+
+        if (true === $negated) {
+            --$this->negations;
         }
 
         return match ($operator) {
@@ -612,6 +640,10 @@ final class EmailFilterCompiler
         }
 
         $name = $this->bind($value, $parameters);
+
+        if (0 === $this->negations) {
+            $this->rankTerms[] = sprintf('ts_rank(m.search_vector, websearch_to_tsquery(\'english\', :%s))', $name);
+        }
 
         return sprintf('m.search_vector @@ websearch_to_tsquery(\'english\', :%s)', $name);
     }

@@ -33,6 +33,8 @@ use App\Jmap\Mapper\MailRuleMapper;
 use App\Jmap\Mapper\PreferencesMapper;
 use App\Jmap\Method\Contact\ContactAutocompleteMethod;
 use App\Jmap\Protocol\Capability;
+use App\Jmap\Query\EmailQueryRunner;
+use App\Service\Mail\Document\AppPreviewGrant;
 use App\Service\Settings\Catalogue\SettingType;
 use App\Service\System\AppVersion;
 use App\Service\Ai\AiPermissions;
@@ -306,6 +308,15 @@ final class SessionBuilder
                 Capability::REACTIONS => [
                     'sendReactions' => $user->sendReactions,
                 ],
+                // Whether this person deletes for good (#1401): Email/purge is
+                // refused while it is off, so an app draws no Delete now.
+                Capability::DISPOSAL => [
+                    'deleteNow' => $user->deleteNowButtons,
+                ],
+                // How long a preview page's grant lasts (#1404).
+                Capability::ATTACHMENT_PREVIEW => [
+                    'grantLifetime' => AppPreviewGrant::LIFETIME,
+                ],
                 // Saving an attachment to a connection, from the server
                 // (pl_mail_android#24): Integration/get and /upload. Attaching
                 // from one (pl_mail_android#176) shows previews from
@@ -386,7 +397,10 @@ final class SessionBuilder
             'maxMailboxDepth' => null,
             'maxSizeMailboxName' => 255,
             'maxSizeAttachmentsPerEmail' => $this->attachmentAllowance($account),
-            'emailQuerySortOptions' => ['receivedAt', 'from', 'to', 'subject', 'size'],
+            // Every comparator Email/query takes (EmailQueryRunner). `pinned`
+            // and `relevance` are plMail's (#654, #1402); `sentAt` was always
+            // accepted and only missing from this list.
+            'emailQuerySortOptions' => ['receivedAt', 'sentAt', 'from', 'to', 'subject', 'size', 'pinned', EmailQueryRunner::RELEVANCE],
             'mayCreateTopLevelMailbox' => true,
             // A plMail key in the standard object: Email/set stores an
             // `identityId` named on a draft. A client has to know before it

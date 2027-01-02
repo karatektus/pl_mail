@@ -245,6 +245,11 @@ final readonly class ConfigBackupUsers
         User::SETTING_EXPANDED_SENDER_LISTS,
         // Whether reactions are sent (#1151): a choice, off by default.
         User::SETTING_SEND_REACTIONS,
+        // Where plMail opens (#1403). All Mail, Starred and a label (by its
+        // path) mean the same on any install. A unified inbox is named by an
+        // id that may mean nothing on the target, and plMail then opens on the
+        // Inbox, which is what leaving it out would have done anyway.
+        User::SETTING_START_MAILBOX,
         // Whether new events and contacts may only go somewhere that syncs
         // (#912). Left out, a restore would quietly start saving locally again.
         User::SETTING_SYNCED_CALENDARS_ONLY,

@@ -32,9 +32,10 @@
         <i class="sym sym-menu text-base" aria-hidden="true"></i>
     </button>
 
-    {# Logo #}
+    {# Logo. Where plMail opens, not the Inbox: the place the person chose
+       to start on (#1403), which DefaultController looks up. #}
     <a
-        href="{{ path('app_mail_inbox') }}"
+        href="{{ path('app_default_index') }}"
         class="shell-logo flex items-center gap-2 shrink-0 md:w-52 no-underline"
         aria-label="{{ 'app.name'|trans }}"
     >

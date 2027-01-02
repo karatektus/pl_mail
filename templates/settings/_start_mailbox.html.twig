@@ -1,0 +1,73 @@
+{#
+settings/_start_mailbox.html.twig
+─────────────────────────────────────────────────────────────────────────────
+Where plMail opens (#1403): after signing in, behind the logo, and in the apps
+when they start. One select, saved when it changes.
+
+A plain form that submits on change and redirects, like the swipe actions: the
+choice decides where the NEXT visit lands, so nothing here is worth streaming
+back.
+
+The places, in the sidebar's order: the inboxes, All Mail and Starred, then
+every label row, indented as the sidebar nests them. The first inbox is
+written `inbox`, which is what nothing chosen means as well; a second or third
+unified inbox is `inbox:<id>`. A label is its row's path, so the choice
+survives a rename of nothing but case, and names the row rather than one
+mailbox's copy of it (StartMailboxKind::Label).
+
+A place chosen and since gone — a deleted inbox, a label no longer there — is
+not in the list any more, and the select shows the Inbox, which is where
+plMail opens meanwhile (StartMailboxResolver). The stored choice is kept until
+another one is saved.
+
+Accepts:
+  inboxes  list<UnifiedInbox>  the reader's inboxes, in order
+  labels   list<LabelGroup>    the label rows, depth first
+  current  string              the stored choice, as StartMailbox writes it
+#}
+{% import '_partials/_select.html.twig' as select %}
+
+<div class="px-4 py-3">
+    <form method="post" action="{{ path('app_settings_start_mailbox_update') }}" data-controller="ui--auto-submit">
+        <input type="hidden" name="_token" value="{{ csrf_token('settings-start-mailbox') }}">
+
+        <label for="settings-start-mailbox" class="block mb-1.5 text-xs text-ink-muted">
+            {{ 'settings.start_mailbox.label'|trans }}
+        </label>
+
+        <select id="settings-start-mailbox"
+                name="startMailbox"
+                data-action="change->ui--auto-submit#submit"
+                {{ select.enhance() }}
+                class="select-field w-full h-9 text-sm">
+            <optgroup label="{{ 'settings.start_mailbox.places'|trans }}">
+                {% for inbox in inboxes %}
+                    {% set value = loop.first ? 'inbox' : 'inbox:' ~ inbox.id %}
+                    <option value="{{ value }}" {{ value == current ? 'selected' : '' }}>
+                        {{- inboxes|length > 1 ? unified_inbox_name(inbox) : 'settings.start_mailbox.inbox'|trans -}}
+                    </option>
+                {% else %}
+                    <option value="inbox" {{ 'inbox' == current ? 'selected' : '' }}>{{ 'settings.start_mailbox.inbox'|trans }}</option>
+                {% endfor %}
+                <option value="all" {{ 'all' == current ? 'selected' : '' }}>{{ 'settings.start_mailbox.all_mail'|trans }}</option>
+                <option value="starred" {{ 'starred' == current ? 'selected' : '' }}>{{ 'settings.start_mailbox.starred'|trans }}</option>
+            </optgroup>
+
+            {% if labels is not empty %}
+                <optgroup label="{{ 'settings.start_mailbox.labels'|trans }}">
+                    {% for label in labels %}
+                        {% set value = 'label:' ~ label.path %}
+                        {# Non-breaking spaces: a select draws ordinary
+                           leading spaces as nothing. #}
+                        <option value="{{ value }}" {{ value == current ? 'selected' : '' }}>
+                            {%- if label.depth > 0 %}{% for level in 1..label.depth %}&nbsp;&nbsp;&nbsp;{% endfor %}{% endif -%}
+                            {{- label.name -}}
+                        </option>
+                    {% endfor %}
+                </optgroup>
+            {% endif %}
+        </select>
+
+        <p class="mt-3 text-[11px] text-ink-faint">{{ 'settings.start_mailbox.hint'|trans }}</p>
+    </form>
+</div>

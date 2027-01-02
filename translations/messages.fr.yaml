@@ -6264,6 +6264,16 @@ settings:
     language:
         heading: Langue
         subheading: La langue de l’interface de plMail. Votre courrier reste tel qu’il a été écrit.
+    start_mailbox:
+        all_mail: "Tous les messages"
+        heading: "Ouvrir sur"
+        hint: "Si la boîte ou le libellé choisi est supprimé, plMail s’ouvre sur la boîte de réception jusqu’à un nouveau choix."
+        inbox: "Boîte de réception"
+        label: "Ouvrir plMail sur"
+        labels: "Libellés"
+        places: "Emplacements"
+        starred: "Suivis"
+        subheading: "Où plMail s’ouvre après la connexion, quand vous cliquez sur le logo et au démarrage des applications."
     disposal:
         delete_now: Boutons de suppression immédiate
         delete_now_hint: >-
@@ -6510,6 +6520,7 @@ settings:
             conversation_view: 'fils conversations e-mails individuels regroupement liste simple'
             dark_reading: 'sombre mode nuit lecture message courriel inverser original blanc'
             disposal: "supprimer corbeille définitivement vider"
+            start_mailbox: "démarrage ouvrir défaut boîte accueil première page tous les messages"
             encryption: "pgp openpgp gpg clé"
             filters: "règles sieve automatique déplacer transférer"
             handwriting: "signer pdf dessiner"

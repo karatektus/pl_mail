@@ -5510,6 +5510,16 @@ settings:
     language:
         heading: Taal
         subheading: 'De taal waarin de interface van plMail wordt getoond. Je mail blijft zoals hij is geschreven.'
+    start_mailbox:
+        all_mail: "Alle mail"
+        heading: "Openen op"
+        hint: "Als het gekozen postvak of label wordt verwijderd, opent plMail Postvak IN tot je opnieuw kiest."
+        inbox: "Postvak IN"
+        label: "plMail openen op"
+        labels: "Labels"
+        places: "Plaatsen"
+        starred: "Met ster"
+        subheading: "Waar plMail opent na het inloggen, als je op het logo klikt en als de apps starten."
     disposal:
         delete_now: 'Knoppen voor direct verwijderen'
         delete_now_hint: 'Biedt Definitief verwijderen aan op een rij in Spam en de prullenbak, en boven een aangevinkte selectie daar. Het verwijdert de mail ook van je mailserver en kan niet ongedaan worden gemaakt, dus het staat uit tot je het aanzet.'
@@ -5743,6 +5753,7 @@ settings:
             conversation_view: 'gesprekken threads groeperen losse e-mails platte lijst'
             dark_reading: 'donkere modus nacht mail bericht leesvenster omkeren origineel wit'
             disposal: 'verwijderen prullenbak definitief legen'
+            start_mailbox: "start opstarten openen standaard mailbox startpagina eerste pagina alle mail"
             encryption: 'pgp openpgp gpg sleutel'
             filters: 'regels sieve automatisch verplaatsen doorsturen'
             handwriting: 'ondertekenen pdf tekenen handtekening'

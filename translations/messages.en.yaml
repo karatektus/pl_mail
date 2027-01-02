@@ -6204,6 +6204,16 @@ settings:
     language:
         heading: Language
         subheading: The language plMail's interface is shown in. Your mail is left as it was written.
+    start_mailbox:
+        all_mail: "All Mail"
+        heading: "Open on"
+        hint: "If the inbox or label you chose is deleted, plMail opens on the Inbox until you choose again."
+        inbox: "Inbox"
+        label: "Open plMail on"
+        labels: "Labels"
+        places: "Places"
+        starred: "Starred"
+        subheading: "Where plMail opens after you sign in, when you click the logo, and when the apps start."
     disposal:
         delete_now: Delete-now buttons
         delete_now_hint: >-
@@ -6447,6 +6457,7 @@ settings:
             conversation_view: 'threads threading conversations single emails grouping flat list'
             dark_reading: 'dark mode night mail message reading pane invert original white'
             disposal: "delete trash bin forever empty"
+            start_mailbox: "start startup open default mailbox home landing first page all mail"
             encryption: "pgp openpgp gpg key"
             filters: "rules sieve automatic move forward"
             handwriting: "sign pdf draw"

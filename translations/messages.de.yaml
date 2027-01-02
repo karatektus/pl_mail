@@ -6228,6 +6228,16 @@ settings:
     language:
         heading: Sprache
         subheading: Die Sprache der plMail-Oberfläche. Deine E-Mails bleiben so, wie sie geschrieben wurden.
+    start_mailbox:
+        all_mail: "Alle E-Mails"
+        heading: "Öffnen mit"
+        hint: "Wird der gewählte Posteingang oder das Label gelöscht, öffnet plMail den Posteingang, bis du neu wählst."
+        inbox: "Posteingang"
+        label: "plMail öffnen mit"
+        labels: "Labels"
+        places: "Orte"
+        starred: "Markiert"
+        subheading: "Wo plMail nach der Anmeldung, beim Klick aufs Logo und beim Start der Apps öffnet."
     disposal:
         delete_now: Knöpfe zum sofortigen Löschen
         delete_now_hint: >-
@@ -6473,6 +6483,7 @@ settings:
             conversation_view: 'Threads Konversationen einzelne E-Mails gruppieren flache Liste'
             dark_reading: 'dunkel nachtmodus dark mode mail nachricht lesebereich invertieren original weiß'
             disposal: "löschen papierkorb endgültig leeren"
+            start_mailbox: "start starten öffnen standard postfach startseite erste seite alle e-mails"
             encryption: "pgp openpgp gpg schlüssel"
             filters: "regeln sieve automatisch verschieben weiterleiten"
             handwriting: "unterschreiben pdf zeichnen"

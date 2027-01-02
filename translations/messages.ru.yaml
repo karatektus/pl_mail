@@ -5832,6 +5832,16 @@ settings:
     language:
         heading: Язык
         subheading: Язык интерфейса plMail. Ваша почта остаётся такой, как была написана.
+    start_mailbox:
+        all_mail: "Вся почта"
+        heading: "Открывать"
+        hint: "Если выбранный ящик или метка удалены, plMail открывает «Входящие», пока вы не выберете заново."
+        inbox: "Входящие"
+        label: "Открывать plMail в"
+        labels: "Метки"
+        places: "Места"
+        starred: "Помеченные"
+        subheading: "Где открывается plMail после входа, по щелчку на логотипе и при запуске приложений."
     disposal:
         delete_now: Кнопки немедленного удаления
         delete_now_hint: >-
@@ -6068,6 +6078,7 @@ settings:
             conversation_view: 'цепочки группировка переписки отдельные письма плоский список threads conversations single emails'
             dark_reading: 'тёмный режим ночь почта письмо область чтения инвертировать оригинал белый dark mode reading pane'
             disposal: "удалить корзина навсегда очистить delete trash bin forever"
+            start_mailbox: "запуск открыть по умолчанию ящик домашняя первая страница вся почта"
             encryption: "pgp openpgp gpg ключ key"
             filters: "правила sieve автоматически переместить переслать rules automatic move forward"
             handwriting: "подписать pdf нарисовать подпись sign draw"

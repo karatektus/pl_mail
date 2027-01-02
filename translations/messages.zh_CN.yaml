@@ -5534,6 +5534,16 @@ settings:
     language:
         heading: '语言'
         subheading: 'plMail 界面的显示语言。邮件内容保持原有语言。'
+    start_mailbox:
+        all_mail: "所有邮件"
+        heading: "启动位置"
+        hint: "如果所选的收件箱或标签被删除，plMail 会打开收件箱，直到你重新选择。"
+        inbox: "收件箱"
+        label: "plMail 打开于"
+        labels: "标签"
+        places: "位置"
+        starred: "星标邮件"
+        subheading: "登录后、点击标志时以及应用启动时 plMail 打开的位置。"
     disposal:
         delete_now: '立即删除按钮'
         delete_now_hint: '在垃圾邮件和废纸篓中，为每行邮件及选中项上方提供“永久删除”按钮。这也会从邮件服务器删除邮件，且无法撤销，因此默认关闭。'
@@ -5767,6 +5777,7 @@ settings:
             conversation_view: '会话 线程 单封邮件 分组 平铺列表'
             dark_reading: '深色 暗色 夜间 模式 邮件 阅读 反转 原始 白色'
             disposal: "删除 回收站 彻底 清空"
+            start_mailbox: "启动 打开 默认 邮箱 首页 第一页 所有邮件"
             encryption: "pgp openpgp gpg 密钥"
             filters: "规则 sieve 自动 移动 转发"
             handwriting: "签名 pdf 手写"

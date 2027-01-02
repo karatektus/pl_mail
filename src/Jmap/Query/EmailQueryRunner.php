@@ -36,6 +36,15 @@ final class EmailQueryRunner
         'pinned' => '(CASE WHEN ' . MessageThreadPinRepository::PINNED_SQL . ' THEN 1 ELSE 0 END)',
     ];
 
+    /**
+     * plMail extension (#1402): best full-text match first, the web's
+     * "Relevance" search order. Not in SORTABLE because it has no column: it
+     * is the filter's own rank (CompiledFilter::$rankSql), and a filter with
+     * no `text` condition ranks every message alike, which leaves the order
+     * to the tie-breaks.
+     */
+    public const string RELEVANCE = 'relevance';
+
     public function __construct(
         private readonly MessageJmapRepository $messageJmapRepository,
         private readonly EmailFilterCompiler $filterCompiler
@@ -65,7 +74,7 @@ final class EmailQueryRunner
         $ids = $this->messageJmapRepository->findIdsForQuery(
             $accountId,
             $compiled,
-            $this->orderBy($sort),
+            $this->orderBy($sort, $compiled),
             $collapseThreads,
             $position,
             $limit,
@@ -81,7 +90,7 @@ final class EmailQueryRunner
     /**
      * @param list<mixed>|null $sort
      */
-    private function orderBy(?array $sort): string
+    private function orderBy(?array $sort, ?CompiledFilter $filter): string
     {
         if (null === $sort || 0 === count($sort)) {
             // The spec has no default sort; newest-first is what every mail
@@ -89,7 +98,9 @@ final class EmailQueryRunner
             return MessageJmapRepository::DATED_AT . ' DESC NULLS LAST, m.id DESC';
         }
 
-        $parts = [];
+        $parts     = [];
+        $byRank    = false;
+        $byArrival = false;
 
         foreach ($sort as $comparator) {
             if (false === is_array($comparator)) {
@@ -102,7 +113,9 @@ final class EmailQueryRunner
                 throw new MethodException('invalidArguments', 'A Comparator requires a string "property".');
             }
 
-            $column = self::SORTABLE[$property] ?? null;
+            $column = self::RELEVANCE === $property
+                ? ($filter->rankSql ?? '0')
+                : self::SORTABLE[$property] ?? null;
 
             if (null === $column) {
                 throw new MethodException('unsupportedSort', sprintf('Cannot sort on "%s".', $property));
@@ -115,6 +128,17 @@ final class EmailQueryRunner
             }
 
             $parts[] = sprintf('%s %s NULLS LAST', $column, true === $ascending ? 'ASC' : 'DESC');
+
+            $byRank    = $byRank || self::RELEVANCE === $property;
+            $byArrival = $byArrival || 'receivedAt' === $property;
+        }
+
+        // Ranks tie often — ts_rank scores every message alike for words that
+        // stem to nothing — and the web breaks those ties newest first
+        // (SearchSortOrder::Relevance), so a phone's results come in the
+        // order the browser's do.
+        if (true === $byRank && false === $byArrival) {
+            $parts[] = MessageJmapRepository::DATED_AT . ' DESC NULLS LAST';
         }
 
         // A total order keeps paging stable when the sort keys tie.

@@ -504,6 +504,20 @@ the links that leave the app (a provider's consent screen, an .ics download).
                                                 {% endblock %}
                                             {% endembed %}
 
+                                            {% embed 'settings/_card.html.twig' with {
+                                                id:         'card-start-mailbox',
+                                                heading:    'settings.start_mailbox.heading'|trans,
+                                                subheading: 'settings.start_mailbox.subheading'|trans,
+                                            } %}
+                                                {% block body %}
+                                                    {% include 'settings/_start_mailbox.html.twig' with {
+                                                        inboxes: startInboxes,
+                                                        labels:  startLabels,
+                                                        current: startMailbox,
+                                                    } only %}
+                                                {% endblock %}
+                                            {% endembed %}
+
                                         </div>
                                     {% elseif section == 'encryption' %}
                                         {# Its own cards, like security: four subjects, not one. #}
