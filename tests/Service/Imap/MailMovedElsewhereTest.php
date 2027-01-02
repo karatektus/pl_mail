@@ -13,9 +13,11 @@ use App\Infrastructure\Messaging\Handler\ApplyImapFlagsHandler;
 use App\Infrastructure\Messaging\Message\ApplyImapFlagsMessage;
 use App\Service\Imap\MailboxSyncer;
 use App\Service\Imap\MessageSyncer;
+use App\Service\Imap\VanishedMessageReconciler;
 use App\Service\Mail\ThreadStatusUpdater;
 use App\Tests\Infrastructure\ImapClient\UsesDovecot;
 use App\Tests\Support\Mail\SeedsMarkerFixtures;
+use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -193,7 +195,143 @@ final class MailMovedElsewhereTest extends KernelTestCase
         $this->assertOnlyIn('Archive');
     }
 
+    /** @return iterable<string, array{string, string, bool}> from, to, whether the first folder was listed in full before the move */
+    public static function movesListedOrNot(): iterable
+    {
+        foreach (self::moves() as $name => [$from, $to]) {
+            yield "{$name}, never listed" => [$from, $to, false];
+            yield "{$name}, listed"       => [$from, $to, true];
+        }
+    }
+
+    /**
+     * Read or starred there and then moved, before plMail looked: the copy it
+     * finds is the only one that says so. Its flags used to be taken as that
+     * copy's starting point, and the email stayed unread for good.
+     */
+    #[DataProvider('movesListedOrNot')]
+    public function testWhatTheOtherClientChangedBeforeTheMoveCounts(string $from, string $to, bool $listed): void
+    {
+        $uid = $this->arrived($from, listed: $listed);
+        self::assertNull($this->message()->seenAt, 'unread to begin with');
+
+        $this->server->uidStore($from, (string) $uid, '+', ['\\Seen', '\\Flagged']);
+        $this->move($from, $to);
+
+        $message = $this->message();
+        self::assertNotNull($message->seenAt, 'read');
+        self::assertNotNull($message->starredAt, 'starred');
+        self::assertSame(0, $message->thread?->unreadCount, 'and its conversation is not counted as unread');
+
+        $this->list($to);
+        self::assertNotNull($this->message()->seenAt, 'still read once the folder is listed in full');
+    }
+
+    public function testMarkedUnreadBeforeTheMoveIsUnread(): void
+    {
+        $uid = $this->arrived('INBOX', ['\\Seen'], listed: true);
+        self::assertNotNull($this->message()->seenAt, 'read to begin with');
+
+        $this->server->uidStore('INBOX', (string) $uid, '-', ['\\Seen']);
+        $this->move('INBOX', 'Archive');
+
+        self::assertNull($this->message()->seenAt);
+        self::assertSame(1, $this->message()->thread?->unreadCount);
+    }
+
+    /** A label another client keeps as a keyword, put on before the move. */
+    public function testAKeywordPutOnBeforeTheMoveIsALabel(): void
+    {
+        $this->account->labelsAsKeywords = true;
+        $this->em->flush();
+
+        $uid = $this->arrived('INBOX', listed: true);
+        $this->server->uidStore('INBOX', (string) $uid, '+', ['Invoices']);
+        $this->move('INBOX', 'Archive');
+
+        self::assertContains('Invoices', array_map(static fn (Label $label): string => (string) $label->name, $this->message()->labels->getValues()));
+    }
+
+    /** Read here while the other client moved it unread: the server has not had that change yet, and its answer is older. */
+    public function testReadHereAndNotYetOnTheServerStaysRead(): void
+    {
+        $this->arrived('INBOX', listed: true);
+
+        static::getContainer()->get(ThreadStatusUpdater::class)->markRead([$this->message()], true);
+        $this->em->clear();
+        $this->move('INBOX', 'Archive');
+
+        self::assertNotNull($this->message()->seenAt);
+    }
+
+    /** Moved and otherwise left alone: a disagreement plMail knew about is no news. */
+    public function testAMoveAloneChangesNoFlags(): void
+    {
+        $this->arrived('INBOX', listed: true);
+
+        $message         = $this->message();
+        $message->seenAt = new DateTimeImmutable();
+        $message->flags  = ['\\Seen'];
+        $this->em->flush();
+        $this->em->clear();
+
+        $this->move('INBOX', 'Archive');
+
+        self::assertNotNull($this->message()->seenAt);
+    }
+
+    /** Both copies are kept, so neither took over from the other: as in ImapCopiesSyncTest, they may disagree. */
+    public function testACopyThatDisagreesWithAnOriginalStillThereChangesNothing(): void
+    {
+        $uid    = $this->arrived('INBOX', listed: true);
+        $copied = $this->server->uidCopy('INBOX', (string) $uid, 'Projects');
+        $this->server->uidStore('Projects', (string) $copied[$uid], '+', ['\\Seen']);
+        $this->sync('Projects');
+
+        self::assertSame(['INBOX', 'Projects'], $this->folders($this->message()));
+        self::assertNull($this->message()->seenAt);
+    }
+
     // ---------------------------------------------------------------- helpers
+
+    /**
+     * @param list<string> $flags
+     *
+     * @return int its UID in the folder
+     */
+    private function arrived(string $folder, array $flags = [], bool $listed = false): int
+    {
+        // A neighbour, so the folder does not list empty after the move.
+        $this->server->append($folder, $this->mail('settled'));
+        $uid = $this->server->append($folder, $this->mail('moved'));
+
+        if ([] !== $flags) {
+            $this->server->uidStore($folder, (string) $uid, '+', $flags);
+        }
+
+        $this->sync($folder);
+
+        // A sync lists a folder in full only when that is due.
+        if (true === $listed) {
+            $this->list($folder);
+        } else {
+            $this->connection->executeStatement(
+                'UPDATE message_location SET server_flags = NULL WHERE mailbox_id = ?',
+                [$this->folder($folder)->id],
+            );
+        }
+
+        return $uid;
+    }
+
+    private function list(string $folder): void
+    {
+        $mailbox          = $this->folder($folder);
+        $mailbox->sweptAt = null;
+
+        static::getContainer()->get(VanishedMessageReconciler::class)->sweep($mailbox, $this->server);
+        $this->em->clear();
+    }
 
     private function movedElsewhere(string $from, string $to): void
     {
