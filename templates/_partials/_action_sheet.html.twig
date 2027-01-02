@@ -22,7 +22,13 @@ Variables: sidebarCounts (the list's own, for the move menu's labels).
    list, once it owns its labels (#1014); the reader's own everywhere else. #}
 {% set _pickerAccount = (account ?? null) is not null and account.ownsLabels ? account : null %}
 {# Nothing to offer there to somebody who may not organize it. #}
-{% set _pickerLabels = _pickerAccount ? (mailbox_rights(_pickerAccount).mayOrganize ? picker_labels(_pickerAccount) : []) : sidebarCounts.flattenedUserLabels %}
+{# Move to: the mailbox's own places on its list; across the inbox, the rows
+   of the merged label list, each mailbox's mail moved to its own label with
+   the path (#1347). Label as: the rows as well on a mailbox's list, so a
+   label of another mailbox is made here when it is picked. #}
+{% set _mayOrganize = _pickerAccount is null or mailbox_rights(_pickerAccount).mayOrganize %}
+{% set _pickerLabels = _pickerAccount ? (_mayOrganize ? picker_labels(_pickerAccount) : []) : label_picker() %}
+{% set _tagPicker = _mayOrganize ? label_picker(_pickerAccount) : [] %}
 {% set entry_class = 'w-full flex items-center gap-3 px-4 py-3 text-sm text-left text-ink-soft hover:bg-hover transition-colors cursor-pointer' %}
 {% set icon_class = 'w-4 text-center text-ink-faint' %}
 
@@ -101,7 +107,7 @@ Variables: sidebarCounts (the list's own, for the move menu's labels).
                     </button>
                     <div data-sheet-picker-scope="labels" class="absolute inset-0">
                         {% include '_partials/_label_menu.html.twig' with {
-                            labels: tag_labels(_pickerLabels, _pickerAccount),
+                            labels: tag_labels(_tagPicker, _pickerAccount),
                             targetType: 'thread',
                             targetId: 0,
                             trigger: false,

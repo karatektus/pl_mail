@@ -12,6 +12,7 @@ use App\Entity\Label\Label;
 use App\Entity\Mail\Mailbox;
 use App\Entity\Mail\Message;
 use App\Entity\Mail\PurgedCopy;
+use App\Infrastructure\ImapClient\Exception\ImapCommandException;
 use App\Infrastructure\ImapClient\ImapSession;
 use App\Jmap\State\JmapObjectType;
 use App\Jmap\State\StateManager;
@@ -106,11 +107,14 @@ final readonly class ImapCopies
                 continue;
             }
 
+            $recognised = [];
+
             foreach ($page as $uid => $copy) {
                 $email = self::sameEmail($copy, $candidates);
 
                 if (null !== $email) {
                     $this->attach($email, $mailbox, $copy);
+                    $recognised[$uid] = $email;
                 } elseif (null !== ($deleted = self::samePurgedEmail($copy, $purged))) {
                     // A copy of mail deleted forever here — a move that landed
                     // after the purge, or another client's. Not imported:
@@ -124,6 +128,8 @@ final readonly class ImapCopies
                 $attached[] = $uid;
                 unset($identities[$uid]);
             }
+
+            $this->forgetMovedCopies($recognised, $mailbox, $session);
         }
 
         if ([] !== $attached) {
@@ -183,6 +189,55 @@ final readonly class ImapCopies
 
         $this->syncThread($email);
         $this->touched($email);
+    }
+
+    /**
+     * A copy that turns up in a folder may be a move out of another one. Ask
+     * the server which of the emails' other copies it still has, one SEARCH
+     * per folder, and forget the rest now: until the old folder's next full
+     * listing the email would be in both, and wear both labels.
+     *
+     * @param array<int, Message> $emails just recognised in $mailbox, by their UID there
+     */
+    private function forgetMovedCopies(array $emails, Mailbox $mailbox, ImapSession $session): void
+    {
+        // Everything is in a mirror as well: turning up there is no move.
+        if (true === $mailbox->mirrorsOtherFolders) {
+            return;
+        }
+
+        $folders = [];
+        $copies  = [];
+
+        foreach ($emails as $email) {
+            foreach ($email->locations as $location) {
+                $folder = $location->mailbox;
+                $uid    = $location->imapUid;
+
+                // Never the copy just found: the email keeps one place at least.
+                if (null === $uid || true === $folder->mirrorsOtherFolders || ($folder === $mailbox && true === isset($emails[$uid]))) {
+                    continue;
+                }
+
+                $folders[(int) $folder->id]      = $folder;
+                $copies[(int) $folder->id][$uid] = $email;
+            }
+        }
+
+        foreach ($folders as $id => $folder) {
+            try {
+                // Proton Mail Bridge refuses a search that finds nothing, which
+                // is what a moved copy's UID finds: see ImapUidSearch::held().
+                $kept = ImapUidSearch::held($session, $folder->serverPath(), array_keys($copies[$id]));
+            } catch (ImapCommandException) {
+                // No answer is not an answer: the folder's own listing decides.
+                continue;
+            }
+
+            foreach (array_diff_key($copies[$id], array_flip($kept)) as $uid => $email) {
+                $this->forget($email, $folder, [$uid]);
+            }
+        }
     }
 
     /**

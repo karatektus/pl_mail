@@ -1,4 +1,4 @@
-<!-- translated-from: features/admin.md sha1:745c913d2c4118dd1e9b8299b864f1516627ca70 -->
+<!-- translated-from: features/admin.md sha1:9cd01c7cb9bc8c6e44c88a18f454dbf8d7f31e6d -->
 
 # Administration
 
@@ -1248,8 +1248,8 @@ unter **Geteilte Postfächer**, unter ihren eigenen Konten, als eigener Posteing
 Ordnern. In ihren gemeinsamen Posteingang wird es nicht gemischt. Siehe
 [Geteilte Postfächer](mail.md#geteilte-postfächer).
 
-Der erste Zugriff, den du vergibst, macht die Labels des Postfachs zu seinen eigenen statt zu denen
-der Person, der es gehört, und sie bleiben seine, auch wenn der Zugriff wieder entzogen wird. Siehe
+Die Labels des Postfachs gehören ihm selbst statt der Person, der es gehört, wie bei jedem Postfach,
+deshalb bewegt das Vergeben oder Entziehen von Zugriff keines davon. Siehe
 [Labels in einem geteilten Postfach](mail.md#labels-in-einem-geteilten-postfach).
 
 ### Organisationspostfächer

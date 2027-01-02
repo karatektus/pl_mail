@@ -14,11 +14,14 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
- * The switches in the "Labels in the sidebar" card, both about how the
- * sidebar lists labels and both off by default:
+ * The switches in the "Labels in the sidebar" card, all about how the
+ * sidebar lists labels:
  *
+ *  - `listing` (#1347): together (the default), apart or by account, with the
+ *    chosen one in `value` — User::$labelsApart and User::$labelsByAccount.
  *  - `by_account` (#690): labels under each account instead of merged in
- *    LABELS (User::$labelsByAccount).
+ *    LABELS (User::$labelsByAccount). The card asks `listing` now; kept for
+ *    a page loaded before it.
  *  - `folders_in_labels` (#221 step 3): whether the merged LABELS list shows
  *    folders too, or holds the tags alone and leaves folders under their
  *    account (User::$foldersInLabels).
@@ -55,7 +58,16 @@ final class LabelSettingsController extends AbstractController
         $enabled = $request->request->getBoolean('enabled');
 
         // An unknown key is a bug in our own page, not something to store.
-        if ('by_account' === $key) {
+        if ('listing' === $key) {
+            $value = $request->request->getString('value');
+
+            if (false === in_array($value, ['together', 'apart', 'by_account'], true)) {
+                return $this->json(['ok' => false, 'error' => 'unknown listing'], Response::HTTP_BAD_REQUEST);
+            }
+
+            $user->labelsByAccount = 'by_account' === $value;
+            $user->labelsApart     = 'apart' === $value;
+        } elseif ('by_account' === $key) {
             $user->labelsByAccount = $enabled;
         } elseif ('folders_in_labels' === $key) {
             $user->foldersInLabels = $enabled;

@@ -9,6 +9,7 @@ use App\Entity\Mail\Account;
 use App\Entity\Rule\MailRule;
 use App\Repository\Label\Label\LabelRepository;
 use App\Repository\Rule\MailRule\MailRuleRepository;
+use App\Service\Label\LabelForMailbox;
 use App\Service\Label\LabelResolver;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -20,7 +21,10 @@ use Doctrine\ORM\EntityManagerInterface;
  *
  *   - a rule limited to this mailbox moves, id and run history and all;
  *   - a rule for every account is copied, limited to the mailbox, and the
- *     owner's original goes on running on their other accounts.
+ *     copy remembers the original (MailRule::$template, #1347). The original
+ *     goes on running on the owner's accounts that do not own their labels
+ *     yet; once every one of them does, it runs nowhere itself and is only
+ *     what its copies came from.
  *
  * The labels they name, in actions and in conditions, are pointed at the
  * mailbox's: the label a split made (MailboxLabels hands the map over), or
@@ -34,6 +38,7 @@ final readonly class MailboxRules
         private LabelRepository        $labels,
         private LabelResolver          $resolver,
         private EntityManagerInterface $em,
+        private LabelForMailbox        $labelsForMailbox,
     ) {
     }
 
@@ -49,6 +54,9 @@ final readonly class MailboxRules
         }
 
         $position = $this->rules->nextSortOrder($account);
+
+        // The mailbox's labels have just moved: read them afresh.
+        $this->labelsForMailbox->reset();
 
         foreach ($this->rules->findForUserOrdered($owner) as $rule) {
             if ($rule->account === $account) {
@@ -67,15 +75,39 @@ final readonly class MailboxRules
         $this->em->flush();
     }
 
-    private function copy(MailRule $rule, Account $account): MailRule
+    /**
+     * The mailbox's copy of a person's filter made or brought in step with it
+     * (#1347): the same name, conditions, actions and switches, the labels
+     * they name pointed at the mailbox's own with the same path. A new copy
+     * goes last in the mailbox's order. Not flushed.
+     */
+    public function writeCopy(MailRule $template, Account $account, ?MailRule $copy = null): MailRule
     {
-        $copy                 = new MailRule();
+        $isNew = null === $copy;
+        $copy  = $this->copy($template, $account, $copy);
+
+        $copy->actions    = $this->relabelActions($copy->actions, $account, []);
+        $copy->conditions = $this->relabelConditions($copy->conditions, $account, []);
+
+        if ($isNew) {
+            $copy->sortOrder = $this->rules->nextSortOrder($account);
+        }
+
+        return $copy;
+    }
+
+    private function copy(MailRule $rule, Account $account, ?MailRule $copy = null): MailRule
+    {
+        $copy ??= new MailRule();
+
         $copy->account        = $account;
+        $copy->usr            = null;
         $copy->name           = $rule->name;
         $copy->conditions     = $rule->conditions;
         $copy->actions        = $rule->actions;
         $copy->isEnabled      = $rule->isEnabled;
         $copy->stopProcessing = $rule->stopProcessing;
+        $copy->template       = $rule;
 
         $this->em->persist($copy);
 
@@ -135,9 +167,20 @@ final readonly class MailboxRules
 
         $label = $this->labels->find($id);
 
-        // Gone, a system label, or the mailbox's already.
-        if (false === $label instanceof Label || null !== $label->role || null !== $label->account) {
+        // Gone, a system label, or the mailbox's already. Another mailbox's
+        // label (a row of the merged list, #1347) names a path like the
+        // person's own does.
+        if (false === $label instanceof Label || null !== $label->role || $label->account === $account) {
             return $id;
+        }
+
+        // The mailbox's label with the path as the label list matches it,
+        // case and Unicode form aside (LabelPathKey), so "invoices" on the
+        // mailbox is the copy's "Invoices" and no second one is made.
+        $own = $this->labelsForMailbox->forLabelling($label, $account);
+
+        if (null !== $own) {
+            return (int) $own->id;
         }
 
         /** @var non-empty-list<string> $segments */

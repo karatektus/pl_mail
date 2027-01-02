@@ -157,7 +157,12 @@ conversation, and the email list shows the conversation's arrival on its emails.
        so one such thread would 500 the entire list. #}
     {# Not `latest`: the collection is not ordered by date, so the draft is
        looked up by flag rather than assumed to be the last message. #}
-    {% set draftMessage = row.draft %}
+    {# One that can still be written in, when there is one: a conversation with
+       a draft on its way out and another beside it opens the other. #}
+    {% set drafts = row_drafts(row) %}
+    {% set draftMessage = drafts.open %}
+    {% set sending = draft_scope and drafts.sending %}
+    {% set draftCount = draft_scope ? drafts.count : 1 %}
     {# Not on the bin's side, where every message is thrown away: a draft
        there opens as the mail it is, with the bin's Restore and Delete
        forever, and not in the composer (see mail/_thread_message). #}
@@ -291,6 +296,8 @@ conversation, and the email list shows the conversation's arrival on its emails.
 
     {% set draft = item.isDraft %}
     {% set draftId = item.id %}
+    {% set sending = draft and being_sent(item.id) %}
+    {% set draftCount = 1 %}
     {% set scheduledAt = (item.isDraft and item.sentAt is null)
         ? item.submissionSendAt : null %}
     {% set scheduledId = scheduledAt is not null ? item.id : null %}
@@ -784,6 +791,28 @@ be a worse regression than the one this feature fixes.
                             </span>
                         {% endif %}
 
+                        {# Sent, and held for the undo window: still a draft to
+                           everything else, and it looked like one nobody had
+                           sent. #}
+                        {% if sending %}
+                            <span class="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full
+                                         text-[11px] font-medium bg-info/10 text-info whitespace-nowrap"
+                                  data-sending-badge>
+                                <i class="sym sym-send" aria-hidden="true"></i>
+                                {{ 'thread_row.sending'|trans }}
+                            </span>
+                        {% endif %}
+
+                        {# The row is the conversation and opens one draft, so
+                           it says when there are others. #}
+                        {% if draftCount > 1 %}
+                            <span class="shrink-0 px-2 py-0.5 rounded-full text-[11px] font-medium
+                                         bg-sunken text-ink-soft whitespace-nowrap"
+                                  data-draft-count>
+                                {{ 'thread_row.draft_count'|trans({ '%count%': draftCount }) }}
+                            </span>
+                        {% endif %}
+
                         {% if scheduledAt is not null %}
                             {# Badge and cancel are one pill, not a badge with a
                                button parked next to it: the × means nothing on
@@ -969,7 +998,9 @@ be a worse regression than the one this feature fixes.
                     row-line:flex-row-reverse row-line:items-center row-line:justify-end row-line:gap-0.5
                     row-line:self-center row-line:w-40">
 
-            <div class="relative flex items-center justify-end w-full h-5 row-line:h-6 row-line:w-auto row-line:flex-1">
+            {# Positioned, so it lies over the row's own link: it lets the
+               pointer through, and the strip in it takes its own back. #}
+            <div class="pointer-events-none relative flex items-center justify-end w-full h-5 row-line:h-6 row-line:w-auto row-line:flex-1">
                 {# The paperclip rides with the date: wide, it sits just inboard
                    of it and vanishes with it when the hover actions take the
                    row over. Leaving it outside meant it stayed put underneath

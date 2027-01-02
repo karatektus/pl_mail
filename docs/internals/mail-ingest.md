@@ -85,7 +85,10 @@ The two are separate now. A sync arranges for new mail to be seen and stops; the
   everything above the first; history is everything below the second, and
   `ImapMailboxImporter` walks that down fifty messages at a call. A page is found by asking
   the server which UIDs exist below the floor and taking out the ones already stored, so a
-  message that is here is never fetched twice.
+  message that is here is never fetched twice. A folder that cannot be planned, because the
+  server refuses the `EXAMINE` or sends no `UIDNEXT`, is asked for five times and then planned
+  from `lastSeenUid`: the importer brings in what is missing below that mark, and on a folder
+  nobody has read yet, whose mark is 0, the ordinary sync reads it from the bottom up.
 - **The same import recovers mail below the mark.** A folder's sweep has every UID the server
   lists, and `ImapMailRecovery` notes those below `lastSeenUid` that are not stored. One missing
   from two sweeps opens the import again for exactly those UIDs. Mail purged here, mail flagged

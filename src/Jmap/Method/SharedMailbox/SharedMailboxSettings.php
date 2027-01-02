@@ -25,10 +25,10 @@ final readonly class SharedMailboxSettings
 {
     public const array PROPERTIES = [
         'id', 'name', 'nickname', 'colorIndex', 'customColor', 'hidden', 'alwaysVisible',
-        'sortOrder', 'unifiedInboxId', 'sendMode', 'senderName', 'signature',
+        'sortOrder', 'unifiedInboxId', 'showLabels', 'sendMode', 'senderName', 'signature',
     ];
 
-    public const array SETTABLE = ['nickname', 'colorIndex', 'customColor', 'hidden', 'sortOrder', 'unifiedInboxId', 'senderName', 'signature'];
+    public const array SETTABLE = ['nickname', 'colorIndex', 'customColor', 'hidden', 'sortOrder', 'unifiedInboxId', 'showLabels', 'senderName', 'signature'];
 
     /** Matches the column (SharedMailboxPreference::$senderName). */
     private const int SENDER_NAME_MAX_LENGTH = 100;
@@ -133,6 +133,16 @@ final readonly class SharedMailboxSettings
 
                 $preference->inbox = $inbox;
             }
+        }
+
+        // Its labels in the merged label list while its mail is in an inbox
+        // (#1347), as the switch beside the inbox picker on the web.
+        if (array_key_exists('showLabels', $patch)) {
+            if (false === is_bool($patch['showLabels'])) {
+                throw new MethodException('invalidProperties', '"showLabels" must be true or false.');
+            }
+
+            $preference->showLabels = $patch['showLabels'];
         }
 
         $this->applySending($user, $account, $preference, $patch);
@@ -269,6 +279,7 @@ final readonly class SharedMailboxSettings
             'alwaysVisible'  => $rights->alwaysVisible,
             'sortOrder'      => $position,
             'unifiedInboxId' => null === $preference->inbox ? null : (string) $preference->inbox->id,
+            'showLabels'     => $preference->showLabels,
             'sendMode'       => $this->sending->modeFor($user, $account)->value,
             'senderName'     => $preference->senderName,
             'signature'      => $preference->signature,

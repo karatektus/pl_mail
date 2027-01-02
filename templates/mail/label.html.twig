@@ -1,20 +1,30 @@
 {#
-mail/label.html.twig — thread list for a custom label.
+mail/label.html.twig — thread list for a custom label, or for a row of the
+merged label list (#1347).
+
+Accepts `label`, and `label_group` when the list is a merged row: then every
+member's mail is listed, `label` is the row's first member, and the view is
+named by the row's path rather than a label id. `account` narrows a single
+label's list to one mailbox.
 #}
 {% extends '_layout/_mailbox.html.twig' %}
 
+{% set label_group = label_group|default(null) %}
+{% set _name = label_group ? label_group.path : label.fullName %}
+
 {# A label view names itself by its id, because the label is the view — see
    App\Service\Mail\ListViewResolver, which checks the label belongs to the
-   person asking before it resolves anything. #}
-{% block list_scope %}label{% endblock %}
-{% block list_scope_value %}{{ label.id }}{% endblock %}
+   person asking before it resolves anything. A merged row names itself by
+   its path, which is how LabelGroups finds it again. #}
+{% block list_scope %}{{ label_group ? 'labels' : 'label' }}{% endblock %}
+{% block list_scope_value %}{{ label_group ? label_group.path : label.id }}{% endblock %}
 
 {% block title %}
-    {% set _unread = sidebarCounts.forLabel(label) %}
-    {{ _unread > 0 ? '('~_unread~')' }} {{ label.fullName }} — {{ 'app.name'|trans }}
+    {% set _unread = label_group ? label_group_unread(label_group) : sidebarCounts.forLabel(label) %}
+    {{ _unread > 0 ? '('~_unread~')' }} {{ _name }} — {{ 'app.name'|trans }}
 {% endblock %}
 
-{% block title_count_key %}label:{{ label.id }}{% endblock %}
+{% block title_count_key %}{{ label_group ? 'labelgroup:' ~ label_group.key : 'label:' ~ label.id }}{% endblock %}
 
 {% block inbox_tabs %}
     {# The label is a filter on the mail, so it reads as one (#783): a chip
@@ -26,12 +36,12 @@ mail/label.html.twig — thread list for a custom label.
     {% import '_partials/_sidebar.html.twig' as sidebarMacros %}
     <div class="px-4 py-2 border-b border-line flex flex-wrap items-center gap-1.5" role="group" aria-label="{{ 'label.filters'|trans }}">
         <span class="filter-chip">
-            {{ sidebarMacros.label_dot(label.color) }}
-            <span class="truncate">{{ label.fullName }}</span>
+            {{ sidebarMacros.label_dot(label_group ? label_group.color : label.color) }}
+            <span class="truncate">{{ _name }}</span>
             <a href="{{ path('app_mail_inbox') }}"
                class="filter-chip-remove"
-               title="{{ 'label.remove_filter'|trans({ '%name%': label.fullName }) }}"
-               aria-label="{{ 'label.remove_filter'|trans({ '%name%': label.fullName }) }}">
+               title="{{ 'label.remove_filter'|trans({ '%name%': _name }) }}"
+               aria-label="{{ 'label.remove_filter'|trans({ '%name%': _name }) }}">
                 <i class="sym sym-close text-[10px]" aria-hidden="true"></i>
             </a>
         </span>
@@ -39,7 +49,13 @@ mail/label.html.twig — thread list for a custom label.
             <span class="filter-chip">
                 <i class="sym sym-email-address text-[10px] text-ink-faint" aria-hidden="true"></i>
                 <span class="truncate">{{ account.label }}</span>
-                <a href="{{ path('app_mail_label', { id: label.id }) }}"
+                {# Back to the merged row the label is in, when the reader's list
+                   has one; a label of a mailbox outside their inbox has none,
+                   and its own list across its bindings is the way back. Asked
+                   here and not at the top: a list navigated without a sidebar
+                   would otherwise build the merged list for nothing. #}
+                {% set _row = label_group_of(label) %}
+                <a href="{{ _row ? path('app_mail_label_path', { path: _row.path }) : path('app_mail_label', { id: label.id }) }}"
                    class="filter-chip-remove"
                    title="{{ 'label.all_accounts'|trans }}"
                    aria-label="{{ 'label.all_accounts'|trans }}">

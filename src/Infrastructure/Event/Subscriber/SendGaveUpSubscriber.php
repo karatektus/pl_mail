@@ -10,6 +10,7 @@ use App\Infrastructure\Messaging\Message\SendMessageMessage;
 use App\Repository\Mail\Message\MessageRepository;
 use App\Repository\Mail\Message\MessageSendRepository;
 use App\Service\Mail\SendOutcomeNotifier;
+use App\Service\Mail\SendsUnderWay;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\Messenger\Event\WorkerMessageFailedEvent;
@@ -37,6 +38,7 @@ final readonly class SendGaveUpSubscriber implements EventSubscriberInterface
         private MessageSendRepository $messageSendRepository,
         private EntityManagerInterface $em,
         private SendOutcomeNotifier    $outcomes,
+        private SendsUnderWay          $underWay,
     ) {
     }
 
@@ -59,6 +61,7 @@ final readonly class SendGaveUpSubscriber implements EventSubscriberInterface
         // statement again, for a failure that left before it could.
         $this->messageSendRepository->releaseSendClaim($send->messageId);
         $this->messageSendRepository->markSendFailed($send->messageId, self::failureIn($event->getThrowable()));
+        $this->underWay->end($send->messageId);
 
         $message = $this->messages->find($send->messageId);
 

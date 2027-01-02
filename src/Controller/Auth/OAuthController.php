@@ -122,6 +122,13 @@ class OAuthController extends AbstractController
             $mailProvider->authorizationUrlOptions(),
         );
 
+        // A reconnect knows which mailbox it means (#1334): the provider's
+        // picker opens on it, or goes straight through when it is the one
+        // signed in. A pick of another one is still refused in the callback.
+        if (null !== $reconnecting && '' !== (string) $reconnecting->email) {
+            $options['login_hint'] = (string) $reconnecting->email;
+        }
+
         $authUrl = $client->getAuthorizationUrl($options);
 
         $this->stateStore->remember($request->getSession(), self::SESSION_NAMESPACE, $client->getState());

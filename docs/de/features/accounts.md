@@ -1,4 +1,4 @@
-<!-- translated-from: features/accounts.md sha1:e6a76196396f0256170112054b2eaeeaa0112d88 -->
+<!-- translated-from: features/accounts.md sha1:1df8d054482afe2d9ce05955b489c1c2e8794bb7 -->
 
 # Konten und Aliase
 
@@ -287,8 +287,8 @@ unter **Geteilte Postfächer**, mit eigenem Namen, eigener Farbe und eigenem Pos
 öffnet diese Liste nicht. Du änderst oder entfernst jede Freigabe im selben Dialog, wann immer du
 willst. Entfernst du das Postfach oder dein Konto, enden alle Freigaben.
 
-Die erste Freigabe macht die Labels und Filter des Postfachs zu seinen eigenen, wie bei jedem
-geteilten Postfach (siehe [Labels in einem geteilten Postfach](mail.md#labels-in-einem-geteilten-postfach)).
+Die Labels und Filter des Postfachs gehören ihm selbst, wie bei jedem Postfach, deshalb bewegt die
+Freigabe keines davon (siehe [Labels in einem geteilten Postfach](mail.md#labels-in-einem-geteilten-postfach)).
 Hat das Postfach einen Schlüssel, gibst du ihn selbst an die Personen weiter, mit denen du es teilst,
 wenn du darum gebeten wirst; deine Administration hält keine Kopie.
 

@@ -5642,6 +5642,53 @@ html {
     box-shadow: none;
 }
 
+/* ═══ The iPhone Home Screen app's top edge (#1307) ═════════════════════════
+   Since iOS 26 a Home Screen web app gets a system blur over the status bar
+   and the first hundred-odd points of the page, unless WebKit finds a fixed
+   or sticky element at the top edge: it hit-tests the top centre, 4px down,
+   and wants a box at least 90% of the width and more than 10px tall. It then
+   fills the status bar with that box's computed background-color and drops
+   the blur. Our top bar is in the flow, inside the shell's padding, so
+   nothing qualified: the top bar sat blurred until a menu (fixed) opened.
+
+   The strip declares the colour and paints nothing. `background-clip: text`
+   on an empty box draws no background, but the computed background-color is
+   still what WebKit reads (boxes over 10px by 10px skip pixel sampling). An
+   earlier version painted the wallpaper behind the top bar instead; that
+   needed the scrim, the photo's `cover` sizing and a way out of the phone's
+   reading view, where it sat over the message toolbar, and still showed a
+   seam wherever any of those differed. A strip that paints nothing has no
+   seam to show.
+
+   The colour is the theme's surface, the same one the installed app's
+   theme-color uses on Android and desktop (appearance_app_theme_colours).
+   Every layout: the card layout's top bar is in the flow too. Top of the
+   stack, so a dialog or menu opening over it does not take the edge away and
+   hand it back on close; pointer-events none, so it never takes a tap.
+
+   (display-mode: standalone) because a Safari tab has no such blur, and
+   (pointer: coarse) keeps a desktop installed app out of it, where the strip
+   would be harmless but pointless. */
+[data-ios-top] {
+    display: none;
+}
+
+@media (display-mode: standalone) and (pointer: coarse) {
+    [data-ios-top] {
+        display: block;
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 12px;
+        z-index: 2147483647;
+        pointer-events: none;
+        background-color: rgb(var(--rgb-surface));
+        -webkit-background-clip: text;
+        background-clip: text;
+    }
+}
+
 /* ═══ The installed app without a title bar (#589) ══════════════════════════
    `html.app-titlebar` is set in app.html.twig while the installed app runs in
    window-controls-overlay: the reader hid Chrome's title bar, the page now
@@ -6728,20 +6775,20 @@ html {
 
 /* The toolbar's sizes, drawn as the em they are sent as (FONT_SIZES in
    compose_toolbar_controller.js), in px so one inside another does not multiply. */
-[data-compose--compose-toolbar-target="editor"] font[size="1"]:not([data-quoted] *, blockquote *),
-[data-compose--compose-toolbar-target="editor"] span[style*="font-size: x-small"]:not([data-quoted] *, blockquote *) {
+[data-compose--compose-toolbar-target="editor"] font[size="1"]:not([data-quoted] *, blockquote:not([data-pl-quote], [style*="0 0 0 40px"]) *),
+[data-compose--compose-toolbar-target="editor"] span[style*="font-size: x-small"]:not([data-quoted] *, blockquote:not([data-pl-quote], [style*="0 0 0 40px"]) *) {
     font-size: 11.2px !important;
 }
-[data-compose--compose-toolbar-target="editor"] font[size="3"]:not([data-quoted] *, blockquote *),
-[data-compose--compose-toolbar-target="editor"] span[style*="font-size: medium"]:not([data-quoted] *, blockquote *) {
+[data-compose--compose-toolbar-target="editor"] font[size="3"]:not([data-quoted] *, blockquote:not([data-pl-quote], [style*="0 0 0 40px"]) *),
+[data-compose--compose-toolbar-target="editor"] span[style*="font-size: medium"]:not([data-quoted] *, blockquote:not([data-pl-quote], [style*="0 0 0 40px"]) *) {
     font-size: 14px !important;
 }
-[data-compose--compose-toolbar-target="editor"] font[size="5"]:not([data-quoted] *, blockquote *),
-[data-compose--compose-toolbar-target="editor"] span[style*="font-size: x-large"]:not([data-quoted] *, blockquote *) {
+[data-compose--compose-toolbar-target="editor"] font[size="5"]:not([data-quoted] *, blockquote:not([data-pl-quote], [style*="0 0 0 40px"]) *),
+[data-compose--compose-toolbar-target="editor"] span[style*="font-size: x-large"]:not([data-quoted] *, blockquote:not([data-pl-quote], [style*="0 0 0 40px"]) *) {
     font-size: 18.2px !important;
 }
-[data-compose--compose-toolbar-target="editor"] font[size="6"]:not([data-quoted] *, blockquote *),
-[data-compose--compose-toolbar-target="editor"] span[style*="font-size: xx-large"]:not([data-quoted] *, blockquote *) {
+[data-compose--compose-toolbar-target="editor"] font[size="6"]:not([data-quoted] *, blockquote:not([data-pl-quote], [style*="0 0 0 40px"]) *),
+[data-compose--compose-toolbar-target="editor"] span[style*="font-size: xx-large"]:not([data-quoted] *, blockquote:not([data-pl-quote], [style*="0 0 0 40px"]) *) {
     font-size: 25.2px !important;
 }
 
@@ -8188,6 +8235,14 @@ html[data-dnd-active] [data-dnd-ghost] {
 
 .mail-pull-indicator[data-state="release"] {
     color: var(--accent-text);
+}
+
+/* The writer's own quote. _cleanHtml() writes the same bar inline when the body
+   is saved: a style set in the editor is lost on redo. */
+[data-compose--compose-toolbar-target="editor"] blockquote[data-pl-quote] {
+    margin: 0.5em 0;
+    padding-left: 0.75em;
+    border-left: 3px solid #ccc;
 }
 
 /* Lists inside the compose editors. Tailwind's preflight sets

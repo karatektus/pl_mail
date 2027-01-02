@@ -459,8 +459,10 @@ enum MailProvider: string
      * Extra parameters appended to the authorization URL.
      *
      * Google needs prompt=consent (plus accessType=offline, set on the league
-     * provider) to reliably return a refresh token. Microsoft signals the same
-     * intent via the offline_access scope, so it needs nothing here.
+     * provider) to reliably return a refresh token. Microsoft requests refresh
+     * tokens via the offline_access scope, and passes prompt=select_account so
+     * connecting another mailbox or reconnecting lets the user pick the right
+     * account instead of silently reusing the browser's active session.
      *
      * @return array<string, string>
      */
@@ -468,7 +470,7 @@ enum MailProvider: string
     {
         return match ($this) {
             MailProvider::Google    => ['prompt' => 'consent'],
-            MailProvider::Microsoft => [],
+            MailProvider::Microsoft => ['prompt' => 'select_account'],
         };
     }
 

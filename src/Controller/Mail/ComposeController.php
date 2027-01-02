@@ -36,6 +36,7 @@ use App\Service\Mail\MessageEraser;
 use App\Service\Mail\ReplyDraftBuilder;
 use App\Service\Mail\ScheduledSendResolver;
 use App\Service\Mail\SendAndArchive;
+use App\Service\Mail\SendsUnderWay;
 use App\Service\Mail\UndoSendWindow;
 use App\Service\Mail\SenderResolver;
 use App\Service\Mail\SendSize\SendSizeCheck;
@@ -123,6 +124,7 @@ class ComposeController extends AbstractController
         private readonly SendSizeCheck           $sendSize,
         private readonly UndoSendWindow          $undoSend,
         private readonly SendAndArchive          $sendAndArchive,
+        private readonly SendsUnderWay           $underWay,
     )
     {
     }
@@ -183,6 +185,12 @@ class ComposeController extends AbstractController
         } else {
             $this->denyAccessUnlessGranted(MailboxVoter::DRAFT, $message);
             $this->assertEditableDraft($message);
+
+            // A window opened now would outlive the draft in it.
+            if (true === $this->underWay->has($message->id)) {
+                return $this->render('compose/_being_sent.html.twig');
+            }
+
             $account = $message->account;
         }
 
@@ -584,10 +592,21 @@ class ComposeController extends AbstractController
     #[Route('/send/{id}', name: 'mail_send_draft', methods: ['POST'])]
     public function send(Request $request, ComposeContext $ctx, ?Message $message): Response
     {
+        $gone = null;
+
         if (null === $message) {
             $message = new Message();
         } else {
             $this->denyAccessUnlessGranted(MailboxVoter::DRAFT, $message);
+
+            // The form writes into the message it is given, so what was typed
+            // in a window left open goes into a message of its own and never
+            // into the one that has been sent. Sealed mail keeps its answer
+            // below: its text is not here to compare or to keep.
+            if (null !== $message->sentAt && null === $message->crypto && false === $message->sealedDraft) {
+                $gone    = $message;
+                $message = $this->successorOf($gone);
+            }
         }
 
         $this->applyReplyContext($message, $ctx);
@@ -599,6 +618,10 @@ class ComposeController extends AbstractController
         $this->addressFields->apply($form, $message);
 
         if ($form->isSubmitted() && $form->isValid()) {
+            if (null !== $gone) {
+                return $this->sentBefore($form, $gone, $message, $ctx);
+            }
+
             if (null !== $message->sentAt) {
                 return $this->sendResponse($message, $ctx);
             }
@@ -681,6 +704,11 @@ class ComposeController extends AbstractController
             $hold = $this->undoSend->holdMs($this->currentUser());
 
             $answered = $this->conversationToArchive($request, $message, $ctx);
+
+            // Before the dispatch: with the undo window off the worker may be
+            // done, and have taken the mark off a failed send, before this
+            // request is.
+            $this->underWay->begin((int) $message->id);
 
             $this->bus->dispatch(
                 new SendMessageMessage(
@@ -998,11 +1026,79 @@ class ComposeController extends AbstractController
     {
         $won = $this->messageSendRepository->cancelSend((int) $message->id);
 
+        if (true === $won) {
+            $this->underWay->end((int) $message->id);
+        }
+
         // The row moved underneath the entity either way — we won and it is
         // cancelled, or we lost and the handler is writing sentAt onto it.
         $this->em->refresh($message);
 
         return $won;
+    }
+
+    /** An empty message in the same conversation as one that has been sent. */
+    private function successorOf(Message $gone): Message
+    {
+        $message             = new Message();
+        $message->account    = $gone->account;
+        $message->thread     = $gone->thread;
+        $message->inReplyTo  = $gone->inReplyTo;
+        $message->references = $gone->references;
+
+        return $message;
+    }
+
+    /**
+     * Send, pressed in a window whose message had already gone.
+     *
+     * Nothing is sent: answering as if it had been is how a correction typed
+     * after the mail left was lost. Unchanged, the window only has to close.
+     * Changed, the text is kept as a draft of its own and the window says so.
+     *
+     * @param FormInterface<Message> $form
+     */
+    private function sentBefore(FormInterface $form, Message $gone, Message $typed, ComposeContext $ctx): Response
+    {
+        if (true === $this->saysTheSame($gone, $typed)) {
+            return $this->renderTurboStream('compose/_already_sent.stream.html.twig', [
+                'message' => $gone,
+                'thread'  => $gone->thread,
+                'ctx'     => $ctx,
+            ]);
+        }
+
+        $token   = $form->get('account')->getData();
+        $account = $this->senders->accountFor($token, $this->getUser()) ?? $gone->account;
+
+        $typed->sentBy = $this->currentUser();
+
+        $this->drafts->save(
+            $typed,
+            $account,
+            $this->senders->addressFor($token, $account, $this->getUser()),
+            $this->senders->nameFor($token, $account, $this->getUser()),
+        );
+
+        $form->addError(new FormError($this->translator->trans('compose.status.sent_elsewhere_kept')));
+
+        return $this->renderWindow($form, $typed, $ctx);
+    }
+
+    private function saysTheSame(Message $gone, Message $typed): bool
+    {
+        $text  = static fn (?string $body): string => trim((string) preg_replace('/\s+/u', ' ', $body ?? ''));
+        $to    = static fn (Message $message): array => array_map(
+            static fn (array $address): string => mb_strtolower((string) ($address['address'] ?? '')),
+            [...$message->toAddresses ?? [], ...$message->ccAddresses ?? [], ...$message->bccAddresses ?? []],
+        );
+        $words = null !== $typed->bodyHtml && '' !== trim($typed->bodyHtml)
+            ? $this->drafts->plainTextBody($typed->bodyHtml)
+            : $typed->bodyText;
+
+        return $text($gone->subject) === $text($typed->subject)
+            && $text($gone->bodyText) === $text($words)
+            && $to($gone) === $to($typed);
     }
 
     /**
@@ -1155,8 +1251,9 @@ class ComposeController extends AbstractController
      * Whether a draft is still there, for a compose window that has it open.
      *
      * Asked when the user's mail changed: the draft may have been deleted in
-     * another browser or on a phone (#1116). An answer either way rather than
-     * a 404, because a deleted draft is one of the two things being asked.
+     * another browser or on a phone (#1116), or have been sent underneath the
+     * window. An answer either way rather than a 404, because a draft that has
+     * gone is what is being asked about.
      */
     #[Route('/draft-exists/{id}', name: 'draft_exists', requirements: ['id' => '\d+'], methods: ['GET'])]
     public function draftExists(int $id): JsonResponse
@@ -1164,12 +1261,14 @@ class ComposeController extends AbstractController
         $message = $this->messageRepository->find($id);
 
         if (null === $message) {
-            return new JsonResponse(['exists' => false]);
+            return new JsonResponse(['exists' => false, 'sent' => false]);
         }
 
         $this->denyAccessUnlessGranted(MailboxVoter::READ, $message);
 
-        return new JsonResponse(['exists' => true]);
+        $sent = null !== $message->sentAt;
+
+        return new JsonResponse(['exists' => false === $sent, 'sent' => $sent]);
     }
 
     /**

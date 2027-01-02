@@ -141,6 +141,8 @@ final class SessionBuilder
                 // The user's unified inboxes, likewise — see
                 // Capability::UNIFIED_INBOXES.
                 Capability::UNIFIED_INBOXES => new \stdClass(),
+                // The merged label list's rows — Capability::LABEL_GROUPS.
+                Capability::LABEL_GROUPS => new \stdClass(),
                 // How this account is drawn: the colour of its dot and of
                 // the corner mark on its rows, which an app draws itself and
                 // so has to be told (pl_mail_android#132). See
@@ -218,6 +220,7 @@ final class SessionBuilder
             $primaryAccounts[Capability::CONTACTS] = $primaryId;
             $primaryAccounts[Capability::INBOX_TABS] = $primaryId;
             $primaryAccounts[Capability::UNIFIED_INBOXES] = $primaryId;
+            $primaryAccounts[Capability::LABEL_GROUPS] = $primaryId;
         }
 
         // The local account is where a new calendar, list or card goes when
@@ -288,6 +291,9 @@ final class SessionBuilder
                     // and a rename from under one is Mailbox/set with
                     // "plmail:renameScope": "account".
                     'labelsByAccount' => $user->labelsByAccount,
+                    // Each mailbox's labels kept apart in LABELS rather than
+                    // merged into LabelGroup rows (#1347).
+                    'labelsApart' => $user->labelsApart,
                 ],
                 // Whether every message's images load, and the methods for the
                 // senders whose images do (pl_mail_android#57).

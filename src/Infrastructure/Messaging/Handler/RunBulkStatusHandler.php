@@ -9,6 +9,7 @@ use App\Domain\Enum\Job\JobState;
 use App\Domain\Enum\Mail\ListLevel;
 use App\Entity\Job\BackgroundJob;
 use App\Entity\Label\Label;
+use App\Entity\Mail\Account;
 use App\Entity\Mail\Message;
 use App\Entity\Mail\MessageThread;
 use App\Infrastructure\Messaging\Message\RunBulkStatusMessage;
@@ -16,7 +17,7 @@ use App\Repository\Job\BackgroundJob\BackgroundJobRepository;
 use App\Repository\Label\Label\LabelRepository;
 use App\Repository\Mail\Message\MessageRepository;
 use App\Repository\Mail\MessageThread\MessageThreadRepository;
-use App\Service\Label\LabelFit;
+use App\Service\Label\LabelForMailbox;
 use App\Service\Job\JobNotifier;
 use App\Service\Mail\DiscardedView;
 use App\Service\Mail\DraftsView;
@@ -116,6 +117,7 @@ final readonly class RunBulkStatusHandler
         private LoggerInterface         $logger,
         private DraftsView              $draftsView,
         private DiscardedView           $discardedView,
+        private LabelForMailbox         $labelsForMailbox,
     ) {
     }
 
@@ -488,20 +490,25 @@ final readonly class RunBulkStatusHandler
                 throw new \LogicException('The label this move was started for is no longer one mail can be moved to.');
             }
 
-            // A custom label only where it fits the mailbox (#1014).
-            $owned = null !== $target->role ? $owned : array_values(array_filter(
-                $owned,
-                static fn (MessageThread $thread): bool => null !== $thread->account && LabelFit::fits($target, $thread->account),
-            ));
+            // Each mailbox's own label with the path (#1347), see moveTarget().
+            $byTarget = [];
 
-            if ([] !== $owned) {
-                $this->moveTo->move(
-                    $owned,
-                    $this->moveTo->plan($owned[0]->account->usr, $target, $view['scope'], $view['value']),
-                );
+            foreach ($owned as $thread) {
+                $own = null === $target->role ? (null === $thread->account ? null : $this->moveTarget($target, $thread->account)) : $target;
+
+                if (null !== $own) {
+                    $byTarget[(int) $own->id][0]   = $own;
+                    $byTarget[(int) $own->id][1][] = $thread;
+                }
+            }
+
+            foreach ($byTarget as [$own, $threads]) {
+                $this->moveTo->move($threads, $this->moveTo->plan($threads[0]->account->usr, $own, $view['scope'], $view['value']));
             }
 
             $this->em->clear();
+            // Its labels are detached by the clear; the next chunk reads them again.
+            $this->labelsForMailbox->reset();
 
             return;
         }
@@ -602,18 +609,22 @@ final readonly class RunBulkStatusHandler
                 throw new \LogicException('The label this move was started for is no longer one mail can be moved to.');
             }
 
+            // Each mailbox's own label with the path (#1347).
             foreach ($byAccount as $emails) {
-                if (null === $target->role && false === LabelFit::fits($target, $emails[0]->account)) {
+                $own = null === $target->role ? $this->moveTarget($target, $emails[0]->account) : $target;
+
+                if (null === $own) {
                     continue;
                 }
 
                 $this->moveTo->moveEmails(
                     $emails,
-                    $this->moveTo->plan($emails[0]->account->usr, $target, $view['scope'], $view['value']),
+                    $this->moveTo->plan($emails[0]->account->usr, $own, $view['scope'], $view['value']),
                 );
             }
 
             $this->em->clear();
+            $this->labelsForMailbox->reset();
 
             return;
         }
@@ -663,26 +674,57 @@ final readonly class RunBulkStatusHandler
             throw new \LogicException('The label this job was started for is no longer one mail can be labelled with.');
         }
 
+        // Each mailbox's own label with the path (#1347), made where it is
+        // missing when the label is put on.
         foreach ($byAccount as $messages) {
-            if (false === LabelFit::fits($label, $messages[0]->account)) {
-                continue;
-            }
+            $own = $view['attach']
+                ? $this->labelsForMailbox->forLabelling($label, $messages[0]->account)
+                : $this->labelsForMailbox->existing($label, $messages[0]->account);
 
-            $this->status->applyLabel($messages, $label, $view['attach'], asCopy: true);
+            if (null !== $own) {
+                $this->status->applyLabel($messages, $own, $view['attach'], asCopy: true);
+            }
         }
 
         $this->em->clear();
+        $this->labelsForMailbox->reset();
     }
 
     /**
-     * Whether the person whose job this is may file under the label: their
-     * own, or one of a mailbox of theirs that owns its labels (#1014). A
-     * whole-view job only ever touches the person's own mailboxes.
+     * Whether the person whose job this is may name the label: their own, or
+     * one of a mailbox of theirs (#1014). A whole-view job only ever touches
+     * the person's own mailboxes.
+     *
+     * A custom label only names the path since #1347: what is written is each
+     * mailbox's own label with it (LabelForMailbox), so the label of a mailbox
+     * shared with the person names a path as well as their own does — the
+     * controller checked they may see it when the job was started.
      */
     private static function usableBy(Label $label, int $userId): bool
     {
+        if (null === $label->role && null !== $label->account) {
+            return true;
+        }
+
         $owner = null !== $label->account ? $label->account->usr : $label->usr;
 
         return (int) $owner?->id === $userId;
+    }
+
+    /**
+     * A mailbox's own label for a whole-view move (#1347). Made where moving
+     * is labelling (Gmail, JMAP, POP3); where it needs a folder on the mail
+     * server (plain IMAP, Outlook) none is made without asking, and a job has
+     * nobody to ask, so that mailbox's mail stays where it is.
+     */
+    private function moveTarget(Label $target, Account $account): ?Label
+    {
+        $own = $this->labelsForMailbox->existing($target, $account);
+
+        if (null !== $own || true === $account->isPlainImap() || true === $account->isMicrosoft()) {
+            return $own;
+        }
+
+        return $this->labelsForMailbox->forLabelling($target, $account);
     }
 }

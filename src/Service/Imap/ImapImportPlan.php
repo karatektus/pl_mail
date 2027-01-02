@@ -33,7 +33,9 @@ use Throwable;
  * "The top" is UIDNEXT minus one, read off an EXAMINE. A server that does not
  * say what its next UID will be has not given enough to plan with, and the
  * folder is left unplanned: the sync then reads it the old way, bottom up,
- * which is slow and correct.
+ * which is slow and correct. The importer tries a few times more and then
+ * plans it from the mark the sync has reached (fromTheMark()), so that it
+ * does not stay on the importer's list for good (#1369).
  */
 final readonly class ImapImportPlan
 {
@@ -73,6 +75,36 @@ final readonly class ImapImportPlan
         ]);
 
         return true;
+    }
+
+    /**
+     * Plan the folder from the mark for new mail, for a server that never
+     * says where its top is.
+     *
+     * The history is then everything below lastSeenUid, which is what the
+     * importer's search needs and all it needs: it asks which UIDs exist below
+     * the floor, not where the folder ends. On a folder nobody has read the
+     * mark is 0 and the floor 1, which has nothing below it, and the sync
+     * reads the folder whole, bottom up. On a folder planned again with its
+     * mark where it was — a mirror folder re-read for forgotten copies, see
+     * AccountFoldersController — the importer still brings in what is missing
+     * below it. A floor of 0 there would have given those up without a word.
+     */
+    public function fromTheMark(Mailbox $mailbox): void
+    {
+        $mailbox->importFloorUid     = ($mailbox->lastSeenUid ?? 0) + 1;
+        $mailbox->importTotal        = null;
+        $mailbox->importRemaining    = null;
+        $mailbox->importPageAttempts = 0;
+        $mailbox->dropRecovery();
+
+        $this->em->flush();
+
+        $this->logger->warning('Import planned from the mark: the server does not say where the folder ends', [
+            'mailboxId'   => $mailbox->id,
+            'mailbox'     => $mailbox->fullPath,
+            'lastSeenUid' => $mailbox->lastSeenUid,
+        ]);
     }
 
     private function highestUid(Mailbox $mailbox, ImapSession $session): ?int

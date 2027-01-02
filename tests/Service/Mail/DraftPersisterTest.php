@@ -302,6 +302,43 @@ final class DraftPersisterTest extends KernelTestCase
         self::assertSame("Yes, Tuesday works.\nKind regards,\nAda Lovelace", $text);
     }
 
+    /** Chromium and Safari indent with a blockquote; the text part used to end there. */
+    public function testIndentedTextIsNotTakenForTheQuote(): void
+    {
+        $text = $this->drafts->plainTextBody(
+            '<div>Before</div>'
+            . '<blockquote style="margin: 0 0 0 40px; border: none; padding: 0px;"><blockquote style="margin: 0 0 0 40px; border: none; padding: 0px;"><div>indented</div></blockquote></blockquote>'
+            . '<div>After</div>'
+            . '<div data-quoted="1">On Monday, Katharina wrote:<blockquote>Does Tuesday work?</blockquote></div>',
+        );
+
+        self::assertSame("Before\nindented\nAfter", $text);
+    }
+
+    /** A quote the writer made is their text: it stays, and so does what follows it. */
+    public function testAQuoteTheWriterMadeStaysInThePlainText(): void
+    {
+        $text = $this->drafts->plainTextBody(
+            '<div>Please answer this:</div>'
+            . '<blockquote data-pl-quote="1" style="border-left:3px solid #ccc"><div>Hello &amp; thanks</div><ol><li>red</li><li>blue</li></ol></blockquote>'
+            . '<div>Then call me.</div>'
+            . '<div data-quoted="1">On Monday, Katharina wrote:<blockquote>Does Tuesday work?</blockquote></div>',
+        );
+
+        self::assertSame("Please answer this:\n> Hello & thanks\n> red\n> blue\nThen call me.", $text);
+    }
+
+    public function testSavingKeepsTheMarkOfAQuoteTheWriterMade(): void
+    {
+        $message           = $this->draft();
+        $message->bodyHtml = '<blockquote data-pl-quote="1"><div>mine</div></blockquote>';
+
+        $this->drafts->save($message, $this->account);
+
+        self::assertStringContainsString('data-pl-quote', (string) $message->bodyHtml);
+        self::assertSame('> mine', $message->bodyText);
+    }
+
     public function testLineBreaksSurviveAsLineBreaks(): void
     {
         self::assertSame("one\ntwo", $this->drafts->plainTextBody('<p>one<br>two</p>'));

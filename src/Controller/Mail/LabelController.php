@@ -159,7 +159,9 @@ final class LabelController extends AbstractController
         $previousParent   = $label->parent;
 
         $form = $this->createForm(LabelType::class, $label, [
-            'action'        => $this->generateUrl('app_label_edit', null === $account ? ['id' => $label->id] : ['id' => $label->id, 'account' => $account->id]),
+            // Opened from a row's dialog (#1347): the form keeps saying so,
+            // so a rejected save still offers the way back to the row.
+            'action'        => $this->generateUrl('app_label_edit', (null === $account ? ['id' => $label->id] : ['id' => $label->id, 'account' => $account->id]) + ($request->query->getBoolean('row') ? ['row' => 1] : [])),
             'user'          => $label->owner,
             'edited_label'  => $label,
         ]);

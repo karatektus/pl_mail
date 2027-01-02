@@ -112,6 +112,16 @@ Variables:
                                 </span>
                             {% endif %}
 
+                            {# Where a person's filter runs: a copy on each
+                               mailbox ticked (#1347). None ticked, it runs
+                               nowhere, and says so. #}
+                            {% if not mailbox and not rule.account and runsOn is defined %}
+                                {% set _on = runsOn[rule.id] ?? [] %}
+                                <span class="inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-medium {{ _on is empty ? 'bg-warning/10 text-warning' : 'bg-accent/10 text-accent' }}" data-filter-runs-on-badge>
+                                    {{ _on is empty ? 'settings.filters.runs_nowhere'|trans : _on|map(a => account_label(a))|join(', ') }}
+                                </span>
+                            {% endif %}
+
                             {% if rule.stopProcessing %}
                                 <span class="inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-medium bg-zinc-500/10 text-ink-muted"
                                       title="{{ 'settings.filters.stop_help'|trans }}">

@@ -50,6 +50,12 @@ final readonly class LabelPlaces
                 continue;
             }
 
+            // Only the mailboxes the label is of (#1347): another mailbox's
+            // label with the same name is its own, with places of its own.
+            if (false === LabelFit::fits($label, $account)) {
+                continue;
+            }
+
             $places[] = [
                 'account'      => $account,
                 'state'        => $this->stateOn($label, $account),
