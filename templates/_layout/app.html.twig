@@ -421,10 +421,10 @@
         {% block body_values %}{% endblock %}
     {% endif %}
 >
-    {# iOS 26 Home Screen apps blur the top of the page unless a fixed
-       element sits at the top edge; the flat top bar is relative, so this
-       bar behind it carries the app background there instead. Only shown
-       in standalone coarse-pointer mode with the flat layout (app.css). #}
+    {# iOS 26+ Home Screen apps blur the top of the page unless a fixed
+       element sits at the top edge (#1307). This strip is that element: it
+       tells WebKit the status bar's colour and paints nothing. Shown only in
+       the standalone app on a touch screen; see app.css. #}
     <div data-ios-top aria-hidden="true"></div>
     {% block body %}{% endblock %}
     {% block javascripts_body %}{% endblock %}
