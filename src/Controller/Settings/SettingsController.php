@@ -26,6 +26,8 @@ use App\Repository\Push\PushDelivery\PushDeliveryRepository;
 use App\Repository\Rule\MailRule\MailRuleRepository;
 use App\Repository\User\ApiToken\ApiTokenRepository;
 use App\Repository\User\PushSubscription\PushSubscriptionRepository;
+use App\Service\Label\LabelGroups;
+use App\Service\Rule\FilterCopies;
 use App\Service\Rule\MailboxRuleScopes;
 use App\Service\AddressBook\AddressBookLister;
 use App\Service\Ai\AiAssistant;
@@ -116,6 +118,8 @@ final class SettingsController extends AbstractController
         private readonly ClockFormatResolver $clocks,
         private readonly AccountHealthInspector $healthInspector,
         private readonly MailboxRuleScopes $mailboxRuleScopes,
+        private readonly FilterCopies $filterCopies,
+        private readonly LabelGroups $labelGroups,
         private readonly InsightExtractorRegistry $insightExtractors,
         private readonly AiAssistant $ai,
         private readonly LabelResolver $labelResolver,
@@ -217,9 +221,15 @@ final class SettingsController extends AbstractController
             'currentPage'        => $current,
             'currentArea'        => $this->navigation->areaOf($current),
             'manageableAccounts' => $manageableAccounts,
-            'labels'             => $this->labelRepository->findForUserTreeOrdered($this->getUser()),
+            // The filters name rows of the merged label list (#1347), as
+            // MailRuleController::pickableLabels() offers them.
+            'labels'             => 'filters' === $section && $user instanceof User
+                ? [...$this->labelRepository->findRoleLabelsForUser($user), ...$this->labelGroups->firstLabels($user)]
+                : $this->labelRepository->findForUserTreeOrdered($this->getUser()),
             'calendars'          => $this->calendarRepository->findForUser($this->getUser()),
-            'rules'              => $this->mailRuleRepository->findForUserOrdered($this->getUser()),
+            'rules'              => $rules = $this->mailRuleRepository->findForUserOrdered($this->getUser()),
+            // Where each of the reader's filters runs (#1347), for its row.
+            'runsOn'             => 'filters' === $section ? $this->filterCopies->runsOn($rules) : [],
             // The shared mailboxes whose own rules the reader edits (#1016),
             // only where the Filters section draws them.
             'mailboxRuleSections' => 'filters' === $section && $user instanceof User

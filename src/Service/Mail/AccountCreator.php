@@ -9,6 +9,7 @@ use App\Entity\Mail\Account;
 use App\Entity\User\User;
 use App\Repository\Mail\Account\AccountRepository;
 use App\Service\Calendar\CalendarProvisioner;
+use App\Service\Label\MailboxLabels;
 use App\Service\Policy\MailboxCreationGuard;
 use App\Twig\SenderAvatarExtension;
 use DateTimeImmutable;
@@ -41,6 +42,7 @@ final readonly class AccountCreator
         private ConnectionTester $connectionTester,
         private CalendarProvisioner $calendarProvisioner,
         private MailboxCreationGuard $guard,
+        private MailboxLabels $mailboxLabels,
     ) {
     }
 
@@ -123,6 +125,10 @@ final readonly class AccountCreator
         $this->calendarProvisioner->defaultFor($user);
         $this->calendarProvisioner->forAccount($account);
         $this->entityManager->flush();
+
+        // Its labels and filters are its own from the start (#1347), and the
+        // person's filters for every account reach it as copies.
+        $this->mailboxLabels->adopt($account);
 
         $this->probe($account);
     }

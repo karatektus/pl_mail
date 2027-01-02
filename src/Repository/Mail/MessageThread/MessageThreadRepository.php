@@ -224,6 +224,27 @@ class MessageThreadRepository extends ServiceEntityRepository
     }
 
     /**
+     * One row of the merged label list (#1347): conversations wearing any of
+     * its members, optionally under one account.
+     *
+     * @param non-empty-list<Label> $labels
+     *
+     * @return list<MessageThread>
+     */
+    public function findForLabelGroup(array $labels, ?Account $account = null, int $page = 1, int $perPage = 50, ListSortOrder $sort = ListSortOrder::Newest, bool $unreadOnly = false): array
+    {
+        $lists = $this->lists();
+
+        return $lists->page($lists->labels(ListLevel::Conversation, $labels, $account, $unreadOnly), ListLevel::Conversation, $sort, $page, $perPage, null);
+    }
+
+    /** @param non-empty-list<Label> $labels */
+    public function countForLabelGroup(array $labels, ?Account $account = null, bool $unreadOnly = false): int
+    {
+        return $this->counts()->labels(ListLevel::Conversation, $labels, $account, $unreadOnly, $this->scope);
+    }
+
+    /**
      * One account's inbox — findForUnifiedInbox() narrowed to a single account.
      *
      * This is the account row in the sidebar, and it used to list EVERYTHING in

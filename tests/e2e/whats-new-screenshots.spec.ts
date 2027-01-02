@@ -1010,12 +1010,12 @@ async function sidebarWidth(page: Page, width: number): Promise<void> {
     expect(response.ok()).toBe(true);
 }
 
-/** One of the two switches on Settings → Labels → Labels in the sidebar. */
+/** Settings → Labels → Labels in the sidebar: by account, or back to together (#1347). */
 async function labelView(page: Page, key: "by_account", on: boolean): Promise<void> {
     await page.goto("/settings/labels");
-    const row = page.locator(`[data-label-view="${key}"]`);
+    const row = page.locator('[data-label-view="listing"]');
     const saved = page.waitForResponse((r) => r.url().includes("/labels") && "POST" === r.request().method());
-    await row.getByText(on ? "On" : "Off", { exact: true }).click();
+    await row.getByText("by_account" === key && on ? "By account" : "Together", { exact: true }).click();
     await saved;
 }
 

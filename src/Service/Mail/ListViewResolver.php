@@ -7,6 +7,7 @@ namespace App\Service\Mail;
 use App\Domain\DTO\Mail\InboxTab;
 use App\Domain\Enum\Mail\LabelRole;
 use App\Domain\Enum\Mail\MessageCategory;
+use App\Entity\Label\Label;
 use App\Entity\Mail\Message;
 use App\Entity\Mail\MessageThread;
 use App\Entity\User\User;
@@ -14,6 +15,7 @@ use App\Repository\Label\Label\LabelRepository;
 use App\Repository\Mail\Message\MessageListRepository;
 use App\Repository\Mail\MessageThread\MessageThreadRepository;
 use App\Repository\Mail\MessageThread\MessageThreadSearchRepository;
+use App\Service\Label\LabelGroups;
 use App\Service\Search\SearchQueryParser;
 
 /**
@@ -76,6 +78,7 @@ final readonly class ListViewResolver
         private UnifiedInboxes                $inboxes,
         private SearchQueryParser             $parser,
         private MessageThreadSearchRepository $search,
+        private LabelGroups                   $labelGroups,
     ) {
     }
 
@@ -98,9 +101,10 @@ final readonly class ListViewResolver
     /**
      * @param string $scope one of `inbox`, `archive`, `trash`, `spam`, `sent`,
      *                      `drafts`, `snoozed`, `starred`, `unread`, `all_mail`,
-     *                      `label`, `search`
+     *                      `label`, `labels`, `search`
      * @param string $value the inbox and tab for `inbox` (UnifiedInboxes::listValue()),
-     *                      the label id for `label`, the query for `search`,
+     *                      the label id for `label`, the path for `labels`,
+     *                      the query for `search`,
      *                      ignored otherwise
      *
      * @return \Generator<int, MessageThread> every one of them, a page at a time
@@ -281,6 +285,19 @@ final readonly class ListViewResolver
             return $lists->findForLabel($label, page: $page, perPage: self::CHUNK, unreadOnly: $unreadOnly);
         }
 
+        // A row of the merged label list (#1347), by its path. The same rule
+        // as a single label: a whole-view job acts on the reader's own
+        // mailboxes, so a member label of somebody else's mailbox shared with
+        // them is left out, and a row with none of theirs selects nothing.
+        if ('labels' === $scope) {
+            $members = array_values(array_filter(
+                $this->labelGroups->byPath($user, $value)->members ?? [],
+                static fn (Label $label): bool => $user->id === $label->usr?->id || $user->id === $label->account?->usr?->id,
+            ));
+
+            return [] === $members ? [] : $lists->findForLabelGroup($members, page: $page, perPage: self::CHUNK, unreadOnly: $unreadOnly);
+        }
+
         // Starred is not a label role — it is a column on the thread — so it
         // has its own repository method rather than a row in the table below.
         // Being asked for it is not exotic: "select every starred mail" is the
@@ -330,5 +347,5 @@ final readonly class ListViewResolver
      *
      * @var list<string>
      */
-    private const array SCOPES = ['inbox', 'label', 'starred', 'unread', self::SEARCH];
+    private const array SCOPES = ['inbox', 'label', 'labels', 'starred', 'unread', self::SEARCH];
 }

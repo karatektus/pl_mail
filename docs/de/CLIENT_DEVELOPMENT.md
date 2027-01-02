@@ -1,4 +1,4 @@
-<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:97597351802edd7de41d8ae2cfc85485c1f8da3e -->
+<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:c26d63dc5f84523d355b607edc6496fa13085c16 -->
 # Einen Client für plMail bauen
 
 Alles, was eine Entwicklerin (oder ein Agent) braucht, um einen *neuen* plMail-Client zu schreiben
@@ -325,6 +325,44 @@ Posteingang tragen kann), und an jedem Konto; jedes Konto antwortet mit derselbe
   Other; Other und der letzte eigene Posteingang sind `forbidden`. Ablehnungen tragen die Meldung des
   Webs als `description`, in der Sprache der Nutzerin.
 
+### Label-Gruppen (`urn:plmail:params:jmap:labelgroups`)
+
+Jedes Postfach besitzt seine Labels (#1347), zwei Konten mit einem Label „Rechnungen“ haben also zwei
+Labels und zwei Mailboxen. Das Web listet sie in LABELS als eine Zeile, und das hier ist diese Zeile,
+damit eine App dieselbe Liste zeichnet. An jedem Konto angeboten; jedes Konto antwortet mit denselben
+Zeilen.
+
+- **`LabelGroup/get`** (`accountId` Pflicht) listet die Zeilen in der Tiefe zuerst, in der Reihenfolge
+  des Webs. Eine LabelGroup ist `{ id, name, path, parentId, sortOrder, color, myColor, isHidden,
+  mailboxes }`. `id` ist der Pfad ohne Unterschied in Groß- und Kleinschreibung und Unicode-Form;
+  `mailboxes` ist eine Liste von `{ accountId, mailboxId }`, den Mailboxen der Zeile. Die Zeile listet
+  die Mail in jeder davon (`Email/query` mit einem `operator: "OR"` aus `inMailbox`-Filtern).
+  `color` ist die eigene Farbe der Person für die Zeile, sonst die des Labels der ersten Mailbox.
+  Lass Zeilen mit `isHidden` weg.
+- Die Zeilen sind immer zusammengeführt. `labelsApart` und `labelsByAccount` unter
+  [Listenansicht](#listenansicht-urnplmailparamsjmaplistview) sagen, wie das Web sie zeichnet:
+  getrennt steht jede Mailbox einer Zeile für sich, mit dem Namen ihres Kontos; nach Konto stehen sie
+  unter jedem Konto.
+- **`LabelGroup/changes`**: Die Zeilen sind abgeleitet, der Zustand ist also ein Hash der Liste.
+  Derselbe Zustand antwortet ohne Änderungen, jeder andere mit `cannotCalculateChanges`: hol die
+  Zeilen neu. Frag nach einer Mailbox-Änderung, denn die bewegt sie.
+- **`LabelGroup/set`** (`accountId` Pflicht, jedes Konto) ändert `myColor` (eine Labelfarbe oder
+  `null` für die der Labels) und `isHidden`: wie die Person die Zeile sieht, wie es der Stift der
+  Zeile im Web setzt. Zeilen werden weder angelegt noch gelöscht; leg die Mailboxen an, benenne sie
+  um oder lösche sie.
+- **`LabelGroup/apply`** ist „Label vergeben“ und „Verschieben nach“ auf eine Zeile, wie im Web:
+  `{accountId, groupId, emailIds, action}`, `action` ist `add`, `remove` oder `move`, ein Aufruf je
+  Konto. Jede Mail kommt unter das Label ihres Kontos mit dem Pfad der Zeile, das der Server anlegt,
+  wo das Konto seine Labels besitzt; die App wählt die Mailbox nie selbst. `move` nimmt das Label von
+  `fromMailboxId` ab (der Liste, aus der verschoben wird), ohne es den Posteingang. Auf einem reinen
+  IMAP- oder Outlook-Konto ohne Label mit dem Pfad heißt Verschieben ein neuer Ordner auf dem
+  Mailserver, den auch andere Mail-Apps sehen: Ohne `makeFolder` geschieht nichts, und die Antwort
+  sagt `folderNeeded: true`. Frag die Person und ruf dann erneut auf, mit `makeFolder: true`, um ihn
+  anzulegen, oder `false`, dann bleibt die Mail dieses Kontos, wo sie ist. Die Antwort ist
+  `{accountId, groupId, action, applied, notApplied, folderNeeded}`; `applied` nennt die bearbeiteten
+  Mails, `notApplied` einen SetError je nicht gefundener Mail-Id. Ein Konto, das das Label nicht haben
+  kann, ist `forbidden`, ein Ordner, den der Server abgelehnt hat, `serverFail` mit seinen Worten.
+
 ### Anheftungen (`urn:plmail:params:jmap:pins`)
 
 Eine angeheftete Konversation oder E-Mail steht oben in jeder Postfachliste, in der sie vorkommt
@@ -363,16 +401,17 @@ zeigt beide.
 
 Ob der Nutzer Mail als Konversationen oder als einzelne E-Mails liest (#615), im Web umgeschaltet über
 das Sortiermenü jeder Liste oder die Einstellungen, und ob Labels unter jedem Konto stehen (#690). Nur
-oben in der Session: `{ "conversationView": true, "labelsByAccount": false }`.
+oben in der Session: `{ "conversationView": true, "labelsByAccount": false, "labelsApart": false }`.
 
 - `true`: Liste mit `Email/query` und `collapseThreads: true`, eine Zeile pro Konversation.
 - `false`: Liste mit `collapseThreads: false`, eine Zeile pro E-Mail, und handle nur an dieser
   E-Mail. Die Postfachfilter prüfen jede E-Mail schon an ihren eigenen Postfächern, deine eigenen
   Antworten stehen also unter Gesendet und nicht im Posteingang. Ungelesenes wird in E-Mails gezählt.
 
-**`labelsByAccount`** (#698). `false`: eine Liste von Labels, die Postfächer eines Labels auf allen
-Konten über `Mailbox.labelId` zu einer Zeile zusammengefasst; eine Umbenennung über `Mailbox/set`
-benennt das Label auf allen Konten um. `true`: Jedes Konto listet seine eigenen Labels, verschachtelt,
+**`labelsByAccount`** (#698). `false`: eine Liste von Labels, gezeichnet aus den
+[Label-Gruppen](#label-gruppen-urnplmailparamsjmaplabelgroups) — eine Zeile je Name über die
+Postfächer, oder mit **`labelsApart`** das Label jedes Postfachs in einer eigenen Zeile mit dem Namen
+des Kontos. `true`: Jedes Konto listet seine eigenen Labels, verschachtelt,
 neben seinen Ordnern, und die gemeinsame Liste behält nur Labels, die auf keinem Konto sind. Ein Label
 ist geteilt, wenn dieselbe `labelId` auf mehr als einem Konto steht; markier es. Benenne eines unter
 einem Konto nur für dieses Konto um:
@@ -597,7 +636,7 @@ ist derselbe Wert, den das Web liest; eine Änderung in deiner App erscheint im 
   Vorgabe des Servers), `locale` (`null` für die Vorgabe des Servers), `markReadAfter` (Sekunden,
   `0` sofort, `null` nie), `archiveMarksRead` (der Server markiert Mail beim Archivieren als
   gelesen und wieder als ungelesen, wenn du sie zurücklegst; schicke bei beidem kein `$seen` mit), `conversationView`, `newestFirst`, `swipeLeft`, `swipeRight`,
-  `deleteNowButtons`, `searchSort`, `accountInboxTabs`, `labelsByAccount`, `foldersInLabels`,
+  `deleteNowButtons`, `searchSort`, `accountInboxTabs`, `labelsByAccount`, `labelsApart`, `foldersInLabels`,
   `pinDurationDays` (`null` bis zum Lösen), `pinKeepOnMove`, `pinReminderAt`,
   `notificationContent`, `protectSubject`, `autocryptHeader`, `attachPublicKey`, `signPlainMail`,
   `blockPartialEncryption`, `lookUpKeyServers`, `publishLibravatar`, und die Sortierkarte:
@@ -679,9 +718,15 @@ des Servers.
 
 - **`MailRule/get`** (ohne `accountId`) liefert die Filter in der Reihenfolge, in der sie geprüft
   werden: `name`, `accountId` (`null` für jedes Konto; der eigene Filter eines geteilten Postfachs
-  nennt das Postfach), `ofMailbox`, `conditions`, `actions`, `isEnabled`, `stopProcessing`,
+  nennt das Postfach), `ofMailbox`, `runsOn`, `conditions`, `actions`, `isEnabled`, `stopProcessing`,
   `sortOrder` und, nur lesbar, `runState` (`idle`, `queued`, `running`, `completed`, `failed`) und
   `runProcessed`. Neben `list` nennt `mailboxes` die Konten, deren eigene Filter man bearbeitet.
+- `runsOn` nennt bei einem Filter einer Person die Konten, auf denen er läuft: Auf jedem läuft eine
+  Kopie, die ihr eigenes Label mit demselben Pfad nennt, und die Kopien stehen nicht als eigene
+  Filter in der Liste. Beim eigenen Filter eines Postfachs ist es `null`. Über `MailRule/set`
+  werden damit Postfächer an- und abgehakt, jedes eines aus `mailboxes`; ein neuer Filter ohne es
+  läuft auf jedem eigenen Postfach der Person. Jede Änderung am Filter erreicht seine Kopien; wer eine
+  Kopie für sich ändert, löst sie vom Filter. `MailRule/run` auf einem Filter reiht seine Kopien ein.
 - `conditions` ist derselbe Baum, den `Email/query` als Filter nimmt, `{}` für jede Nachricht,
   beschränkt auf das Vokabular, das die Capability der Session nennt. `hasLabel` und `notLabel`
   nennen eine Label-Id, wie `Mailbox.labelId` sie liefert.
@@ -1223,6 +1268,7 @@ Alles, was in [`src/Jmap/Method/`](../src/Jmap/Method/) registriert ist:
 | `Thread/set` | plMail-Erweiterung. `snoozedUntil`, `isNew`, `inboxTab` und die Anweisung `moveTo` — siehe [Verschieben](#verschieben-threadset-moveto) und §4. |
 | `InboxTab/get` / `InboxTab/changes` / `InboxTab/set` | `urn:plmail:params:jmap:inboxtabs`. Die Tabs der Nutzerin, an jedem Konto dieselben. Siehe [Posteingangs-Tabs](#posteingangs-tabs-urnplmailparamsjmapinboxtabs). |
 | `UnifiedInbox/get` / `UnifiedInbox/changes` / `UnifiedInbox/set` | `urn:plmail:params:jmap:unifiedinboxes`. Die Sammel-Posteingänge der Nutzerin und ihre Konten, an jedem Konto dieselben. Siehe [Sammel-Posteingänge](#sammel-posteingänge-urnplmailparamsjmapunifiedinboxes). |
+| `LabelGroup/get` / `LabelGroup/changes` / `LabelGroup/set` / `LabelGroup/apply` | `urn:plmail:params:jmap:labelgroups`. Die Zeilen der zusammengeführten Labelliste und die Mailboxen jeder Zeile; eigene Farbe und Ausblenden; Label vergeben und Verschieben nach auf eine Zeile. Siehe [Label-Gruppen](#label-gruppen-urnplmailparamsjmaplabelgroups). |
 | `SearchSnippet/get` | |
 | `Calendar/get` / `Calendar/changes` | `urn:ietf:params:jmap:calendars`, in der Form des Entwurfs. Jeder Kalender liegt im Konto seines Eigentümers: einem Mail-Konto, einer Verbindung (`c<id>`) oder `local`. |
 | `CalendarEvent/get` / `CalendarEvent/query` / `CalendarEvent/set` / `CalendarEvent/changes` | Eine ID ist die Serie, nicht eine Termininstanz; `/query` verlangt einen Zeitraum, und `expandRecurrences: true` lässt sie je Termininstanz antworten. |
@@ -1798,6 +1844,7 @@ was die Person für jedes Postfach eingestellt hat. Nichts davon ändert das Pos
 | `hidden` | Weggeräumt: aus der Liste, den Zählern, der Suche und den gemeinsamen Posteingängen, und Push lässt es aus. Abgelehnt, solange `alwaysVisible` gilt (die Wahl einer Administratorin, vom Server gesetzt). |
 | `sortOrder` | Seine Position unter den geteilten Postfächern, ab 0. Setzen verschiebt das Postfach dorthin. |
 | `unifiedInboxId` | Der gemeinsame Posteingang der Person, der auch seine Mail listet, oder `null`. Nicht erlaubt, solange es versteckt ist. |
+| `showLabels` | Ob seine Labels zu den Label-Gruppen der Person kommen, solange es in einem Posteingang liegt (#1347). Standard `true`. |
 | `sendMode` | `none`, `draft`, `on_behalf` oder `as`. Vom Server gesetzt. |
 | `senderName` | Der Name, unter dem die Person daraus sendet (Mitglieder, die senden dürfen), oder `null` für den des Postfachs. |
 | `signature` | Ihre Signatur dafür als HTML (Mitglieder, die schreiben dürfen), oder `null` für die des Postfachs. Bereinigt. |

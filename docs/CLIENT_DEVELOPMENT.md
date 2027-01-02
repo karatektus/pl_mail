@@ -291,6 +291,40 @@ every account answers with the same list.
   the inbox's accounts to Other; Other and the user's last own inbox are `forbidden`. Refusals carry
   the web's message as the `description`, in the user's language.
 
+### Label groups (`urn:plmail:params:jmap:labelgroups`)
+
+Every mailbox owns its labels (#1347), so two accounts with an "Invoices" label are two labels and
+two Mailboxes. The web lists them as one row in LABELS, and this is that row, so an app draws the
+same list. Advertised on every account; every account answers with the same rows.
+
+- **`LabelGroup/get`** (`accountId` required) lists the rows depth first, in the web's order. A
+  LabelGroup is `{ id, name, path, parentId, sortOrder, color, myColor, isHidden, mailboxes }`.
+  `id` is the path with case and Unicode form folded; `mailboxes` is a list of
+  `{ accountId, mailboxId }`, the Mailboxes the row is made of. Opening the row lists the mail in
+  any of them (`Email/query` with an `operator: "OR"` of `inMailbox` filters). `color` is the user's own colour for the row, else the first Mailbox's
+  label's. Leave out rows with `isHidden`.
+- The rows are always merged. `labelsApart` and `labelsByAccount` in
+  [List view](#list-view-urnplmailparamsjmaplistview) say how the web draws them: apart lists
+  each Mailbox of a row on its own, with its account's name; by account lists them under each account.
+- **`LabelGroup/changes`**: the rows are derived, so the state is a hash of the list. The same state
+  answers no changes; any other is `cannotCalculateChanges`: fetch the rows again. Ask after a
+  Mailbox change, which is what moves them.
+- **`LabelGroup/set`** (`accountId` required, any account) updates `myColor` (a label colour, or
+  `null` for the labels' own) and `isHidden`: the user's own look for the row, as the row's pencil
+  on the web sets it. Rows are not created or destroyed; make, rename and delete the Mailboxes.
+- **`LabelGroup/apply`** is Label as and Move to a row, as the web does them: `{accountId, groupId,
+  emailIds, action}`, `action` being `add`, `remove` or `move`, one call per account. Each email is
+  filed under its account's label with the row's path, which the server makes where the account
+  owns its labels, so the app never picks the Mailbox. `move` takes off the label of
+  `fromMailboxId` (the list it is moved from), or the inbox when that is left out. On a plain IMAP
+  or Outlook account with no label of the path, moving means a new folder on the mail server that
+  other mail apps see too: without `makeFolder` nothing is done and the answer says
+  `folderNeeded: true`. Ask the person, then call again with `makeFolder: true` to make it, or
+  `false`, which leaves that account's mail where it is. The answer is `{accountId, groupId, action,
+  applied, notApplied, folderNeeded}`; `applied` lists the emails acted on, `notApplied` a SetError
+  per email id not found. An account that cannot have the label is `forbidden`, a folder the server
+  refused `serverFail` with its words.
+
 ### Pins (`urn:plmail:params:jmap:pins`)
 
 A pinned conversation or email is drawn at the top of every mailbox list it is in (#654, #615). A
@@ -325,16 +359,16 @@ pin belongs to plMail: no mail server stores it. It is kept where it was made, o
 
 Whether the user reads mail as conversations or as single emails (#615), switched on the web from
 any list's sort menu or Settings, and whether labels are listed under each account (#690). At the
-top of the Session only: `{ "conversationView": true, "labelsByAccount": false }`.
+top of the Session only: `{ "conversationView": true, "labelsByAccount": false, "labelsApart": false }`.
 
 - `true`: list with `Email/query` and `collapseThreads: true`, one row per conversation.
 - `false`: list with `collapseThreads: false`, one row per email, and act on that email alone.
   The mailbox filters already match each email by its own mailboxes, so your own replies are in
   Sent and not in the Inbox. Unread counts are counted in emails.
 
-**`labelsByAccount`** (#698). `false`: one list of labels, each label's Mailboxes on every account
-collapsed into one row by `Mailbox.labelId`; a rename through `Mailbox/set` renames the label on
-every account. `true`: each account lists its own labels, nested, beside its folders, and the
+**`labelsByAccount`** (#698). `false`: one list of labels, drawn from
+[Label groups](#label-groups-urnplmailparamsjmaplabelgroups) — one row per name across the
+mailboxes, or with **`labelsApart`** each mailbox's label on its own row with the account's name. `true`: each account lists its own labels, nested, beside its folders, and the
 merged list keeps only labels on no account. A label is shared when the same `labelId` is on more
 than one account; mark it. Rename one from under an account for that account alone:
 
@@ -543,7 +577,7 @@ so a change in your app shows on the web and the other way round.
   `archiveMarksRead` (the server marks mail read when you archive it and unread again when you put it
   back; send no `$seen` with either), `conversationView`,
   `newestFirst`, `swipeLeft`, `swipeRight`, `deleteNowButtons`, `searchSort`, `accountInboxTabs`,
-  `labelsByAccount`, `foldersInLabels`, `pinDurationDays` (`null` until unpinned), `pinKeepOnMove`,
+  `labelsByAccount`, `labelsApart`, `foldersInLabels`, `pinDurationDays` (`null` until unpinned), `pinKeepOnMove`,
   `pinReminderAt`, `notificationContent`, `protectSubject`, `autocryptHeader`, `attachPublicKey`,
   `signPlainMail`, `blockPartialEncryption`,
   `lookUpKeyServers`, `publishLibravatar`, and the sorting card: `inboxTabs` (draw tabs at all),
@@ -620,9 +654,15 @@ server; an app sends what the person built and shows the server's answer.
 
 - **`MailRule/get`** (no `accountId`) returns the filters in the order they are tried: `name`,
   `accountId` (`null` for every account; a shared mailbox's own filter names the mailbox),
-  `ofMailbox`, `conditions`, `actions`, `isEnabled`, `stopProcessing`, `sortOrder`, and read-only
+  `ofMailbox`, `runsOn`, `conditions`, `actions`, `isEnabled`, `stopProcessing`, `sortOrder`, and read-only
   `runState` (`idle`, `queued`, `running`, `completed`, `failed`) and `runProcessed`. Beside `list`,
   `mailboxes` names the accounts whose own filters the person edits.
+- `runsOn`, on a person's filter, lists the accounts it runs on: each runs a copy of it, naming its
+  own label with the same path, and the copies are not listed as filters of their own. It is `null`
+  on a mailbox's own filter. Set it on `MailRule/set` to tick and untick mailboxes, each one of
+  `mailboxes`; a new filter without it runs on every mailbox of the person's own. Every change to
+  the filter reaches its copies; updating a copy of someone else's filter on its own stops it
+  following. `MailRule/run` on a filter queues its copies.
 - `conditions` is the same tree `Email/query` takes as its filter, `{}` for every message, limited
   to the vocabulary the Session's capability lists. `hasLabel` and `notLabel` name a label id, as
   `Mailbox.labelId` gives it.
@@ -1118,6 +1158,7 @@ Everything registered in [`src/Jmap/Method/`](../src/Jmap/Method/):
 | `Thread/set` | plMail extension. `snoozedUntil`, `isNew`, `inboxTab`, and the instruction `moveTo` — see [Moving](#moving-threadset-moveto) and §4. |
 | `InboxTab/get` / `InboxTab/changes` / `InboxTab/set` | `urn:plmail:params:jmap:inboxtabs`. The user's tabs, the same on every account. See [Inbox tabs](#inbox-tabs-urnplmailparamsjmapinboxtabs). |
 | `UnifiedInbox/get` / `UnifiedInbox/changes` / `UnifiedInbox/set` | `urn:plmail:params:jmap:unifiedinboxes`. The user's unified inboxes and their accounts, the same on every account. See [Unified inboxes](#unified-inboxes-urnplmailparamsjmapunifiedinboxes). |
+| `LabelGroup/get` / `LabelGroup/changes` / `LabelGroup/set` / `LabelGroup/apply` | `urn:plmail:params:jmap:labelgroups`. The rows of the merged label list and the Mailboxes of each; the user's own colour and hiding; Label as and Move to a row. See [Label groups](#label-groups-urnplmailparamsjmaplabelgroups). |
 | `SearchSnippet/get` | |
 | `Calendar/get` / `Calendar/changes` | `urn:ietf:params:jmap:calendars`, in the draft's shape. Each calendar is in its owner's account: a mail account, a connection (`c<id>`) or `local`. |
 | `CalendarEvent/get` / `CalendarEvent/query` / `CalendarEvent/set` / `CalendarEvent/changes` | An id is the series, not an occurrence; `/query` requires a date window, and `expandRecurrences: true` makes it answer per occurrence. |
@@ -1643,6 +1684,7 @@ for each mailbox. Nothing here changes the mailbox for anyone else:
 | `hidden` | Put away: out of the list, counts, search and the unified inboxes, and push leaves it out. Refused while `alwaysVisible` (an administrator's choice, server-set). |
 | `sortOrder` | Its position among the shared mailboxes, from 0. Setting it moves the mailbox there. |
 | `unifiedInboxId` | The user's unified inbox that also lists its mail, or `null`. Not allowed while hidden. |
+| `showLabels` | Whether its labels join the user's label groups while it is in an inbox (#1347). `true` by default. |
 | `sendMode` | `none`, `draft`, `on_behalf` or `as`. Server-set. |
 | `senderName` | The name the user sends under from it (members who may send), or `null` for the mailbox's. |
 | `signature` | Their signature for it as HTML (members who may write), or `null` for the mailbox's. Sanitised. |

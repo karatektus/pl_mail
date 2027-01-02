@@ -266,6 +266,7 @@ final class RouteAccessSweepTest extends WebTestCase
         'app_shared_mailbox_edit'   => 'their own name, colour, sender name and signature for it (#1081)',
         'app_shared_mailbox_hidden' => 'hiding it from their own sidebar',
         'app_shared_mailbox_inbox'  => 'which of their own inboxes lists it',
+        'app_shared_mailbox_labels' => 'whether its labels join their own merged label list (#1347)',
         'app_shared_mailbox_move'   => 'its place in their own sidebar',
         'app_compose_mail_sent'     => 'writes nothing: a POST only so no cache replays it; guarded by Read',
         'app_thread_presence'       => 'saying they are looking at it, which Read allows (#980)',

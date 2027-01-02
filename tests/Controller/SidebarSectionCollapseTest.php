@@ -271,8 +271,9 @@ final class SidebarSectionCollapseTest extends WebTestCase
 
         $crawler = $client->request('GET', '/mail/inbox');
 
-        $own  = $crawler->filter('[data-count-key="label:' . $parent->id . '"]');
-        $tree = $crawler->filter('[data-count-key="labeltree:' . $parent->id . '"]');
+        // Rows of the merged label list (#1347), keyed by their path.
+        $own  = $crawler->filter('[data-count-key="labelgroup:tree807"]');
+        $tree = $crawler->filter('[data-count-key="labelgrouptree:tree807"]');
 
         // Not exactly one: the sidebar is drawn twice, once as the phone drawer.
         self::assertGreaterThan(0, $tree->count(), 'the parent label has no tree badge');
@@ -284,10 +285,10 @@ final class SidebarSectionCollapseTest extends WebTestCase
         $counts = json_decode((string) $client->getResponse()->getContent(), true);
 
         self::assertIsArray($counts);
-        self::assertSame(1, $counts['labeltree:' . $parent->id] ?? null, 'nothing patches the tree badge');
+        self::assertSame(1, $counts['labelgrouptree:tree807'] ?? null, 'nothing patches the tree badge');
 
         // A label with nothing under it has no tree to collapse and no key.
-        self::assertArrayNotHasKey('labeltree:' . $child->id, $counts);
+        self::assertArrayNotHasKey('labelgrouptree:tree807/inner', $counts);
     }
 
     public function testThePersistEndpointRefusesAPostWithoutACsrfToken(): void

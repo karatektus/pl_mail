@@ -686,6 +686,7 @@ final class RunBulkStatusHandlerTest extends KernelTestCase
             $container->get(\Psr\Log\LoggerInterface::class),
             $container->get(\App\Service\Mail\DraftsView::class),
             $container->get(\App\Service\Mail\DiscardedView::class),
+            $container->get(\App\Service\Label\LabelForMailbox::class),
         );
     }
 

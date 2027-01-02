@@ -3180,6 +3180,7 @@ form:
         hint: 'PNG、JPEG、GIF 或 WebP'
     select:
         no_results: 没有匹配结果
+    back: '返回'
     cancel: 取消
     submit: 保存
 confirm_dialog:
@@ -3411,6 +3412,7 @@ label:
         color: '颜色'
         delete: '删除标签'
         delete_hint: '删除后，所有账户中的此标签及其下的嵌套标签都会移除。带有此标签的邮件会保留其他标签，不会被删除。'
+        delete_hint_mailbox: '删除会从 %account% 中移除此标签及其下所有嵌套标签。其他邮箱中同名的标签会保留。带有此标签的邮件保留其他标签，不会被删除。'
         edit_title: '编辑标签'
         name: '名称'
         no_color: '— 无 —'
@@ -3443,7 +3445,27 @@ label:
     menu:
         create: '新建'
         empty: '暂无标签。'
+    move_folders:
+        body: '“%name%”在这些账户上还不是文件夹。把邮件移到那里会在邮件服务器上创建该文件夹：'
+        create: '创建文件夹并移动'
+        failed: '无法在 %account% 上创建文件夹：%error%'
+        hint: '其他邮件应用也会看到该文件夹。它创建在顶层，或其父级的文件夹内。'
+        skip: '只移动到已有的地方'
+        title: '创建文件夹？'
     remove_filter: "移除筛选“%name%”"
+    row:
+        color: '在你列表中的颜色'
+        color_help: '仅对你生效。各邮箱的标签保留自己的颜色。'
+        color_labels: '标签自身的颜色'
+        edit_member: '编辑'
+        hidden: '在我的列表中隐藏'
+        hidden_help: '仅对你生效。可在 设置 → 标签 中重新显示。'
+        members: '在这些邮箱中'
+        open: '你自己的颜色和隐藏…'
+        saved: '已为你的列表保存。'
+        shown: '已回到你的列表。'
+        title: '你列表中的标签'
+        yours: '你的，尚未属于任何邮箱'
     updated: '标签已更新。'
     visibility:
         hidden: '标签已隐藏。'
@@ -4928,7 +4950,6 @@ settings:
         add_action: '添加操作'
         add_condition: '添加条件'
         add_group: '添加条件组'
-        all_accounts: '所有账户'
         count: '%count% 个过滤器'
         count_capped: '匹配至少 %count% 封现有邮件'
         count_error: '过滤器尚不可用'
@@ -5031,6 +5052,9 @@ settings:
             queued: '排队中…'
             running: '应用中…目前已处理 %count% 封'
         run_confirm: '要将“%name%”应用到现有邮件吗？这可能会一次移动大量邮件并更改标签。'
+        runs_nowhere: '未应用到任何邮箱'
+        runs_on: '应用于'
+        runs_on_help: '每个勾选的邮箱都运行一份副本。由他人管理过滤器的邮箱不在此列出。'
         saved: '过滤器已保存。'
         spam_rule_name: '垃圾邮件：%sender%'
         stop: '在此过滤器后停止'
@@ -5458,7 +5482,18 @@ settings:
             hint: '在合并的“标签”部分中也列出文件夹，同时它们仍显示在各自账户下。仅适用于合并列表：按账户显示时，所有内容都已在各自账户下。'
             title: '在“标签”中显示文件夹'
         heading: '标签'
+        hidden_rows:
+            show: '显示'
+            title: '在你列表中隐藏'
         hide: '隐藏标签'
+        listing:
+            apart: '分开'
+            apart_hint: '每个邮箱的标签都显示在标签区，旁边注明邮箱名称。'
+            by_account: '按账户'
+            by_account_hint: '每个账户的标签显示在该账户下、文件夹旁边。标签区只保留尚不属于任何账户的标签。'
+            title: '标签的显示方式'
+            together: '合并'
+            together_hint: '收件箱中所有邮箱的同名标签合为一行，打开后显示它们全部的邮件。'
         seg:
             off: '关'
             on: '开'
@@ -5589,6 +5624,8 @@ settings:
         inbox_none: '只在共享邮箱下'
         inbox_off: '它的邮件不再出现在你的收件箱中'
         inbox_on: '它的邮件现在会出现在你的收件箱中'
+        labels_off: '其标签不再与你的一起显示'
+        labels_on: '其标签现在与你的一起显示'
         moved: '顺序已保存'
         nickname: '你给它起的名字'
         nickname_help: '留空则使用所有者起的名字。只有你能看到。'
@@ -5598,6 +5635,7 @@ settings:
         sender_name_help:
             as: '收件人会在你从此邮箱发出的邮件上看到这个名称。留空则使用邮箱的名称。'
             on_behalf: '显示为“%name% 代表该邮箱”。留空则使用你自己的名字。'
+        show_labels: '将其标签与你的标签一起显示'
         signature: '你的签名'
         signature_help: '从此邮箱写信时使用。留空则使用邮箱的签名。'
         signature_placeholder: '邮箱的签名'

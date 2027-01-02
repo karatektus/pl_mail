@@ -195,7 +195,7 @@ self-contained: no {% extends %}, no block dependencies.
        owner's, for the owner alone. #}
     {% if rights.mayOrganize and (rights.owner or thread.account.ownsLabels) %}
     {% include '_partials/_label_menu.html.twig' with {
-        labels:       tag_labels(picker_labels(thread.account), thread.account),
+        labels:       tag_labels(label_picker(thread.account), thread.account),
         targetType:   subjectType,
         targetId:     subjectId,
         activeLabels: threadLabelIds,

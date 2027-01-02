@@ -67,6 +67,15 @@ class SharedMailboxPreference
     public ?UnifiedInbox $inbox = null;
 
     /**
+     * Whether the mailbox's labels join the member's merged label list while
+     * its mail is in one of their inboxes (#1347). On by default: a mailbox in
+     * the inbox brings its labels, as the issue asks. Off keeps the mail and
+     * leaves the labels under the mailbox in the sidebar.
+     */
+    #[ORM\Column(options: ['default' => true])]
+    public bool $showLabels = true;
+
+    /**
      * The name this member sends under from the mailbox (#1004); null is the
      * mailbox's own sender name.
      */
