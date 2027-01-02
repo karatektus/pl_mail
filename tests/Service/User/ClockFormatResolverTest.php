@@ -63,7 +63,6 @@ final class ClockFormatResolverTest extends TestCase
 
         $portuguese = new User();
         $portuguese->locale = 'pt_PT';
-
         $brazilian = new User();
         $brazilian->locale = 'pt_BR';
         $russian = new User();
