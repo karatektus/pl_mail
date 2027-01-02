@@ -48,6 +48,36 @@ class MailRuleRepository extends ServiceEntityRepository
     }
 
     /**
+     * The mailboxes' copies of person's filters (#1347), with their mailboxes,
+     * for the filter list to say where each runs and for FilterCopies to
+     * keep them in step. One read for all of them.
+     *
+     * @param list<MailRule> $templates
+     *
+     * @return list<MailRule>
+     */
+    public function findCopiesOf(array $templates): array
+    {
+        if ([] === $templates) {
+            return [];
+        }
+
+        /** @var list<MailRule> $copies */
+        $copies = $this->createQueryBuilder('rule')
+            ->addSelect('account')
+            ->join('rule.account', 'account')
+            ->where('rule.template IN (:templates)')
+            ->andWhere('rule.usr IS NULL')
+            ->setParameter('templates', $templates)
+            ->orderBy('account.sortOrder', SortDirection::Ascending)
+            ->addOrderBy('account.id', SortDirection::Ascending)
+            ->getQuery()
+            ->getResult();
+
+        return $copies;
+    }
+
+    /**
      * A shared mailbox's own rules (#1016), in execution order.
      *
      * @return list<MailRule>

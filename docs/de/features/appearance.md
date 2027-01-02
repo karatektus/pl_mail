@@ -1,4 +1,4 @@
-<!-- translated-from: features/appearance.md sha1:548f7463dedd8df64dd692d636d30ebf52b961df -->
+<!-- translated-from: features/appearance.md sha1:d19bc3377b64ff24326fa0b5ef78317d264c9220 -->
 
 # Darstellung
 
@@ -39,7 +39,8 @@ und nicht im Spam). Deren Mail öffnet sich dann gleich wie gesendet, und im sel
 mehr wie gesendet anzeigen**; **Dunkel anzeigen** macht eine einzelne Nachricht trotzdem dunkel, und
 sie bleibt es. Die Liste steht unter **Einstellungen → Lesen & Schreiben → Lesen → Wie gesendet**, wo
 sich Einträge auch eintippen lassen: Adressen, Muster wie `news+*@example.com` oder eine ganze Domain
-als `*@example.com`. All das gilt nur für dich: In einem geteilten Postfach ändert es für die anderen
+als `*@example.com`. Sie ist hinter ihrer Anzahl eingeklappt, bis du sie öffnest, und bleibt so, wie
+du sie verlässt. All das gilt nur für dich: In einem geteilten Postfach ändert es für die anderen
 Mitglieder nichts.
 
 **Layout** ist **Flach** oder **Kacheln**. Flach setzt Kopf- und Seitenleiste direkt auf den
@@ -47,6 +48,9 @@ Hintergrund und lässt nur den Hauptbereich als Karte stehen; Kacheln lässt jed
 eigene Karte schweben. Eines davon zu wählen setzt die Regler darunter auf die Zahlen dieses
 Layouts, damit die beiden nie einen Zustand beschreiben, den keines der Layouts hervorbringen
 würde. Flach ist die Vorgabe.
+
+Die Verwaltung kann für neue Konten ein anderes Aussehen wählen, Theme und Logo eingeschlossen; siehe
+[Standardaussehen](admin.md#standardaussehen).
 
 ## Das Logo
 
@@ -130,11 +134,32 @@ deshalb nicht mehr.
 
 ## Typografie
 
-**Schriftart** bietet **System**, **Grotesk**, **Serif** und **Dickengleich**. Jede davon ist ein
-Stapel aus Schriften, die der Rechner ohnehin schon hat: plMail liefert keine Webschrift mit und holt
-keine nach, die Auswahl funktioniert also auf einer Installation ohne jede Verbindung nach außen
-genauso, und ein Wechsel kostet keinen Download. System ist die Vorgabe und sieht auf dem Gerät, auf
-dem du das liest, heimisch aus; die anderen drei sind eine Vorliebe und keine Verbesserung.
+**Schriftart** bietet **System**, **Grotesk**, **Google Sans**, **Serif** und **Dickengleich**. System
+ist die Vorgabe und sieht auf dem Gerät, auf dem du das hier liest, am vertrautesten aus; die anderen
+sind Geschmackssache und keine Verbesserung.
+
+Alle außer Google Sans sind Stapel aus Schriften, die der Rechner ohnehin schon hat, und kosten keinen
+Download. Google Sans bringt plMail mit, und deine eigene Installation liefert sie aus; sie
+funktioniert also auch ohne Verbindung nach außen. Browser laden sie, rund 90 KB für lateinischen
+Text, nur bei denen, die sie wählen, und auf dieser Seite, die jede Auswahl in ihrer eigenen Schrift
+zeigt. Für Schriftsysteme, die hier fehlen, etwa Chinesisch, gilt die Schrift des Systems.
+
+### Eine eigene Schrift
+
+**Schrift hochladen…** unter Schriftart nimmt eine eigene Schriftdatei: WOFF2, WOFF, TTF oder OTF, bis
+10 MB. plMail prüft die Datei selbst und nicht ihren Namen und lehnt alles ab, was keine einzelne
+Schrift ist (etwa eine Schriftsammlung). Hochladen heißt auswählen: Sie wird eine sechste Auswahl,
+**Eigene**, in ihrer eigenen Schrift gezeigt, mit dem Dateinamen neben den Knöpfen. **Eigene Schrift
+ersetzen** tauscht die Datei aus, **Eigene Schrift entfernen** löscht sie.
+
+Die Schriftart, die du davor gewählt hattest, bleibt darunter. Zeichen, für die deine Schrift keinen
+Buchstaben hat, erscheinen in ihr, die Apps auf dem Handy verwenden sie weiter, und jede andere Auswahl
+nimmt deine Schrift ab, ohne sie zu vergessen; **Eigene** wieder zu wählen braucht also kein neues
+Hochladen. Eine variable Schrift bringt ihre Strichstärken mit; eine Schrift, die nur den normalen
+Schnitt hat, bekommt ein Fett, das der Browser daraus zeichnet.
+
+Deine Installation liefert die Datei nur an dich aus, und nur dein Browser lädt sie. Ein exportiertes
+Theme nimmt sie nicht mit, genauso wenig wie ein eigenes Hintergrundbild.
 
 **Textgröße** skaliert die gesamte Oberfläche zwischen **0,875** und **1,25**. Beide Enden sind dort,
 wo die App tatsächlich geöffnet und angeschaut wurde, und nicht dort, wo eine runde Zahl lag — am
@@ -220,9 +245,9 @@ Auf einem Berührungsgerät hält jeder Bereich seine komfortable Zeilenhöhe, w
 wählst — **Kompakt** oder **Dicht** auf dem Telefon kostet dich also nie Fläche zum Antippen.
 
 **Dicht** ist für lange Listen auf einem breiten Bildschirm. Wo eine Zeile der Nachrichtenliste
-einzeilig ist, ist sie 28 Pixel hoch, und der Absenderkreis schrumpft mit. Sind die Absenderkreise
-ausgeschaltet, hat die Zeile statt eines leeren Kreises ein kleines quadratisches Kästchen.
-Labels, die sonst eine eigene Zeile haben, stehen dort vor dem Betreff. Zeilen, die ihre Angaben untereinander zeigen, sehen aus wie bei Kompakt.
+einzeilig ist, ist sie 28 Pixel hoch, und der Absenderkreis oder das Kästchen an seiner Stelle
+schrumpft mit. Labels, die sonst eine eigene Zeile haben, stehen dort vor dem Betreff. Zeilen, die
+ihre Angaben untereinander zeigen, sehen aus wie bei Kompakt.
 
 ## Die übrigen Bedienelemente
 
@@ -287,12 +312,43 @@ fünf Glas-Zahlen, die Dichte und die drei bereichseigenen Dichten, Schriftart u
 Einstellungen des Hauptbereichs. Er trägt
 bewusst **nicht** dein hochgeladenes Hintergrundbild: Ein Dateiname bedeutet auf der
 Installation von jemand anderem nichts, ein eigener Hintergrund wird also als **Theme-Standard**
-exportiert. Dasselbe gilt für ein eigenes Logo: Der Export nennt das Motiv, das darunter liegt.
+exportiert. Dasselbe gilt für ein eigenes Logo oder eine eigene Schrift: Der Export nennt das Motiv oder
+die Schriftart, die darunter liegt.
 
 Der Import prüft die Version und lehnt eine Datei ab, die nicht Version 1 ist. Alles in den
 Daten, was plMail nicht als gültigen Wert kennt, wird ignoriert statt gespeichert, und ein
 Layout in der Datei wird vor den einzelnen Zahlen angewendet, damit ein Export, der geschrieben
 wurde, bevor es ein bestimmtes Bedienelement gab, trotzdem irgendwo Sinnvollem landet.
+
+**Auf Standard zurücksetzen** gibt dir das Aussehen, das die Verwaltung für neue Konten gewählt hat,
+falls sie eines gewählt hat ([Standardaussehen](admin.md#standardaussehen)). Dein
+[eigenes CSS](#eigenes-css) bleibt dabei stehen.
+
+## Eigenes CSS
+
+**Einstellungen → Allgemein → Eigenes CSS** nimmt CSS von dir auf, für alles, wofür es keine
+Einstellung gibt. Es wird nach dem von plMail geladen, auf jeder Seite, die du angemeldet siehst, und
+niemand sonst sieht es: weder die Leute, mit denen du ein Postfach teilst, noch Besucher deiner
+Buchungsseite oder geteilter Kalender. Der Text einer Mail steht in einem eigenen Rahmen und bleibt
+unberührt.
+
+**Der Weg zurück.** Diese Seite wird immer ohne dein CSS gezeichnet. Versteckt eine Regel etwas, das
+du brauchst, öffne `/settings/custom-css` und nimm sie heraus.
+
+**Für KI kopieren** legt in die Zwischenablage, was eine KI für das CSS braucht: wie das CSS von
+plMail funktioniert, die Variablen deines Themes und deine Einstellungen, dein jetziges CSS und Links
+zum Code von plMail auf GitHub, in deiner Version. Füge es in eine KI ein, die Links öffnen kann,
+schreib ans Ende, was du ändern möchtest, und füge die Antwort hier wieder ein. Aus deinen Mails und
+Konten ist nichts dabei.
+
+CSS kann hier nichts nachladen: `@import` und `url()` werden abgelehnt, außer `url(data:…)`. Dein
+eigenes Hintergrundbild ist `var(--app-bg)`. Höchstens 64 KB sind möglich.
+
+Die Klassennamen von plMail sind kein Versprechen. Ein Update kann einen umbenennen, und eine Regel,
+die ihn benutzt, bewirkt dann nichts mehr. Variablen und `data-`-Attribute ändern sich am wenigsten.
+
+Ein exportiertes Theme enthält das CSS nicht, damit niemand mit einem Theme CSS bekommt, das er nicht
+gelesen hat. Eine Konfigurationssicherung enthält es.
 
 ## Eine Einstellung finden
 

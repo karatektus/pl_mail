@@ -137,6 +137,23 @@ account:
         smtp: 'SMTP'
     updated: 'Conta atualizada'
 admin:
+    default_look:
+        heading: 'Aspeto predefinido'
+        intro: 'Aquilo com que as contas novas começam: tema, cores, fundo, lista de mensagens e CSS. Depois, cada pessoa pode mudar o seu. Quem já tem conta mantém o aspeto atual; “Repor predefinições”, em Definições → Aspeto, dá-lhe este, sem a lista de mensagens e o CSS.'
+        state:
+            set: 'As contas novas começam com o aspeto guardado aqui.'
+            none: 'As contas novas começam com o aspeto original do plMail.'
+        use_mine: 'Usar o meu aspeto'
+        replace_confirm: 'Substituir o aspeto predefinido, incluindo o CSS, pelo seu?'
+        forget: 'Voltar ao original do plMail'
+        forget_confirm: 'Remover o aspeto predefinido e o respetivo CSS?'
+        saved:
+            mine: 'Guardado. As contas novas começam com o seu aspeto.'
+            forget: 'As contas novas voltam a começar com o aspeto original do plMail.'
+            css: 'CSS guardado. As contas novas começam com ele.'
+        css:
+            heading: 'CSS para contas novas'
+            intro: 'É copiado para Definições → CSS personalizado de cada conta nova. “Usar o meu aspeto” coloca aqui o seu próprio CSS.'
     mailboxes:
         key:
             heading: 'Chave de encriptação'
@@ -1124,6 +1141,7 @@ admin:
         page: 'Página'
         refresh: 'Atualizar'
     nav:
+        default_look: 'Aspeto predefinido'
         mailboxes: 'Caixas de correio'
         group:
             admin: 'Administração'
@@ -1396,6 +1414,7 @@ admin:
         label: 'Pesquisar na administração'
         placeholder: 'Encontrar uma página…'
         keywords:
+            default_look: 'tema aspeto css contas novas design marca'
             mailboxes: 'caixas de correio partilhadas equipa info suporte acesso membros direitos permissões ler organizar enviar como em nome de gerir'
             groups: 'equipas departamentos membros pessoas sso claim'
             policies: 'políticas bloquear restringir funcionalidades permissões permitir negar proibir oauth caixas de correio limite'
@@ -2478,6 +2497,10 @@ compose:
     status:
         deleted_elsewhere: 'Este rascunho foi eliminado noutro local.'
         deleted_elsewhere_kept: 'Este rascunho foi eliminado noutro local. O seu texto continua aqui e é guardado como um novo rascunho. Os ficheiros anexados desapareceram; adicione-os novamente se precisar deles.'
+        sent_elsewhere: 'Esta mensagem foi enviada.'
+        sent_elsewhere_kept: 'Esta mensagem já tinha sido enviada. O que escreveu foi guardado como um novo rascunho. Os ficheiros anexados não estão incluídos; adicione-os novamente se precisar.'
+        being_sent: 'Esta mensagem está a ser enviada'
+        being_sent_hint: 'Sai dos rascunhos dentro de alguns segundos.'
         fetching: 'A obter…'
         pending_many: 'faltam %count% caracteres para guardar'
         pending_one: 'falta um caráter para guardar'
@@ -2652,6 +2675,7 @@ compose:
         cancel: 'Continuar a editar'
         continue: 'Enviar mesmo assim'
         title: 'Enviar esta mensagem?'
+    quote_lines: Citação
     read_receipt: 'Pedir recibo de leitura'
     recipient_required: 'Adicione pelo menos um destinatário antes de enviar.'
     redo: 'Refazer'
@@ -3095,6 +3119,7 @@ form:
         hint: 'PNG, JPEG, GIF ou WebP'
     select:
         no_results: 'Sem resultados'
+    back: 'Voltar'
     cancel: 'Cancelar'
     submit: 'Guardar'
 confirm_dialog:
@@ -3326,6 +3351,7 @@ label:
         color: 'Cor'
         delete: 'Eliminar marcador'
         delete_hint: 'Eliminar remove o marcador de todas as contas, juntamente com os marcadores subordinados. O correio que o tem mantém os outros marcadores e não é eliminado.'
+        delete_hint_mailbox: 'Eliminar remove a etiqueta de %account%, com todas as etiquetas dentro dela. As etiquetas com o mesmo nome noutras caixas ficam. O correio que a tem mantém as outras etiquetas e não é eliminado.'
         edit_title: 'Editar marcador'
         name: 'Nome'
         no_color: '— nenhuma —'
@@ -3358,7 +3384,27 @@ label:
     menu:
         create: 'Criar novo marcador'
         empty: 'Ainda não há marcadores.'
+    move_folders:
+        body: '“%name%” ainda não é uma pasta nestas contas. Mover o correio para lá cria a pasta no servidor de correio:'
+        create: 'Criar pastas e mover'
+        failed: 'Não foi possível criar a pasta em %account%: %error%'
+        hint: 'Outras aplicações de correio também veem a pasta. É criada no nível de topo, ou dentro da pasta do seu pai.'
+        skip: 'Mover só onde existe'
+        title: 'Criar pastas?'
     remove_filter: 'Remover o filtro “%name%”'
+    row:
+        color: 'Cor na sua lista'
+        color_help: 'Só para si. As etiquetas das caixas mantêm as suas cores.'
+        color_labels: 'A da etiqueta'
+        edit_member: 'Editar'
+        hidden: 'Ocultar da minha lista'
+        hidden_help: 'Só para si. Definições → Etiquetas volta a mostrá-la.'
+        members: 'Nestas caixas'
+        open: 'A sua cor e ocultação…'
+        saved: 'Guardado para a sua lista.'
+        shown: 'De volta à sua lista.'
+        title: 'Etiqueta na sua lista'
+        yours: 'Sua, ainda em nenhuma caixa'
     updated: 'Marcador atualizado.'
     visibility:
         hidden: 'O marcador está agora oculto.'
@@ -4090,6 +4136,21 @@ session:
         sign_in_new_tab: 'Iniciar sessão num novo separador'
         reload: 'Recarregar esta página'
 settings:
+    custom_css:
+        heading: 'CSS personalizado'
+        subheading: 'O seu próprio CSS, acrescentado ao do plMail. Mais ninguém o vê.'
+        warning: 'Cole apenas CSS em que confie: pode esconder ou disfarçar partes do plMail. Esta página abre sempre sem ele, por isso pode voltar aqui (/settings/custom-css) e retirá-lo.'
+        save: 'Guardar'
+        saved: 'Guardado. Abra outra página para ver o resultado.'
+        copy_for_ai: 'Copiar para IA'
+        copied: 'Copiado. Cole numa IA e escreva no fim o que quer mudar.'
+        ai_hint: '“Copiar para IA” copia o que uma IA precisa para escrever este CSS: as regras, as suas cores e definições, o CSS acima e ligações para o código do plMail no GitHub. A IA tem de conseguir abrir ligações. Não inclui nada do seu correio nem das suas contas.'
+        insert_default: 'Inserir a predefinição deste servidor'
+        copy_by_hand: 'O navegador não permitiu copiar. Copie o texto daqui:'
+        error:
+            too_long: 'É demasiado longo. O limite é de 64 KB.'
+            not_text: 'Isto não é texto simples.'
+            loads: 'Aqui, o CSS não pode carregar nada. Retire @import e url(), exceto url(data:…).'
     synced_only:
         turn_on: 'Ativar'
         turn_off: 'Desativar'
@@ -4458,7 +4519,7 @@ settings:
             icon: 'Clipe'
             label: 'Anexos'
         avatars:
-            hint: 'O círculo colorido com a inicial do remetente. Se for desativado, passa a ser um círculo simples em vez de desaparecer — é também a caixa de seleção da linha.'
+            hint: 'O círculo colorido com a inicial do remetente. Se for desativado, passa a ser uma pequena caixa de seleção quadrada.'
             label: 'Círculos dos remetentes'
         content:
             heading: 'Conteúdo'
@@ -4719,8 +4780,18 @@ settings:
             subheading: 'Esquema de cores de toda a interface.'
             system: 'Sistema'
         typography:
+            custom:
+                error_missing: 'Não chegou nenhum ficheiro. Escolha um ficheiro de tipo de letra e tente novamente.'
+                error_size: 'Esse tipo de letra tem mais de 10 MB. Mesmo um que cubra chinês, japonês e coreano costuma ser mais pequeno; experimente a versão WOFF2.'
+                error_type: 'Esse ficheiro não é um tipo de letra que o plMail consiga usar. Tem de ser um único tipo de letra WOFF2, WOFF, TTF ou OTF, não uma coleção.'
+                help: 'Um ficheiro de tipo de letra seu, para a interface: WOFF2, WOFF, TTF ou OTF, até 10 MB. Só você o recebe, a partir deste servidor. As aplicações no telemóvel mantêm o tipo de letra escolhido antes.'
+                name: 'O seu'
+                remove: 'Remover o seu tipo de letra'
+                replace: 'Substituir o seu tipo de letra'
+                upload: 'Carregar tipo de letra…'
             family: 'Tipo de letra'
             font:
+                google_sans: 'Google Sans'
                 grotesk: 'Grotesca'
                 monospace: 'Monoespaçada'
                 serif: 'Com serifa'
@@ -4814,7 +4885,6 @@ settings:
         add_action: 'Adicionar ação'
         add_condition: 'Adicionar condição'
         add_group: 'Adicionar grupo'
-        all_accounts: 'Todas as contas'
         count: '%count% filtros'
         count_capped: 'Corresponde a mais de %count% mensagens existentes'
         count_error: 'Ainda não é um filtro utilizável'
@@ -4917,6 +4987,9 @@ settings:
             queued: 'Na fila…'
             running: 'A aplicar… %count% até agora'
         run_confirm: 'Aplicar “%name%” ao correio que já tem? Isto pode mover muitas mensagens e mudar os respetivos marcadores de uma só vez.'
+        runs_nowhere: 'Não se aplica a nenhuma'
+        runs_on: 'Aplica-se a'
+        runs_on_help: 'Uma cópia aplica-se a cada caixa marcada. As caixas cujos filtros outra pessoa gere não aparecem.'
         saved: 'Filtro guardado.'
         spam_rule_name: 'Spam: %sender%'
         stop: 'Parar após este filtro'
@@ -5336,7 +5409,18 @@ settings:
             hint: 'Apresenta as pastas também na secção Marcadores conjunta, além do seu lugar sob cada conta. Só para a lista conjunta: com marcadores por conta, já está tudo sob a respetiva conta.'
             title: 'Pastas em Marcadores'
         heading: 'Marcadores'
+        hidden_rows:
+            show: 'Mostrar'
+            title: 'Ocultas da sua lista'
         hide: 'Ocultar marcador'
+        listing:
+            apart: 'Separadas'
+            apart_hint: 'As etiquetas de cada caixa na secção Etiquetas, com o nome da caixa ao lado.'
+            by_account: 'Por conta'
+            by_account_hint: 'As etiquetas de cada conta sob essa conta, junto às pastas. A secção Etiquetas fica só com as que ainda não estão em nenhuma conta.'
+            title: 'Como as etiquetas são listadas'
+            together: 'Juntas'
+            together_hint: 'Uma linha por nome de etiqueta, em todas as caixas da sua caixa de entrada. Mostra o correio de todas.'
         seg:
             'off': 'Desativado'
             'on': 'Ativado'
@@ -5391,6 +5475,7 @@ settings:
             add_label: 'Adicionar remetentes'
             clear: 'Remover todos'
             clear_confirm: '{1}Deixar de mostrar sempre as imagens deste remetente?|]1,Inf[Deixar de mostrar sempre as imagens de todos os %count% remetentes?'
+            count: '{1}%count% remetente|]1,Inf[%count% remetentes'
             domain: 'Todos os remetentes de %domain%'
             empty: 'Ainda ninguém. O botão “Mostrar sempre as imagens de …” numa mensagem adiciona aqui o respetivo remetente.'
             heading: 'Remetentes cujas imagens são sempre mostradas'
@@ -5466,6 +5551,8 @@ settings:
         inbox_none: 'Apenas em Caixas de correio partilhadas'
         inbox_off: 'O correio dela já não aparece na sua caixa de entrada'
         inbox_on: 'O correio dela aparece agora na sua caixa de entrada'
+        labels_off: 'As etiquetas já não aparecem com as suas'
+        labels_on: 'As etiquetas aparecem agora com as suas'
         moved: 'Ordem guardada'
         nickname: 'O nome que lhe dá'
         nickname_help: 'Em branco, usa o nome dado pelo proprietário. Só é visível para si.'
@@ -5475,6 +5562,7 @@ settings:
         sender_name_help:
             as: 'Os destinatários veem este nome no que enviar a partir da caixa de correio. Em branco, usa o nome da caixa de correio.'
             on_behalf: 'Mostrado como “%name% em nome da caixa de correio”. Em branco, usa o seu próprio nome.'
+        show_labels: 'Mostrar as etiquetas com as suas'
         signature: 'A sua assinatura'
         signature_help: 'Usada quando escreve a partir desta caixa de correio. Vazia, usa a assinatura da caixa de correio.'
         signature_placeholder: 'A assinatura da caixa de correio'
@@ -5536,6 +5624,7 @@ settings:
         show_hint: 'Desativado: nada se abre após uma atualização e o ? na barra superior não mostra nenhum ponto. As notas continuam em ? → Novidades.'
         subheading: 'O que o plMail lhe mostra depois de ser atualizado.'
     nav:
+        custom_css: 'CSS personalizado'
         accounts: 'Contas'
         ai: 'Assistente'
         aliases: 'Aliases'
@@ -5585,6 +5674,7 @@ settings:
         hint_open: 'para abrir'
         keyword: 'Palavra-chave'
         keywords:
+            custom_css: 'css estilo folha de estilos tema design personalizar ia código'
             accent: 'cor cores destaque realce'
             accounts: 'imap smtp pop3 jmap servidor adicionar caixa de correio alcunha mudar nome'
             ai: 'ia ai inteligência artificial resumo ajuda escrita modelo tradução traduzir'
@@ -6203,6 +6293,8 @@ thread_row:
         unavailable: 'Não enviada: não foi possível contactar o seu fornecedor de email'
     remove_label: 'Remover %label%'
     scheduled: 'Agendada %when%'
+    sending: 'A enviar…'
+    draft_count: '%count% rascunhos'
     select: 'Selecionar'
     sheet:
         label: 'Ações para esta conversa'

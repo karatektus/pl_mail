@@ -62,7 +62,12 @@ final readonly class MailboxRuleScopes
         return array_map(
             fn (Account $account): array => [
                 'account' => $account,
-                'rules'   => $this->rules->findForMailboxOrdered($account),
+                // Not the copies of the reader's own filters (#1347): those
+                // are the filter's, and its row says where it runs.
+                'rules'   => array_values(array_filter(
+                    $this->rules->findForMailboxOrdered($account),
+                    static fn (MailRule $rule): bool => null === $rule->template?->usr || $rule->template->usr->id !== $user->id,
+                )),
                 'labels'  => $this->labelsFor($account),
             ],
             $this->manageable($user),

@@ -27,6 +27,27 @@
     };
     dropViewportUnits();
 
+    // A picture in the size its sender declared (#1362): the rule is
+    // keepDeclaredPictureSize() in _declared_picture_size.js, shared with the
+    // print page. Only a picture that arrived is given a shape. Its own `load`
+    // says so and nothing earlier: just after "Show images" it still answers
+    // with its placeholder's size.
+    var arrived = new WeakSet();
+    var keepDeclaredSize = function (img) {
+        if (arrived.has(img)) { keepDeclaredPictureSize(img); }
+    };
+    var keepDeclaredSizes = function () { document.querySelectorAll("img[height]").forEach(keepDeclaredSize); };
+    var loaded = function (img) {
+        if (!img.naturalWidth || !img.naturalHeight || img.hasAttribute("data-plmail-blocked")) { return; }
+        arrived.add(img);
+        keepDeclaredSize(img);
+    };
+    // `load` does not bubble, but it can be caught on the way down.
+    document.addEventListener("load", function (event) {
+        if (event.target.nodeName === "IMG") { loaded(event.target); }
+    }, true);
+    document.querySelectorAll("img[height]").forEach(function (img) { if (img.complete) { loaded(img); } });
+
     var lastHeight = -1;
     var lastWidth = window.innerWidth;
 
@@ -581,6 +602,8 @@
             lastReport = report;
             send({ plmail: "render", adapted: adapted, original: dark && original });
         }
+        // Putting the sender's styles back takes the sizes with them.
+        keepDeclaredSizes();
     };
     render();
 

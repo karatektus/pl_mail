@@ -1,0 +1,72 @@
+{% import '_partials/_card_chrome.html.twig' as chrome %}
+{#
+admin/default_look/_frame.html.twig — Admin → Default look (#1304).
+
+Accepts:
+  look   — the DefaultLook in force, or null for plMail's own
+  css    — what the CSS field shows: the stored CSS, or what was just refused
+  saved  — 'mine' | 'forget' | 'css' right after a save, else null
+  error  — translation key of what was wrong with the CSS, else null
+#}
+{% set _button = 'inline-flex items-center gap-2 px-3 h-9 rounded-pane border border-line text-sm text-ink-muted hover:bg-hover transition-colors cursor-pointer' %}
+{% set _primary = 'inline-flex items-center gap-2 h-9 px-4 rounded-lg text-sm font-medium text-accent-ink bg-accent hover:bg-accent-strong transition-colors cursor-pointer' %}
+
+<turbo-frame id="admin-default-look">
+    <div class="space-y-4">
+        {% if saved %}
+            <div role="status" class="flex items-start gap-2.5 rounded-lg bg-emerald-500/10 px-3.5 py-3 text-sm text-emerald-500">
+                <i class="sym sym-success mt-0.5 shrink-0" aria-hidden="true"></i>
+                <p class="leading-snug">{{ ('admin.default_look.saved.' ~ saved)|trans }}</p>
+            </div>
+        {% endif %}
+
+        <div class="{{ chrome.shell() }}">
+            <div class="flex items-center gap-2.5 {{ chrome.band() }}">
+                <i class="sym sym-palette text-xs text-ink-faint" aria-hidden="true"></i>
+                <h2 class="text-sm font-semibold text-ink">{{ 'admin.default_look.heading'|trans }}</h2>
+            </div>
+            <div class="{{ chrome.body() }} space-y-4">
+                <p class="text-sm text-ink-soft leading-relaxed">{{ 'admin.default_look.intro'|trans }}</p>
+                <p class="text-sm text-ink" data-testid="default-look-state">
+                    {{ (look and look.appearance ? 'admin.default_look.state.set' : 'admin.default_look.state.none')|trans }}
+                </p>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <form method="post" action="{{ path('app_admin_default_look_settings') }}"
+                          {% if look %}data-turbo-confirm="{{ 'admin.default_look.replace_confirm'|trans }}"{% endif %}>
+                        <input type="hidden" name="_token" value="{{ csrf_token('admin-default-look') }}">
+                        <button type="submit" name="action" value="mine" class="{{ _primary }}">{{ 'admin.default_look.use_mine'|trans }}</button>
+                    </form>
+                    {% if look %}
+                        <form method="post" action="{{ path('app_admin_default_look_settings') }}"
+                              data-turbo-confirm="{{ 'admin.default_look.forget_confirm'|trans }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('admin-default-look') }}">
+                            <button type="submit" name="action" value="forget" class="{{ _button }}">{{ 'admin.default_look.forget'|trans }}</button>
+                        </form>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="{{ chrome.shell() }}">
+            <div class="flex items-center gap-2.5 {{ chrome.band() }}">
+                <i class="sym sym-code text-xs text-ink-faint" aria-hidden="true"></i>
+                <h2 class="text-sm font-semibold text-ink">{{ 'admin.default_look.css.heading'|trans }}</h2>
+            </div>
+            <form method="post" action="{{ path('app_admin_default_look_settings') }}" class="{{ chrome.body() }} space-y-3">
+                <input type="hidden" name="_token" value="{{ csrf_token('admin-default-look') }}">
+                <p class="text-sm text-ink-soft leading-relaxed">{{ 'admin.default_look.css.intro'|trans }}</p>
+                <textarea name="css" rows="12" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off"
+                          aria-label="{{ 'admin.default_look.css.heading'|trans }}"
+                          class="w-full px-3 py-2 rounded-lg text-xs font-mono bg-field border border-field-border text-ink
+                                 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+{{ css }}</textarea>
+                {% if error %}<p role="alert" class="text-sm text-danger">{{ error|trans }}</p>{% endif %}
+                <button type="submit" name="action" value="css" class="{{ _primary }}">
+                    <i class="sym sym-save text-xs" aria-hidden="true"></i>
+                    {{ 'settings.custom_css.save'|trans }}
+                </button>
+            </form>
+        </div>
+    </div>
+</turbo-frame>

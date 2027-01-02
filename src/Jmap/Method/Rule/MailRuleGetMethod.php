@@ -45,9 +45,11 @@ final class MailRuleGetMethod implements JmapMethod
         $properties = $this->requestedProperties($arguments['properties'] ?? null, MailRuleMapper::PROPERTIES, 'MailRule');
         $ids        = $this->requestedIds($arguments['ids'] ?? null, $context);
 
+        $rules   = $this->scope->all($context->user);
+        $runsOn  = $this->scope->runsOn($rules);
         $objects = array_map(
-            fn (MailRule $rule): array => $this->mapper->toJmap($rule),
-            $this->scope->all($context->user),
+            fn (MailRule $rule): array => $this->mapper->toJmap($rule, $runsOn[(int) $rule->id] ?? []),
+            $rules,
         );
 
         return ['state' => $this->mapper->state($objects)]

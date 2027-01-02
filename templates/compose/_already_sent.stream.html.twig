@@ -1,0 +1,20 @@
+{#
+Send, pressed in a window whose message had already gone, with nothing changed
+in it. The window closes the way any settled send closes it.
+
+Variables: message, thread (MessageThread|null), ctx
+#}
+<turbo-stream action="append" target="toast-region">
+    <template>
+        {% include '_partials/_toast.html.twig' with {
+            type: 'info',
+            message: 'compose.status.sent_elsewhere'|trans,
+        } only %}
+    </template>
+</turbo-stream>
+
+{% include 'compose/_sent.stream.html.twig' with {
+    message: message,
+    thread:  thread,
+    ctx:     ctx,
+} only %}

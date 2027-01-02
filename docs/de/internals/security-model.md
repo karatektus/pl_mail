@@ -1,4 +1,4 @@
-<!-- translated-from: internals/security-model.md sha1:5d5cbc2080ca4c06cad66c612cfa1389ee89f2c3 -->
+<!-- translated-from: internals/security-model.md sha1:da3fcb90630dd597e9faf3a9c5934707aaee959c -->
 # Sicherheitsmodell
 
 Verschlüsselung ruhender Daten und die Prüfung, die den Start ohne brauchbaren Schlüssel
@@ -802,6 +802,11 @@ Die `access_control`-Liste in `security.yaml` ist regelweise kommentiert, denn j
 Das Web Key Directory (`/.well-known/openpgpkey/`) steht nicht in der Liste: Wie `/branding/` hat es
 eine eigene Firewall mit `security: false`, weil seine Antworten für alle gleich sind und keine Session
 berühren dürfen. Was es antwortet, steht unter [Schlüssel veröffentlichen](#schlüssel-veröffentlichen-das-web-key-directory).
+
+Ebenso wenig die Bilder in einer Nachricht, `/mail/image-proxy` und `/mail/inline/…`: Den Aufrufer weist
+die HMAC-Signatur in der URL aus. Auch sie haben keine Session, denn Safari schickt das Cookie aus dem
+Sandbox-Frame mit, und eine offene Session ist eine gesperrte: Jedes Bild hielte alle anderen Anfragen
+dieser Person auf, bis es geladen ist.
 
 `/healthz` antwortet mit Urteilen und sonst nichts — keine Zahlen, keine Adressen, keine Version
 —, denn wer den Port erreichen kann, kann es lesen. Es liefert nur dann 503, wenn die Datenbank

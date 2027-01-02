@@ -137,6 +137,23 @@ account:
         smtp: SMTP
     updated: 账户已更新
 admin:
+    default_look:
+        heading: '默认外观'
+        intro: '新账户的初始外观：主题、颜色、背景、邮件列表和 CSS。之后每个人都可以自行更改。已有账户保持原有外观；在“设置 → 外观”中恢复默认即可换成此外观，但不包括邮件列表和 CSS。'
+        state:
+            set: '新账户使用此处保存的外观。'
+            none: '新账户使用 plMail 自带的外观。'
+        use_mine: '使用我的外观'
+        replace_confirm: '要用您的外观替换默认外观（包括其 CSS）吗？'
+        forget: '恢复为 plMail 自带外观'
+        forget_confirm: '要移除默认外观及其 CSS 吗？'
+        saved:
+            mine: '已保存。新账户将使用您的外观。'
+            forget: '新账户重新使用 plMail 自带的外观。'
+            css: 'CSS 已保存。新账户将使用它。'
+        css:
+            heading: '新账户的 CSS'
+            intro: '会复制到每个新账户的“设置 → 自定义 CSS”中。“使用我的外观”会把您自己的 CSS 放到这里。'
     mailboxes:
         key:
             heading: '加密密钥'
@@ -1189,6 +1206,7 @@ admin:
         page: 页码
         refresh: 刷新
     nav:
+        default_look: '默认外观'
         mailboxes: '邮箱'
         group:
             admin: '管理'
@@ -1461,6 +1479,7 @@ admin:
         label: '搜索管理'
         placeholder: '查找页面…'
         keywords:
+            default_look: '主题 外观 css 新账户 设计 品牌'
             mailboxes: '共享邮箱 团队 访问 成员 权限 阅读 整理 发送 代表 管理'
             groups: '团队 部门 成员 人员 SSO 声明'
             policies: '策略 限制 锁定 功能 权限 允许 禁止 oauth 邮箱 上限 policies'
@@ -2543,6 +2562,10 @@ compose:
     status:
         deleted_elsewhere: "此草稿已在别处删除。"
         deleted_elsewhere_kept: "此草稿已在别处删除。您输入的内容仍在，并会保存为新草稿。附件已丢失，如有需要请重新添加。"
+        sent_elsewhere: '此邮件已发送。'
+        sent_elsewhere_kept: '此邮件此前已发送。您输入的内容已保存为新草稿。其中不含附件，如有需要请重新添加。'
+        being_sent: '正在发送此邮件'
+        being_sent_hint: '几秒后它会从草稿中移除。'
         fetching: 正在获取…
         pending_many: '再输入 %count% 个字符即可保存'
         pending_one: 再输入一个字符即可保存
@@ -2717,6 +2740,7 @@ compose:
         cancel: 继续编辑
         continue: 仍要发送
         title: 发送此邮件？
+    quote_lines: 引用
     read_receipt: 请求已读回执
     recipient_required: 发送前请至少添加一位收件人。
     redo: 重做
@@ -3160,6 +3184,7 @@ form:
         hint: 'PNG、JPEG、GIF 或 WebP'
     select:
         no_results: 没有匹配结果
+    back: '返回'
     cancel: 取消
     submit: 保存
 confirm_dialog:
@@ -3391,6 +3416,7 @@ label:
         color: '颜色'
         delete: '删除标签'
         delete_hint: '删除后，所有账户中的此标签及其下的嵌套标签都会移除。带有此标签的邮件会保留其他标签，不会被删除。'
+        delete_hint_mailbox: '删除会从 %account% 中移除此标签及其下所有嵌套标签。其他邮箱中同名的标签会保留。带有此标签的邮件保留其他标签，不会被删除。'
         edit_title: '编辑标签'
         name: '名称'
         no_color: '— 无 —'
@@ -3423,7 +3449,27 @@ label:
     menu:
         create: '新建'
         empty: '暂无标签。'
+    move_folders:
+        body: '“%name%”在这些账户上还不是文件夹。把邮件移到那里会在邮件服务器上创建该文件夹：'
+        create: '创建文件夹并移动'
+        failed: '无法在 %account% 上创建文件夹：%error%'
+        hint: '其他邮件应用也会看到该文件夹。它创建在顶层，或其父级的文件夹内。'
+        skip: '只移动到已有的地方'
+        title: '创建文件夹？'
     remove_filter: "移除筛选“%name%”"
+    row:
+        color: '在你列表中的颜色'
+        color_help: '仅对你生效。各邮箱的标签保留自己的颜色。'
+        color_labels: '标签自身的颜色'
+        edit_member: '编辑'
+        hidden: '在我的列表中隐藏'
+        hidden_help: '仅对你生效。可在 设置 → 标签 中重新显示。'
+        members: '在这些邮箱中'
+        open: '你自己的颜色和隐藏…'
+        saved: '已为你的列表保存。'
+        shown: '已回到你的列表。'
+        title: '你列表中的标签'
+        yours: '你的，尚未属于任何邮箱'
     updated: '标签已更新。'
     visibility:
         hidden: '标签已隐藏。'
@@ -4159,6 +4205,21 @@ session:
         sign_in_new_tab: '在新标签页中登录'
         reload: '刷新此页面'
 settings:
+    custom_css:
+        heading: '自定义 CSS'
+        subheading: '您自己的 CSS，加在 plMail 的样式之后。只有您能看到效果。'
+        warning: '请只粘贴您信任的 CSS：它可能隐藏或伪装 plMail 的某些部分。本页面始终不应用该 CSS，因此您随时可以回到这里（/settings/custom-css）将其移除。'
+        save: '保存'
+        saved: '已保存。打开其他任意页面即可查看效果。'
+        copy_for_ai: '复制给 AI'
+        copied: '已复制。请粘贴到 AI 中，并在末尾写下您想要的改动。'
+        ai_hint: '“复制给 AI”会复制 AI 编写此 CSS 所需的内容：规则、您的颜色和设置、上方的 CSS，以及指向 GitHub 上 plMail 代码的链接。AI 需要能够打开链接。其中不含您的邮件或账户中的任何内容。'
+        insert_default: '插入此服务器的默认 CSS'
+        copy_by_hand: '浏览器不允许复制。请从这里复制文本：'
+        error:
+            too_long: '内容过长，上限为 64 KB。'
+            not_text: '这不是纯文本。'
+            loads: '此处的 CSS 不能加载任何内容。请删除 @import 和 url()，url(data:…) 除外。'
     synced_only:
         turn_on: "开启"
         turn_off: "关闭"
@@ -4527,7 +4588,7 @@ settings:
             icon: '回形针'
             label: '附件'
         avatars:
-            hint: '显示发件人姓名首字母的彩色圆圈。关闭后会变为普通圆圈而非消失，因为它同时也是该行的复选框。'
+            hint: '显示发件人姓名首字母的彩色圆圈。关闭后会变为小方形复选框。'
             label: '发件人圆形头像'
         content:
             heading: '内容'
@@ -4788,8 +4849,18 @@ settings:
             subheading: '整个界面的配色方案。'
             system: '跟随系统'
         typography:
+            custom:
+                error_missing: '没有收到文件。请选择一个字体文件后重试。'
+                error_size: '这个字体超过 10 MB。即使是包含中文、日文和韩文的字体通常也更小；请试试 WOFF2 版本。'
+                error_type: '这个文件不是 plMail 能使用的字体。它必须是单个 WOFF2、WOFF、TTF 或 OTF 字体，而不是字体集合。'
+                help: '你自己的界面字体文件：WOFF2、WOFF、TTF 或 OTF，最大 10 MB。只有你会从这台服务器收到它。手机应用会继续使用之前选择的字体。'
+                name: '自定义'
+                remove: '删除自定义字体'
+                replace: '替换自定义字体'
+                upload: '上传字体…'
             family: '字体'
             font:
+                google_sans: 'Google Sans'
                 grotesk: '无衬线'
                 monospace: '等宽'
                 serif: '衬线'
@@ -4883,7 +4954,6 @@ settings:
         add_action: '添加操作'
         add_condition: '添加条件'
         add_group: '添加条件组'
-        all_accounts: '所有账户'
         count: '%count% 个过滤器'
         count_capped: '匹配至少 %count% 封现有邮件'
         count_error: '过滤器尚不可用'
@@ -4986,6 +5056,9 @@ settings:
             queued: '排队中…'
             running: '应用中…目前已处理 %count% 封'
         run_confirm: '要将“%name%”应用到现有邮件吗？这可能会一次移动大量邮件并更改标签。'
+        runs_nowhere: '未应用到任何邮箱'
+        runs_on: '应用于'
+        runs_on_help: '每个勾选的邮箱都运行一份副本。由他人管理过滤器的邮箱不在此列出。'
         saved: '过滤器已保存。'
         spam_rule_name: '垃圾邮件：%sender%'
         stop: '在此过滤器后停止'
@@ -5413,7 +5486,18 @@ settings:
             hint: '在合并的“标签”部分中也列出文件夹，同时它们仍显示在各自账户下。仅适用于合并列表：按账户显示时，所有内容都已在各自账户下。'
             title: '在“标签”中显示文件夹'
         heading: '标签'
+        hidden_rows:
+            show: '显示'
+            title: '在你列表中隐藏'
         hide: '隐藏标签'
+        listing:
+            apart: '分开'
+            apart_hint: '每个邮箱的标签都显示在标签区，旁边注明邮箱名称。'
+            by_account: '按账户'
+            by_account_hint: '每个账户的标签显示在该账户下、文件夹旁边。标签区只保留尚不属于任何账户的标签。'
+            title: '标签的显示方式'
+            together: '合并'
+            together_hint: '收件箱中所有邮箱的同名标签合为一行，打开后显示它们全部的邮件。'
         seg:
             off: '关'
             on: '开'
@@ -5468,6 +5552,7 @@ settings:
             add_label: '添加发件人'
             clear: '全部移除'
             clear_confirm: '{1}不再始终显示此发件人的图片？|]1,Inf[不再始终显示这 %count% 个发件人的图片？'
+            count: '{1}%count% 个发件人|]1,Inf[%count% 个发件人'
             domain: '%domain% 的所有人'
             empty: '暂无。邮件上的“始终显示来自……的图片”按钮会将其发件人添加到这里。'
             heading: '始终显示其图片的发件人'
@@ -5543,6 +5628,8 @@ settings:
         inbox_none: '只在共享邮箱下'
         inbox_off: '它的邮件不再出现在你的收件箱中'
         inbox_on: '它的邮件现在会出现在你的收件箱中'
+        labels_off: '其标签不再与你的一起显示'
+        labels_on: '其标签现在与你的一起显示'
         moved: '顺序已保存'
         nickname: '你给它起的名字'
         nickname_help: '留空则使用所有者起的名字。只有你能看到。'
@@ -5552,6 +5639,7 @@ settings:
         sender_name_help:
             as: '收件人会在你从此邮箱发出的邮件上看到这个名称。留空则使用邮箱的名称。'
             on_behalf: '显示为“%name% 代表该邮箱”。留空则使用你自己的名字。'
+        show_labels: '将其标签与你的标签一起显示'
         signature: '你的签名'
         signature_help: '从此邮箱写信时使用。留空则使用邮箱的签名。'
         signature_placeholder: '邮箱的签名'
@@ -5613,6 +5701,7 @@ settings:
         show_hint: '关闭后，更新完成时不会自动打开任何内容，顶栏的 ? 也不会显示圆点。仍可通过 ? → 更新内容查看。'
         subheading: 'plMail 更新后向你显示的内容。'
     nav:
+        custom_css: '自定义 CSS'
         accounts: "账户"
         ai: '助手'
         aliases: '别名'
@@ -5662,6 +5751,7 @@ settings:
         hint_open: "打开"
         keyword: "关键词"
         keywords:
+            custom_css: 'css 样式 样式表 主题 设计 自定义 ai 代码'
             accent: "颜色 强调色 高亮 color"
             accounts: "imap smtp pop3 jmap 服务器 添加 邮箱 昵称 重命名"
             ai: "ai 人工智能 摘要 写作 帮助 模型 翻译 translation"
@@ -6280,6 +6370,8 @@ thread_row:
         unavailable: '未发送：无法连接邮件服务商'
     remove_label: '移除 %label%'
     scheduled: '定于 %when% 发送'
+    sending: '正在发送…'
+    draft_count: '%count% 封草稿'
     select: '选择'
     sheet:
         label: "此会话的操作"

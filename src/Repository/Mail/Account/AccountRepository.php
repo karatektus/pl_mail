@@ -344,6 +344,23 @@ class AccountRepository extends ServiceEntityRepository
     }
 
     /**
+     * The accounts whose custom labels are still their owner's (#1347), for
+     * the upgrade task that gives every mailbox its own. By owner, then in the
+     * owner's order, so one person's accounts are adopted one after another.
+     *
+     * @return list<int>
+     */
+    public function findIdsNotOwningLabels(): array
+    {
+        /** @var list<int|string> $ids */
+        $ids = $this->getEntityManager()->getConnection()->fetchFirstColumn(
+            'SELECT id FROM account WHERE owns_labels = false ORDER BY usr_id, sort_order, id',
+        );
+
+        return array_map(intval(...), $ids);
+    }
+
+    /**
      * Shared mailboxes with addresses in the Web Key Directory (#1035), for
      * WkdDirectory::find(). Few, if any; the JSON is compared as text, since
      * the column is plain JSON.

@@ -1,0 +1,18 @@
+{#
+The answer to a move that would make folders on the mail server (#1347,
+BulkStatusController::askToMakeFolders()): an element that opens the app's
+dialog as soon as it is on the page (ui--modal's autoOpen), and removes itself.
+
+  url  the dialog, BulkStatusController::folders()
+#}
+<turbo-stream action="append" targets="body">
+    <template>
+        <div hidden
+             data-controller="ui--modal"
+             data-ui--modal-src-value="{{ url }}"
+             data-ui--modal-title-value="{{ 'label.move_folders.title'|trans }}"
+             data-ui--modal-size-value="narrow"
+             data-ui--modal-auto-open-value="true"
+             data-move-folders-ask></div>
+    </template>
+</turbo-stream>

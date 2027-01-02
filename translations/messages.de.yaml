@@ -138,6 +138,23 @@ account:
     updated: Konto aktualisiert
 
 admin:
+    default_look:
+        heading: 'Standardaussehen'
+        intro: 'Womit neue Konten anfangen: Theme, Farben, Hintergrund, Nachrichtenliste und CSS. Alle können ihres danach ändern. Wer schon ein Konto hat, behält sein Aussehen; „Auf Standard zurücksetzen“ unter Einstellungen → Darstellung gibt ihnen dieses hier, ohne Nachrichtenliste und CSS.'
+        state:
+            set: 'Neue Konten beginnen mit dem hier gespeicherten Aussehen.'
+            none: 'Neue Konten beginnen mit dem Aussehen von plMail.'
+        use_mine: 'Mein Aussehen verwenden'
+        replace_confirm: 'Das Standardaussehen samt CSS durch deines ersetzen?'
+        forget: 'Zurück zu dem von plMail'
+        forget_confirm: 'Das Standardaussehen und sein CSS entfernen?'
+        saved:
+            mine: 'Gespeichert. Neue Konten beginnen mit deinem Aussehen.'
+            forget: 'Neue Konten beginnen wieder mit dem Aussehen von plMail.'
+            css: 'CSS gespeichert. Neue Konten beginnen damit.'
+        css:
+            heading: 'CSS für neue Konten'
+            intro: 'Wird bei jedem neuen Konto unter Einstellungen → Eigenes CSS eingetragen. „Mein Aussehen verwenden“ setzt dein eigenes CSS hier ein.'
     mailboxes:
         key:
             heading: 'Schlüssel'
@@ -1302,6 +1319,7 @@ admin:
         page: 'Seite'
         refresh: 'Aktualisieren'
     nav:
+        default_look: 'Standardaussehen'
         mailboxes: 'Postfächer'
         group:
             admin: 'Verwaltung'
@@ -1586,6 +1604,7 @@ admin:
         label: 'Administration durchsuchen'
         placeholder: 'Seite finden …'
         keywords:
+            default_look: 'theme darstellung css neue konten design branding'
             mailboxes: 'geteilte postfächer team info support zugriff mitglieder rechte lesen organisieren senden als im auftrag verwalten'
             groups: 'Teams Abteilungen Mitglieder Personen SSO Claim'
             policies: 'richtlinien sperren einschränken funktionen rechte erlauben verbieten oauth postfächer limit policies'
@@ -2803,6 +2822,10 @@ compose:
     status:
         deleted_elsewhere: "Dieser Entwurf wurde an anderer Stelle gelöscht."
         deleted_elsewhere_kept: "Dieser Entwurf wurde an anderer Stelle gelöscht. Dein Text ist noch da und wird als neuer Entwurf gespeichert. Angehängte Dateien sind weg; füge sie bei Bedarf wieder hinzu."
+        sent_elsewhere: 'Diese Nachricht wurde gesendet.'
+        sent_elsewhere_kept: 'Diese Nachricht war schon gesendet. Was du geschrieben hast, ist als neuer Entwurf gespeichert. Angehängte Dateien fehlen darin; füge sie bei Bedarf wieder hinzu.'
+        being_sent: 'Diese Nachricht wird gerade gesendet'
+        being_sent_hint: 'Sie verlässt die Entwürfe in wenigen Sekunden.'
         fetching: "Wird abgerufen…"
         pending_many: "noch %count% Zeichen bis zum Speichern"
         pending_one: noch ein Zeichen bis zum Speichern
@@ -2977,6 +3000,7 @@ compose:
         cancel: Weiter bearbeiten
         continue: Trotzdem senden
         title: Diese Nachricht senden?
+    quote_lines: Als Zitat absetzen
     read_receipt: Lesebestätigung anfordern
     recipient_required: Füge mindestens einen Empfänger hinzu, bevor du sendest.
     redo: Wiederholen
@@ -3471,6 +3495,7 @@ form:
         hint: PNG, JPEG, GIF oder WebP
     select:
         no_results: Keine Treffer
+    back: 'Zurück'
     cancel: Abbrechen
     submit: Speichern
 
@@ -3709,6 +3734,7 @@ label:
         color: Farbe
         delete: Label löschen
         delete_hint: 'Beim Löschen verschwindet das Label aus allen Konten, zusammen mit allen darunter eingeordneten Labels. Nachrichten damit behalten ihre übrigen Labels und werden nicht gelöscht.'
+        delete_hint_mailbox: 'Löschen entfernt das Label aus %account%, samt allen Labels darunter. Labels mit demselben Namen in anderen Postfächern bleiben. Mail, die es trägt, behält ihre anderen Labels und wird nicht gelöscht.'
         edit_title: Label bearbeiten
         name: Name
         no_color: '— keine —'
@@ -3741,7 +3767,27 @@ label:
     menu:
         create: Neu erstellen
         empty: Noch keine Labels.
+    move_folders:
+        body: '„%name%“ ist auf diesen Konten noch kein Ordner. Wenn du die Mail dorthin verschiebst, wird der Ordner auf dem Mailserver angelegt:'
+        create: 'Ordner anlegen und verschieben'
+        failed: 'Der Ordner konnte auf %account% nicht angelegt werden: %error%'
+        hint: 'Andere Mail-Apps sehen den Ordner auch. Er wird auf oberster Ebene angelegt oder im Ordner seines übergeordneten Labels.'
+        skip: 'Nur verschieben, wo es ihn gibt'
+        title: 'Ordner anlegen?'
     remove_filter: "Filter „%name%“ entfernen"
+    row:
+        color: 'Farbe in deiner Liste'
+        color_help: 'Nur für dich. Die Labels der Postfächer behalten ihre eigenen Farben.'
+        color_labels: 'Die des Labels'
+        edit_member: 'Bearbeiten'
+        hidden: 'In meiner Liste ausblenden'
+        hidden_help: 'Nur für dich. Unter Einstellungen → Labels blendest du es wieder ein.'
+        members: 'In diesen Postfächern'
+        open: 'Eigene Farbe und Ausblenden…'
+        saved: 'Für deine Liste gespeichert.'
+        shown: 'Wieder in deiner Liste.'
+        title: 'Label in deiner Liste'
+        yours: 'Deins, noch in keinem Postfach'
     updated: Label aktualisiert.
     visibility:
         hidden: Label ist jetzt ausgeblendet.
@@ -4538,6 +4584,21 @@ session:
         sign_in_new_tab: In neuem Tab anmelden
         reload: Seite neu laden
 settings:
+    custom_css:
+        heading: 'Eigenes CSS'
+        subheading: 'Dein eigenes CSS, zusätzlich zu dem von plMail. Nur du siehst es.'
+        warning: 'Füge nur CSS ein, dem du vertraust: Es kann Teile von plMail verstecken oder verfälschen. Diese Seite öffnet sich immer ohne das CSS, du kannst also hierher zurück (/settings/custom-css) und es wieder entfernen.'
+        save: 'Speichern'
+        saved: 'Gespeichert. Öffne eine andere Seite, um es zu sehen.'
+        copy_for_ai: 'Für KI kopieren'
+        copied: 'Kopiert. Füge es in eine KI ein und schreib ans Ende, was du ändern möchtest.'
+        ai_hint: '„Für KI kopieren“ kopiert, was eine KI für dieses CSS braucht: die Regeln, deine Farben und Einstellungen, das CSS oben und Links zum Code von plMail auf GitHub. Die KI muss Links öffnen können. Aus deinen Mails und Konten ist nichts dabei.'
+        insert_default: 'Vorgabe dieses Servers einfügen'
+        copy_by_hand: 'Dein Browser hat das Kopieren nicht erlaubt. Kopiere den Text von hier:'
+        error:
+            too_long: 'Das ist zu lang. Höchstens 64 KB sind möglich.'
+            not_text: 'Das ist kein reiner Text.'
+            loads: 'CSS kann hier nichts nachladen. Entferne @import und url(), außer url(data:…).'
     synced_only:
         turn_on: "Einschalten"
         turn_off: "Ausschalten"
@@ -4941,7 +5002,7 @@ settings:
             icon: 'Büroklammer'
             label: 'Anhänge'
         avatars:
-            hint: Der farbige Kreis mit der Initiale des Absenders. Ausgeschaltet wird daraus ein schlichter Kreis, statt zu verschwinden — er ist zugleich das Auswahlkästchen der Zeile.
+            hint: Der farbige Kreis mit der Initiale des Absenders. Ausgeschaltet wird daraus ein kleines quadratisches Auswahlkästchen.
             label: Absenderkreise
         content:
             heading: 'Inhalt'
@@ -5214,8 +5275,18 @@ settings:
             subheading: Farbschema für die gesamte Oberfläche.
             system: System
         typography:
+            custom:
+                error_missing: 'Es ist keine Datei angekommen. Wähl eine Schriftdatei und versuch es noch einmal.'
+                error_size: 'Diese Schrift ist größer als 10 MB. Selbst eine mit Chinesisch, Japanisch und Koreanisch ist meist kleiner; versuch die WOFF2-Fassung.'
+                error_type: 'Diese Datei ist keine Schrift, die plMail verwenden kann. Es muss eine einzelne WOFF2-, WOFF-, TTF- oder OTF-Schrift sein, keine Sammlung.'
+                help: 'Eine eigene Schriftdatei für die Oberfläche: WOFF2, WOFF, TTF oder OTF, bis 10 MB. Nur du bekommst sie, von diesem Server. Die Apps auf dem Handy behalten die Schriftart, die du davor gewählt hattest.'
+                name: 'Eigene'
+                remove: 'Eigene Schrift entfernen'
+                replace: 'Eigene Schrift ersetzen'
+                upload: 'Schrift hochladen…'
             family: Schriftart
             font:
+                google_sans: 'Google Sans'
                 grotesk: Grotesk
                 monospace: Dickengleich
                 serif: Serif
@@ -5309,7 +5380,6 @@ settings:
         add_action: Aktion hinzufügen
         add_condition: Bedingung hinzufügen
         add_group: Gruppe hinzufügen
-        all_accounts: Alle Konten
         count: '%count% Filter'
         count_capped: 'Trifft auf %count%+ vorhandene Nachrichten zu'
         count_error: Noch kein verwendbarer Filter
@@ -5417,6 +5487,9 @@ settings:
             queued: 'In der Warteschlange…'
             running: 'Wird angewendet… bisher %count%'
         run_confirm: '"%name%" auf vorhandene Mail anwenden? Das kann viele Nachrichten auf einmal verschieben und neu beschriften.'
+        runs_nowhere: 'Läuft nirgends'
+        runs_on: 'Läuft auf'
+        runs_on_help: 'Auf jedem angehakten Postfach läuft eine Kopie. Postfächer, deren Filter jemand anderes verwaltet, stehen hier nicht.'
         saved: Filter gespeichert.
         spam_rule_name: 'Spam: %sender%'
         stop: Nach diesem Filter aufhören
@@ -6107,7 +6180,18 @@ settings:
             hint: 'Zeigt Ordner auch im gemeinsamen Bereich Labels, zusätzlich zu ihrem Platz unter jedem Konto. Nur für die gemeinsame Liste: Nach Konto steht ohnehin alles unter seinem Konto.'
             title: 'Ordner unter Labels'
         heading: Labels
+        hidden_rows:
+            show: 'Einblenden'
+            title: 'In deiner Liste ausgeblendet'
         hide: Label ausblenden
+        listing:
+            apart: 'Getrennt'
+            apart_hint: 'Die Labels jedes Postfachs im Bereich Labels, mit dem Namen des Postfachs daneben.'
+            by_account: 'Nach Konto'
+            by_account_hint: 'Die Labels jedes Kontos unter diesem Konto, neben seinen Ordnern. Im Bereich Labels bleiben nur Labels, die noch in keinem Konto sind.'
+            title: 'Wie Labels aufgelistet werden'
+            together: 'Zusammen'
+            together_hint: 'Eine Zeile je Labelname über alle Postfächer in deinem Posteingang. Sie zeigt die Mails aller.'
         seg:
             off: 'Aus'
             on: 'An'
@@ -6169,6 +6253,7 @@ settings:
             add_label: 'Absender hinzufügen'
             clear: 'Alle entfernen'
             clear_confirm: '{1}Bilder von diesem Absender nicht mehr immer anzeigen?|]1,Inf[Bilder von allen %count% Absendern nicht mehr immer anzeigen?'
+            count: '{1}%count% Absender|]1,Inf[%count% Absender'
             domain: 'Alle bei %domain%'
             empty: 'Noch niemand. Der Knopf „Bilder von … immer anzeigen“ an einer Mail trägt ihren Absender hier ein.'
             heading: 'Absender, deren Bilder immer angezeigt werden'
@@ -6244,6 +6329,8 @@ settings:
         inbox_none: 'Nur unter Geteilte Postfächer'
         inbox_off: 'Seine Mails stehen nicht mehr in deinem Posteingang'
         inbox_on: 'Seine Mails stehen jetzt in deinem Posteingang'
+        labels_off: 'Seine Labels stehen nicht mehr bei deinen'
+        labels_on: 'Seine Labels stehen jetzt bei deinen'
         moved: 'Reihenfolge gespeichert'
         nickname: 'Dein Name dafür'
         nickname_help: 'Leer nimmt den Namen des Eigentümers. Nur du siehst ihn.'
@@ -6253,6 +6340,7 @@ settings:
         sender_name_help:
             as: 'Diesen Namen sehen Empfänger bei allem, was du aus dem Postfach sendest. Leer nimmt den Namen des Postfachs.'
             on_behalf: 'Erscheint als „%name% im Auftrag des Postfachs“. Leer nimmt deinen eigenen Namen.'
+        show_labels: 'Seine Labels bei deinen zeigen'
         signature: 'Deine Signatur'
         signature_help: 'Gilt, wenn du aus diesem Postfach schreibst. Leer nimmt die Signatur des Postfachs.'
         signature_placeholder: 'Die Signatur des Postfachs'
@@ -6319,6 +6407,7 @@ settings:
         show_hint: 'Aus: Nach einem Update öffnet sich nichts, und das ? oben zeigt keinen Punkt. Die Hinweise findest du weiter unter ? → Was ist neu.'
         subheading: 'Was plMail dir zeigt, nachdem es aktualisiert wurde.'
     nav:
+        custom_css: 'Eigenes CSS'
         accounts: "Konten"
         ai: 'Assistent'
         aliases: Aliase
@@ -6368,6 +6457,7 @@ settings:
         hint_open: "öffnen"
         keyword: "Stichwort"
         keywords:
+            custom_css: 'css stil stylesheet theme design anpassen ki code'
             accent: "farbe akzent hervorhebung color"
             accounts: "imap smtp pop3 jmap server hinzufügen postfach spitzname umbenennen name"
             ai: "ki künstliche intelligenz zusammenfassung schreibhilfe modell ai übersetzung übersetzen translation"
@@ -7042,6 +7132,8 @@ thread_row:
         unavailable: 'Nicht gesendet: dein Mailanbieter war nicht erreichbar'
     remove_label: '%label% entfernen'
     scheduled: 'Geplant %when%'
+    sending: 'Wird gesendet …'
+    draft_count: '%count% Entwürfe'
     select: Auswählen
     sheet:
         label: Aktionen für diese Unterhaltung

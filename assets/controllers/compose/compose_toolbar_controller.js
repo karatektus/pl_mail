@@ -2,6 +2,7 @@
 import { Controller } from '@hotwired/stimulus';
 import { liftAbove, visible } from '../../place_above.js';
 import { showToast } from '../../toast.js';
+import { HISTORY_QUOTE, OWN_QUOTE, OWN_QUOTE_STYLE } from '../../quote_markup.js';
 
 export default class extends Controller {
     static targets = [
@@ -12,6 +13,7 @@ export default class extends Controller {
         'boldBtn',
         'italicBtn',
         'underlineBtn',
+        'quoteBtn',
         'colorSwatch',
         // The link popover and its two faces. See #openLinkPopover.
         'linkBtn',
@@ -69,6 +71,11 @@ export default class extends Controller {
      */
     static VOID_ELEMENTS = ['BR', 'IMG', 'HR'];
 
+    static BLOCK_ELEMENTS = 'div, p, ul, ol, table, blockquote, pre, hr, h1, h2, h3, h4, h5, h6';
+
+    /** Not the writer's lines: the answered message and the signature. */
+    static NOT_OURS = '[data-quote-wrapped], [data-quoted], [data-pl-signature]';
+
     // Saved selection range — populated on editor blur so colour picker
     // and other focus-stealing controls can restore it before acting.
     #savedRange = null;
@@ -94,6 +101,7 @@ export default class extends Controller {
         this._boundOutside     = this._handleOutside.bind(this);
         this._boundEscape      = this._handleEscape.bind(this);
         this._boundSelection   = this._handleSelectionChange.bind(this);
+        this._boundQuoteKeys   = this._handleQuoteKeys.bind(this);
 
         // Enter starts a new line, not a new paragraph (#807). A <p> carries
         // 1em above and below in every mail client, so a line per Enter
@@ -115,6 +123,7 @@ export default class extends Controller {
             this.editorTarget.addEventListener('input',   this._boundSyncInput);
             this.editorTarget.addEventListener('blur',    this._boundSaveRange);
             this.editorTarget.addEventListener('click',   this._boundEditorClick);
+            this.editorTarget.addEventListener('keydown', this._boundQuoteKeys);
         }
 
         this.element.querySelectorAll('[data-compose--compose-toolbar-action]').forEach(btn => {
@@ -129,6 +138,7 @@ export default class extends Controller {
             this.editorTarget.removeEventListener('input',   this._boundSyncInput);
             this.editorTarget.removeEventListener('blur',    this._boundSaveRange);
             this.editorTarget.removeEventListener('click',   this._boundEditorClick);
+            this.editorTarget.removeEventListener('keydown', this._boundQuoteKeys);
         }
 
         this._detachLinkListeners();
@@ -227,8 +237,21 @@ export default class extends Controller {
     underline() { this._exec('underline'); }
     undo()      { this._exec('undo'); }
     redo()      { this._exec('redo'); }
-    outdent()   { this._exec('outdent'); }
-    indent()    { this._exec('indent'); }
+    outdent()   { this._execIndent('outdent'); }
+    indent()    { this._execIndent('indent'); }
+
+    /**
+     * With styleWithCSS Firefox indents by a margin. Without it, it writes a
+     * bare <blockquote>, which nothing can tell from the answered message.
+     */
+    _execIndent(command) {
+        this._focusEditor();
+        document.execCommand('styleWithCSS', false, 'true');
+        document.execCommand(command, false, null);
+        document.execCommand('styleWithCSS', false, 'false');
+        this._updateButtonState();
+        this._syncHiddenInput();
+    }
 
     alignLeft()    { this._exec('justifyLeft'); }
     alignCenter()  { this._exec('justifyCenter'); }
@@ -1220,12 +1243,213 @@ export default class extends Controller {
     orderedList()   { this._exec('insertOrderedList'); }
     unorderedList() { this._exec('insertUnorderedList'); }
 
+    // ── Quote ─────────────────────────────────────────────────────────
+
+    /**
+     * Set the chosen lines off as a quote, or take the quote they are in off.
+     *
+     * Whole lines, and lists whole. Every change goes through execCommand: a
+     * node moved by script is out of the browser's undo.
+     */
+    quote() {
+        this._focusEditor();
+
+        const own = this._ownQuoteAtCaret();
+
+        if (null !== own) {
+            this._unquote(own);
+        } else {
+            this._quoteLines();
+        }
+
+        this._updateButtonState();
+        this._syncHiddenInput();
+    }
+
+    _quoteLines() {
+        const lines = this._chosenLines();
+
+        // A picture still uploading is held by its node, which this replaces.
+        if (0 === lines.length || lines.some((node) => true === node.matches?.('[data-image-placeholder]')
+            || null !== (node.querySelector?.('[data-image-placeholder]') ?? null))) {
+            return;
+        }
+
+        const quote = document.createElement('blockquote');
+        quote.dataset.plQuote = '1';
+
+        if (true === lines.some((node) => this._isBlock(node))) {
+            quote.append(...lines.map((node) => node.cloneNode(true)));
+        } else {
+            const line = document.createElement('div');
+            line.append(...lines.map((node) => node.cloneNode(true)));
+            quote.append(line);
+        }
+
+        this._selectInside(lines[0], lines[lines.length - 1]);
+        document.execCommand('insertHTML', false, quote.outerHTML);
+    }
+
+    /** Emptied, taken off and filled again: outdent alone breaks up a list. */
+    _unquote(quote) {
+        const html = quote.innerHTML;
+
+        this._selectInside(quote.firstChild ?? quote, quote.lastChild ?? quote);
+        document.execCommand('delete');
+
+        if (null !== this._ownQuoteAtCaret()) {
+            document.execCommand('outdent');
+        }
+
+        document.execCommand('formatBlock', false, 'div');
+        document.execCommand('insertHTML', false, html);
+    }
+
+    _ownQuoteAtCaret() {
+        const node = window.getSelection()?.anchorNode ?? null;
+
+        if (null === node || false === this.hasEditorTarget || false === this.editorTarget.contains(node)) {
+            return null;
+        }
+
+        const quote = (node instanceof Element ? node : node.parentElement).closest(OWN_QUOTE);
+
+        return null !== quote && true === this.editorTarget.contains(quote) ? quote : null;
+    }
+
+    /** The neighbouring nodes that hold the lines the selection touches. */
+    _chosenLines() {
+        const selection = window.getSelection();
+
+        if (null === selection || 0 === selection.rangeCount) {
+            return [];
+        }
+
+        const range = selection.getRangeAt(0);
+        let box = range.commonAncestorContainer;
+
+        if (false === this.editorTarget.contains(box)) {
+            return [];
+        }
+
+        while (box !== this.editorTarget
+            && ('DIV' !== box.nodeName || false === Array.from(box.childNodes).some((node) => this._isBlock(node)))) {
+            box = box.parentNode;
+        }
+
+        if (null !== box.closest(this.constructor.NOT_OURS)) {
+            return [];
+        }
+
+        const nodes = Array.from(box.childNodes);
+        const indexOf = (container, offset) => container === box
+            ? Math.min(offset, nodes.length - 1)
+            : nodes.findIndex((node) => node.contains(container));
+
+        let first = indexOf(range.startContainer, range.startOffset);
+        let last = indexOf(range.endContainer, range.endContainer === box && false === range.collapsed
+            ? range.endOffset - 1
+            : range.endOffset);
+
+        // A triple click ends at the very start of the line after.
+        if (last > first && range.endContainer !== box && 0 === range.endOffset) {
+            const before = document.createRange();
+            before.setStart(nodes[last], 0);
+            before.setEnd(range.endContainer, 0);
+
+            if ('' === before.toString()) {
+                last -= 1;
+            }
+        }
+
+        // Text straight in the box: its line reaches to the next break.
+        const ends = (node) => undefined === node || true === this._isBlock(node) || 'BR' === node.nodeName;
+
+        while (first > 0 && false === this._isBlock(nodes[first]) && false === ends(nodes[first - 1])) {
+            first -= 1;
+        }
+
+        while (last >= 0 && false === ends(nodes[last]) && false === ends(nodes[last + 1])) {
+            last += 1;
+        }
+
+        const lines = nodes.slice(Math.max(first, 0), last + 1);
+        const foreign = lines.findIndex((node) => true === node.matches?.(this.constructor.NOT_OURS));
+
+        return -1 === foreign ? lines : lines.slice(0, foreign);
+    }
+
+    _isBlock(node) {
+        return node instanceof Element && node.matches(this.constructor.BLOCK_ELEMENTS);
+    }
+
+    /** From inside the first node to inside the last: around them, Chromium joins the next line on. */
+    _selectInside(first, last) {
+        const isVoid = (node) => this.constructor.VOID_ELEMENTS.includes(node.nodeName);
+        const range = document.createRange();
+        let start = first;
+        let end = last;
+
+        while (null !== start.firstChild && false === isVoid(start.firstChild)) { start = start.firstChild; }
+        while (null !== end.lastChild && false === isVoid(end.lastChild)) { end = end.lastChild; }
+
+        if (true === isVoid(start)) { range.setStartBefore(start); } else { range.setStart(start, 0); }
+
+        if (true === isVoid(end)) {
+            range.setEndAfter(end);
+        } else {
+            range.setEnd(end, Node.TEXT_NODE === end.nodeType ? end.length : end.childNodes.length);
+        }
+
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+    }
+
+    /** Gmail's key for a quote, and Enter on its empty last line to leave it. */
+    _handleQuoteKeys(event) {
+        if (true === event.isComposing || true === event.defaultPrevented) {
+            return;
+        }
+
+        if ('Digit9' === event.code && true === event.shiftKey && false === event.altKey
+            && (true === event.ctrlKey || true === event.metaKey)) {
+            event.preventDefault();
+            this.quote();
+
+            return;
+        }
+
+        if ('Enter' !== event.key || true === event.shiftKey || true === event.ctrlKey || true === event.metaKey) {
+            return;
+        }
+
+        const quote = this._ownQuoteAtCaret();
+
+        if (null === quote || false === window.getSelection().isCollapsed) {
+            return;
+        }
+
+        let line = window.getSelection().anchorNode;
+
+        while (line !== quote && line.parentNode !== quote) { line = line.parentNode; }
+
+        if ('' !== line.textContent.trim() || (line !== quote && line !== quote.lastElementChild)
+            || true === line.matches?.('ul, ol') || null !== (line.querySelector?.('img, li') ?? null)) {
+            return;
+        }
+
+        event.preventDefault();
+        this._exec('outdent');
+    }
+
     // ── Active-state reflection ───────────────────────────────────────
 
     _updateButtonState() {
         this._setActive('boldBtn',      this._isFormatActive('bold'));
         this._setActive('italicBtn',    this._isFormatActive('italic'));
         this._setActive('underlineBtn', this._isFormatActive('underline'));
+        this._setActive('quoteBtn',     null !== this._ownQuoteAtCaret());
     }
 
     _isFormatActive(format) {
@@ -1285,7 +1509,7 @@ export default class extends Controller {
     _cleanHtml() {
         const html = this.editorTarget.innerHTML;
 
-        if (!/sf-toolbar|<script|sfwdt|data-quote-toggle|data-quote-wrapped|data-image-placeholder|<font|font-size: (x|medium)/i.test(html)) {
+        if (!/sf-toolbar|<script|sfwdt|data-quote-toggle|data-quote-wrapped|data-image-placeholder|data-pl-quote|<font|font-size: (x|medium)/i.test(html)) {
             return html;
         }
 
@@ -1309,6 +1533,8 @@ export default class extends Controller {
             wrapper.replaceWith(...wrapper.childNodes);
         });
 
+        clone.querySelectorAll(OWN_QUOTE).forEach((quote) => quote.setAttribute('style', OWN_QUOTE_STYLE));
+
         this._sentStyles(clone);
 
         return clone.innerHTML;
@@ -1320,7 +1546,7 @@ export default class extends Controller {
      * quoted mail is somebody else's and stays as it came.
      */
     _sentStyles(root) {
-        const quoted = '[data-quoted], blockquote';
+        const quoted = `[data-quoted], ${HISTORY_QUOTE}`;
         const sizes = Object.values(this.constructor.FONT_SIZES);
 
         for (const font of root.querySelectorAll('font')) {

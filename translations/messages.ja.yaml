@@ -138,6 +138,23 @@ account:
     updated: 'アカウントを更新しました'
 
 admin:
+    default_look:
+        heading: '既定の外観'
+        intro: '新しいアカウントの最初の外観です：テーマ、色、背景、メールリスト、CSS。あとから各自で変更できます。既存のアカウントの外観は変わりません。「設定 → 外観」で「デフォルトに戻す」を選ぶとこの外観になりますが、メールリストと CSS は含まれません。'
+        state:
+            set: '新しいアカウントは、ここに保存した外観で始まります。'
+            none: '新しいアカウントは、plMail 標準の外観で始まります。'
+        use_mine: '自分の外観を使う'
+        replace_confirm: '既定の外観を、CSS も含めて自分のものに置き換えますか？'
+        forget: 'plMail 標準に戻す'
+        forget_confirm: '既定の外観とその CSS を削除しますか？'
+        saved:
+            mine: '保存しました。新しいアカウントは自分の外観で始まります。'
+            forget: '新しいアカウントは、再び plMail 標準の外観で始まります。'
+            css: 'CSS を保存しました。新しいアカウントに適用されます。'
+        css:
+            heading: '新しいアカウントの CSS'
+            intro: '新しいアカウントの「設定 → カスタム CSS」にコピーされます。「自分の外観を使う」を押すと、自分の CSS がここに入ります。'
     mailboxes:
         key:
             heading: '暗号化キー'
@@ -1177,6 +1194,7 @@ admin:
         page: 'ページ'
         refresh: '更新'
     nav:
+        default_look: '既定の外観'
         mailboxes: 'メールボックス'
         group:
             admin: '管理'
@@ -1449,6 +1467,7 @@ admin:
         label: '管理を検索'
         placeholder: 'ページを探す…'
         keywords:
+            default_look: 'テーマ 外観 css 新しいアカウント デザイン ブランド'
             mailboxes: '共有メールボックス チーム アクセス メンバー 権限 閲覧 整理 送信 代理 管理'
             groups: 'チーム 部署 メンバー ユーザー SSO クレーム'
             policies: 'ポリシー 制限 ロック 機能 権限 許可 禁止 oauth メールボックス 上限 policies'
@@ -2538,6 +2557,10 @@ compose:
     status:
         deleted_elsewhere: "この下書きは別の場所で削除されました。"
         deleted_elsewhere_kept: "この下書きは別の場所で削除されました。入力した本文は残っており、新しい下書きとして保存されます。添付ファイルは失われたため、必要な場合は追加し直してください。"
+        sent_elsewhere: 'このメッセージは送信されました。'
+        sent_elsewhere_kept: 'このメッセージはすでに送信されていました。入力した内容は新しい下書きとして保存されています。添付ファイルは含まれていないため、必要に応じて追加し直してください。'
+        being_sent: 'このメッセージは送信中です'
+        being_sent_hint: '数秒後に下書きから消えます。'
         fetching: '取得中…'
         pending_many: 'あと%count%文字入力すると保存されます'
         pending_one: 'あと1文字入力すると保存されます'
@@ -2712,6 +2735,7 @@ compose:
         cancel: '編集を続ける'
         continue: 'このまま送信'
         title: 'このメールを送信しますか？'
+    quote_lines: '引用'
     read_receipt: '開封確認を要求'
     recipient_required: '送信する前に宛先を1件以上追加してください。'
     redo: 'やり直し'
@@ -3162,6 +3186,7 @@ form:
         hint: 'PNG、JPEG、GIF、WebP'
     select:
         no_results: '一致する項目がありません'
+    back: '戻る'
     cancel: 'キャンセル'
     submit: '保存'
 
@@ -3401,6 +3426,7 @@ label:
         color: '色'
         delete: 'ラベルを削除'
         delete_hint: '削除すると、ラベルとその下にあるラベルがすべてのアカウントから削除されます。そのラベルが付いたメールには他のラベルが残り、メール自体は削除されません。'
+        delete_hint_mailbox: '削除すると、%account% からこのラベルと、その下にあるラベルがすべて削除されます。ほかのメールボックスにある同じ名前のラベルは残ります。このラベルが付いたメールはほかのラベルを保ち、削除されません。'
         edit_title: 'ラベルを編集'
         name: '名前'
         no_color: '— なし —'
@@ -3433,7 +3459,27 @@ label:
     menu:
         create: '新規作成'
         empty: 'ラベルはまだありません。'
+    move_folders:
+        body: '「%name%」はこれらのアカウントではまだフォルダではありません。メールをそこへ移動すると、メールサーバーにフォルダが作成されます：'
+        create: 'フォルダを作成して移動'
+        failed: '%account% にフォルダを作成できませんでした：%error%'
+        hint: 'ほかのメールアプリにもフォルダが表示されます。最上位、または親のフォルダの中に作成されます。'
+        skip: '既にある所だけ移動'
+        title: 'フォルダを作成しますか？'
     remove_filter: 'フィルター「%name%」を削除'
+    row:
+        color: 'あなたのリストでの色'
+        color_help: 'あなただけの設定です。各メールボックスのラベルの色は変わりません。'
+        color_labels: 'ラベル自体の色'
+        edit_member: '編集'
+        hidden: '自分のリストで非表示'
+        hidden_help: 'あなただけの設定です。設定 → ラベルで再表示できます。'
+        members: 'このラベルがあるメールボックス'
+        open: '自分用の色と非表示…'
+        saved: 'あなたのリストに保存しました。'
+        shown: 'リストに戻しました。'
+        title: 'あなたのリストのラベル'
+        yours: 'あなたのラベル（まだメールボックスなし）'
     updated: 'ラベルを更新しました。'
     visibility:
         hidden: 'ラベルを非表示にしました。'
@@ -4187,6 +4233,21 @@ session:
         reload: 'このページを再読み込み'
 
 settings:
+    custom_css:
+        heading: 'カスタム CSS'
+        subheading: 'plMail の CSS の後に追加される、自分専用の CSS です。自分にだけ適用されます。'
+        warning: '信頼できる CSS だけを貼り付けてください。plMail の一部を隠したり、偽装したりできます。このページは常にその CSS なしで開くので、ここ（/settings/custom-css）に戻って削除できます。'
+        save: '保存'
+        saved: '保存しました。ほかのページを開くと確認できます。'
+        copy_for_ai: 'AI 用にコピー'
+        copied: 'コピーしました。AI に貼り付けて、最後に変更したい内容を書いてください。'
+        ai_hint: '「AI 用にコピー」は、AI がこの CSS を書くのに必要なもの（ルール、色と設定、上の CSS、GitHub にある plMail のコードへのリンク）をコピーします。AI がリンクを開ける必要があります。メールやアカウントの内容は含まれません。'
+        insert_default: 'このサーバーの既定の CSS を挿入'
+        copy_by_hand: 'ブラウザーでコピーが許可されませんでした。ここからコピーしてください：'
+        error:
+            too_long: '長すぎます。上限は 64 KB です。'
+            not_text: 'プレーンテキストではありません。'
+            loads: 'ここでは CSS から何も読み込めません。@import と url() を削除してください（url(data:…) は使えます）。'
     synced_only:
         turn_on: "オンにする"
         turn_off: "オフにする"
@@ -4555,7 +4616,7 @@ settings:
             icon: 'クリップ'
             label: '添付ファイル'
         avatars:
-            hint: '差出人のイニシャルを載せた色付きの円です。オフにすると消えるのではなく無地の円になります。行のチェックボックスも兼ねています。'
+            hint: '差出人のイニシャルを載せた色付きの円です。オフにすると小さな四角いチェックボックスになります。'
             label: '差出人アイコン'
         content:
             heading: '内容'
@@ -4816,8 +4877,18 @@ settings:
             subheading: 'インターフェース全体の配色。'
             system: 'システム'
         typography:
+            custom:
+                error_missing: 'ファイルが届きませんでした。フォントファイルを選んで、もう一度お試しください。'
+                error_size: 'このフォントは 10 MB を超えています。中国語・日本語・韓国語を含むフォントでも普通はもっと小さいので、WOFF2 版をお試しください。'
+                error_type: 'このファイルは plMail で使えるフォントではありません。コレクションではなく、WOFF2・WOFF・TTF・OTF のフォント 1 つである必要があります。'
+                help: '画面表示に使う自分のフォントファイル：WOFF2・WOFF・TTF・OTF、10 MB まで。このサーバーから、あなただけに配信されます。スマートフォンのアプリでは、それまでに選んでいた書体のままです。'
+                name: '自分のフォント'
+                remove: '自分のフォントを削除'
+                replace: '自分のフォントを置き換え'
+                upload: 'フォントをアップロード…'
             family: '書体'
             font:
+                google_sans: 'Google Sans'
                 grotesk: 'グロテスク'
                 monospace: '等幅'
                 serif: 'セリフ'
@@ -4911,7 +4982,6 @@ settings:
         add_action: 'アクションを追加'
         add_condition: '条件を追加'
         add_group: 'グループを追加'
-        all_accounts: 'すべてのアカウント'
         count: '%count%件のフィルター'
         count_capped: '既存の%count%件以上のメールに一致'
         count_error: 'まだ使用できないフィルターです'
@@ -5014,6 +5084,9 @@ settings:
             queued: 'キューに追加済み…'
             running: '適用中… これまでに%count%件'
         run_confirm: '「%name%」をすでにあるメールに適用しますか？多数のメールが一度に移動したりラベルが変更されたりすることがあります。'
+        runs_nowhere: 'どこにも適用されていません'
+        runs_on: '適用先'
+        runs_on_help: 'チェックした各メールボックスでコピーが動作します。ほかの人がフィルタを管理するメールボックスは表示されません。'
         saved: 'フィルターを保存しました。'
         spam_rule_name: '迷惑メール: %sender%'
         stop: 'このフィルターの後は処理しない'
@@ -5441,7 +5514,18 @@ settings:
             hint: '統合された「ラベル」セクションにも、各アカウントの下にある位置とは別にフォルダーを表示します。統合リストにのみ適用されます。アカウント別のラベルでは、すべてがすでにアカウントの下にあります。'
             title: '「ラベル」にフォルダーを表示'
         heading: 'ラベル'
+        hidden_rows:
+            show: '表示'
+            title: 'リストで非表示のラベル'
         hide: 'ラベルを非表示'
+        listing:
+            apart: '分ける'
+            apart_hint: '各メールボックスのラベルをラベル欄に、メールボックス名を添えて表示します。'
+            by_account: 'アカウント別'
+            by_account_hint: '各アカウントのラベルをそのアカウントの下、フォルダの横に表示します。ラベル欄にはアカウントのないラベルだけが残ります。'
+            title: 'ラベルの表示方法'
+            together: 'まとめる'
+            together_hint: '受信トレイのメールボックス全体で、ラベル名ごとに1行。開くとすべてのメールを表示します。'
         seg:
             'off': 'オフ'
             'on': 'オン'
@@ -5496,6 +5580,7 @@ settings:
             add_label: '差出人を追加'
             clear: 'すべて削除'
             clear_confirm: '{1}この差出人の画像を常に表示する設定を解除しますか？|]1,Inf[%count%人の差出人すべてについて、画像を常に表示する設定を解除しますか？'
+            count: '{1}%count%人の差出人|]1,Inf[%count%人の差出人'
             domain: '%domain%の全員'
             empty: 'まだありません。メールの「…からの画像を常に表示」ボタンを押すと、その差出人がここに追加されます。'
             heading: '画像を常に表示する差出人'
@@ -5571,6 +5656,8 @@ settings:
         inbox_none: '共有メールボックスの下だけ'
         inbox_off: 'このメールは受信トレイに表示されなくなりました'
         inbox_on: 'このメールが受信トレイに表示されるようになりました'
+        labels_off: 'ラベルを一緒に表示しなくなりました'
+        labels_on: 'ラベルを一緒に表示します'
         moved: '並び順を保存しました'
         nickname: 'あなたが使う名前'
         nickname_help: '空欄にすると所有者の名前を使います。あなたにだけ表示されます。'
@@ -5580,6 +5667,7 @@ settings:
         sender_name_help:
             as: 'このメールボックスから送信したメールで受信者に表示される名前です。空欄の場合はメールボックスの名前を使います。'
             on_behalf: '「%name%（メールボックスの代理）」と表示されます。空欄の場合はあなた自身の名前を使います。'
+        show_labels: 'このメールボックスのラベルを自分のラベルと一緒に表示'
         signature: 'あなたの署名'
         signature_help: 'このメールボックスから書くときに使います。空欄の場合はメールボックスの署名を使います。'
         signature_placeholder: 'メールボックスの署名'
@@ -5641,6 +5729,7 @@ settings:
         show_hint: 'オフ: アップデート後に何も開かず、トップバーの?にもドットが表示されません。リリースノートは、? →「新機能」から引き続き確認できます。'
         subheading: 'plMailがアップデートされた後に表示する内容。'
     nav:
+        custom_css: 'カスタム CSS'
         accounts: 'アカウント'
         ai: 'アシスタント'
         aliases: 'エイリアス'
@@ -5690,6 +5779,7 @@ settings:
         hint_open: 'で開く'
         keyword: 'キーワード'
         keywords:
+            custom_css: 'css スタイル スタイルシート テーマ デザイン カスタマイズ ai コード'
             accent: '色 カラー アクセント ハイライト colour color highlight'
             accounts: 'アカウント imap smtp pop3 jmap サーバー 追加 メールボックス ニックネーム 名前の変更 名前 nickname rename name'
             ai: 'ai 人工知能 アシスタント 要約 文章作成 モデル 翻訳 summary writing help model translation translate'
@@ -6316,6 +6406,8 @@ thread_row:
         unavailable: '未送信：メールプロバイダーに接続できませんでした'
     remove_label: '%label%を外す'
     scheduled: '%when%に送信予定'
+    sending: '送信中…'
+    draft_count: '下書き %count% 件'
     select: '選択'
     sheet:
         label: 'このスレッドの操作'

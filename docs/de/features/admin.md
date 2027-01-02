@@ -1,4 +1,4 @@
-<!-- translated-from: features/admin.md sha1:5229418b6b8d224764f04e41ca04b5588f2cb536 -->
+<!-- translated-from: features/admin.md sha1:9cd01c7cb9bc8c6e44c88a18f454dbf8d7f31e6d -->
 
 # Administration
 
@@ -16,7 +16,7 @@ fasst ein Konto oder eine Nachricht an.
 
 **Verwaltung** ist das, womit eine Instanz betrieben wird: **Benutzer**, **Adresse**,
 [**Systemmail**](#systemmail), **Integrationen**, **SSO**, **Push**, **KI**, **Absenderbilder**,
-**Sicherung**, **Aktualisierungen** und **System**. Die Gruppe ist immer da.
+**Standardaussehen**, **Sicherung**, **Aktualisierungen** und **System**. Die Gruppe ist immer da.
 
 **Team** und **Entwicklerwerkzeuge** haben jeweils einen Schalter in ihrer Überschrift.
 
@@ -900,6 +900,26 @@ das Such-Modell gewechselt —, ist nicht der Fall für den nächtlichen Durchla
 eine Obergrenze pro Postfach. Nimm dafür `app:ai:embed-mailbox` von oben, und schau unter
 **Administration → KI**, wie weit er gekommen ist.
 
+## Standardaussehen
+
+Womit neue Konten anfangen. Stell das gewünschte Aussehen in deinen eigenen Einstellungen ein, wo du
+es siehst, und klick dann auf **Mein Aussehen verwenden**. Das kopiert dein Theme, deine Farben, den
+Hintergrund (auch ein hochgeladenes Bild), die Einstellungen der Nachrichtenliste und dein
+[eigenes CSS](appearance.md#eigenes-css). Jedes Konto, das danach entsteht, durch dich oder durch
+Single Sign-on, beginnt mit einer eigenen Kopie und kann alles daran ändern.
+
+Wer schon ein Konto hat, behält sein Aussehen. **Auf Standard zurücksetzen** unter
+**Einstellungen → Darstellung** gibt ihnen das Standardaussehen, ohne die Einstellungen der
+Nachrichtenliste und ohne das CSS; **Vorgabe dieses Servers einfügen** auf ihrer Seite Eigenes CSS
+bietet das CSS an.
+
+**CSS für neue Konten** lässt sich auch hier bearbeiten, um eine Regel zu berichtigen, ohne sie
+selbst zu tragen. CSS, das für ein Theme gemacht ist, kann auf einem anderen unlesbar sein. Halte es
+also allgemein, oder schreib es für das Theme, zu dem es gehört (`html[data-theme="…"]`).
+
+**Zurück zu dem von plMail** entfernt das Standardaussehen und sein CSS. Eine
+Konfigurationssicherung enthält beides, aber nicht das Bild.
+
 ## Absenderbilder
 
 Ob plMail Bilder für die Leute nachschlagen darf, die deinen Benutzern schreiben: Firmenlogos (BIMI)
@@ -1228,8 +1248,8 @@ unter **Geteilte Postfächer**, unter ihren eigenen Konten, als eigener Posteing
 Ordnern. In ihren gemeinsamen Posteingang wird es nicht gemischt. Siehe
 [Geteilte Postfächer](mail.md#geteilte-postfächer).
 
-Der erste Zugriff, den du vergibst, macht die Labels des Postfachs zu seinen eigenen statt zu denen
-der Person, der es gehört, und sie bleiben seine, auch wenn der Zugriff wieder entzogen wird. Siehe
+Die Labels des Postfachs gehören ihm selbst statt der Person, der es gehört, wie bei jedem Postfach,
+deshalb bewegt das Vergeben oder Entziehen von Zugriff keines davon. Siehe
 [Labels in einem geteilten Postfach](mail.md#labels-in-einem-geteilten-postfach).
 
 ### Organisationspostfächer

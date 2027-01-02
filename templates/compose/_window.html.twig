@@ -74,6 +74,8 @@ Variables: form, message, ctx (an App\Domain\DTO\Mail\ComposeContext)
              saveFailed:       'compose.status.save_failed'|trans,
              deletedElsewhere: 'compose.status.deleted_elsewhere'|trans,
              deletedElsewhereKept: 'compose.status.deleted_elsewhere_kept'|trans,
+             sentElsewhere:    'compose.status.sent_elsewhere'|trans,
+             sentElsewhereKept: 'compose.status.sent_elsewhere_kept'|trans,
              uploading:        'compose.status.uploading'|trans,
              fetching:         'compose.status.fetching'|trans,
              newMessage:       'compose.new_message'|trans,
@@ -1130,6 +1132,7 @@ Variables: form, message, ctx (an App\Domain\DTO\Mail\ComposeContext)
                         { action: 'unorderedList',  icon: 'sym-bulleted-list',      label: 'compose.list.unordered'  },
                         { action: 'outdent',        icon: 'sym-outdent',      label: 'compose.outdent'         },
                         { action: 'indent',         icon: 'sym-indent',       label: 'compose.indent'          },
+                        { action: 'quote',          icon: 'sym-quote',        label: 'compose.quote_lines', target: 'quoteBtn' },
                         { divider: true },
                         { action: 'pastePlain',     icon: 'sym-paste',        label: 'compose.paste_plain'     },
                         { action: 'undo',           icon: 'sym-undo',  label: 'compose.undo'            },
@@ -1141,6 +1144,7 @@ Variables: form, message, ctx (an App\Domain\DTO\Mail\ComposeContext)
                             <div class="hidden md:block w-px h-4 bg-line mx-1 shrink-0"></div>
                         {% else %}
                             <button type="button" data-compose--compose-toolbar-action
+                                    {{ item.target is defined ? ('data-compose--compose-toolbar-target="' ~ item.target ~ '"')|raw }}
                                     data-action="click->compose--compose-toolbar#{{ item.action }}"
                                     class="{{ tb }}"
                                     title="{{ item.label|trans }}"

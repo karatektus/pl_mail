@@ -22,6 +22,7 @@ use App\Domain\Enum\Calendar\CalendarRole;
 use App\Domain\Enum\Calendar\ShareWindow;
 use App\Domain\Enum\Integration\Provider;
 use App\Domain\Enum\Mail\LabelRole;
+use App\Domain\Helper\CustomCss;
 use App\Entity\Calendar\BookingPage;
 use App\Entity\Embeddable\MessageList;
 use App\Entity\Crypto\AddressKey;
@@ -47,6 +48,7 @@ use App\Entity\User\ApiToken;
 use App\Entity\User\User;
 use App\Repository\Mail\OrganisationSignIn\OrganisationSignInRepository;
 use App\Repository\User\User\UserRepository;
+use App\Service\Label\MailboxLabels;
 use App\Service\Mail\AccountCreator;
 use App\Service\Mail\DefaultBccProvider;
 use DateTimeImmutable;
@@ -126,6 +128,7 @@ final readonly class ConfigBackupUserRestorer
         private EntityManagerInterface $entityManager,
         private AccountCreator         $accountCreator,
         private OrganisationSignInRepository $signIns,
+        private MailboxLabels          $mailboxLabels,
     ) {
     }
 
@@ -177,7 +180,8 @@ final readonly class ConfigBackupUserRestorer
     /**
      * Create one user and everything under them.
      *
-     * No flush of its own beyond the two it needs to obtain ids — the caller
+     * No flush of its own beyond the two it needs to obtain ids, and the ones
+     * MailboxLabels::adopt() makes for each mailbox at the end — the caller
      * owns the transaction, and {@see ConfigBackupImporter} runs the whole
      * import inside one so that a document that fails halfway leaves no half a
      * person behind.
@@ -219,6 +223,14 @@ final readonly class ConfigBackupUserRestorer
         $this->retargetSidebars($user, $accounts, $labels, $groups, $calendars);
 
         $this->entityManager->flush();
+
+        // A file written before #1347 carries the person's labels and their
+        // filters for every account: each mailbox gets its own, as the
+        // upgrade task gave everybody else's. One written after carries the
+        // mailboxes' own, and adopt() passes over a mailbox that has them.
+        foreach ($accounts as $account) {
+            $this->mailboxLabels->adopt($account);
+        }
 
         return $user;
     }
@@ -413,6 +425,10 @@ final readonly class ConfigBackupUserRestorer
         $user->roles    = $this->roles($document);
 
         $user->appearance->applyArray($this->map($document, 'appearance'));
+
+        $css = $this->text($document, 'customCss');
+        $user->appearance->customCss = null === CustomCss::problem($css) ? $css : null;
+
         // An empty map leaves the defaults, which is the right answer for a
         // document written before these existed: the defaults are what the
         // application already did.

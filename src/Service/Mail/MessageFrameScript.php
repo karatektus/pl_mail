@@ -38,9 +38,19 @@ namespace App\Service\Mail;
  * The file is plain JavaScript with no Twig in it, which is what makes any of
  * this work: a template interpolating so much as a colour would give every
  * message a different hash.
+ *
+ * Two files, in fact: the rule that draws a picture in its declared size
+ * (#1362) is shared with the print page (#1374), so it has a file of its own
+ * that this and MessagePrintScript both put in front of their script.
  */
 final class MessageFrameScript
 {
+    /** In this order: the frame script calls the shared rule. */
+    private const array FILES = [
+        '/templates/mail/_declared_picture_size.js',
+        '/templates/mail/_frame_script.js',
+    ];
+
     private ?string $source = null;
     private ?string $hash   = null;
 
@@ -51,10 +61,10 @@ final class MessageFrameScript
     /** The script itself, for embedding in the frame document. */
     public function source(): string
     {
-        return $this->source ??= rtrim(
-            (string) file_get_contents($this->path()),
-            "\n",
-        );
+        return $this->source ??= implode("\n", array_map(
+            fn (string $file): string => rtrim((string) file_get_contents($this->projectDir . $file), "\n"),
+            self::FILES,
+        ));
     }
 
     /**
@@ -66,10 +76,5 @@ final class MessageFrameScript
     public function hash(): string
     {
         return $this->hash ??= 'sha256-' . base64_encode(hash('sha256', $this->source(), true));
-    }
-
-    private function path(): string
-    {
-        return $this->projectDir . '/templates/mail/_frame_script.js';
     }
 }

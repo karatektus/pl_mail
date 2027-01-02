@@ -138,6 +138,23 @@ account:
     updated: Account updated
 
 admin:
+    default_look:
+        heading: 'Default look'
+        intro: 'What new accounts start with: theme, colours, background, message list and CSS. Everybody can change theirs afterwards. People who already have an account keep their look; "Reset to defaults" under Settings → Appearance gives them this one, without the message list and the CSS.'
+        state:
+            set: 'New accounts start with the look saved here.'
+            none: 'New accounts start with plMail''s own look.'
+        use_mine: 'Use my look'
+        replace_confirm: 'Replace the default look, including its CSS, with yours?'
+        forget: 'Back to plMail''s own'
+        forget_confirm: 'Remove the default look and its CSS?'
+        saved:
+            mine: 'Saved. New accounts start with your look.'
+            forget: 'New accounts start with plMail''s own look again.'
+            css: 'CSS saved. New accounts start with it.'
+        css:
+            heading: 'CSS for new accounts'
+            intro: 'Copied into Settings → Custom CSS of each new account. "Use my look" puts your own CSS here.'
     mailboxes:
         key:
             heading: 'Encryption key'
@@ -1290,6 +1307,7 @@ admin:
         page: 'Page'
         refresh: 'Refresh'
     nav:
+        default_look: 'Default look'
         mailboxes: 'Mailboxes'
         group:
             admin: 'Admin'
@@ -1573,6 +1591,7 @@ admin:
         label: 'Search administration'
         placeholder: 'Find a page…'
         keywords:
+            default_look: 'theme appearance css new accounts design branding'
             mailboxes: 'shared mailboxes team info support access members rights read organize send as on behalf manage'
             groups: 'teams departments members people sso claim'
             policies: 'policies lock restrict features permissions allow deny oauth mailboxes limit'
@@ -2790,6 +2809,10 @@ compose:
     status:
         deleted_elsewhere: "This draft was deleted somewhere else."
         deleted_elsewhere_kept: "This draft was deleted somewhere else. Your text is still here and is saved as a new draft. Attached files are gone; add them again if you need them."
+        sent_elsewhere: 'This message has been sent.'
+        sent_elsewhere_kept: 'This message had already been sent. What you wrote is saved as a new draft. Attached files are not in it; add them again if you need them.'
+        being_sent: 'This message is being sent'
+        being_sent_hint: 'It leaves Drafts in a few seconds.'
         fetching: "Fetching…"
         pending_many: "%count% more characters to save"
         pending_one: one more character to save
@@ -2971,6 +2994,7 @@ compose:
         cancel: Keep editing
         continue: Send anyway
         title: Send this message?
+    quote_lines: Quote
     read_receipt: Request read receipt
     recipient_required: Add at least one recipient before sending.
     redo: Redo
@@ -3465,6 +3489,7 @@ form:
         hint: PNG, JPEG, GIF or WebP
     select:
         no_results: No matches
+    back: 'Back'
     cancel: Cancel
     submit: Save
 
@@ -3705,6 +3730,7 @@ label:
         color: Color
         delete: Delete label
         delete_hint: 'Deleting removes the label from every account, along with any labels nested under it. Mail carrying it keeps its other labels and is not deleted.'
+        delete_hint_mailbox: 'Deleting removes the label from %account%, along with any labels nested under it. Labels with the same name in other mailboxes stay. Mail carrying it keeps its other labels and is not deleted.'
         edit_title: Edit label
         name: Name
         no_color: '— none —'
@@ -3737,7 +3763,27 @@ label:
     menu:
         create: Create new
         empty: No labels yet.
+    move_folders:
+        body: '“%name%” is no folder yet on these accounts. Moving the mail there makes the folder on the mail server:'
+        create: 'Create folders and move'
+        failed: 'The folder could not be made on %account%: %error%'
+        hint: 'Other mail apps see the folder too. It is made at the top level, or inside its parent’s folder.'
+        skip: 'Move only where it exists'
+        title: 'Create folders?'
     remove_filter: "Remove the filter “%name%”"
+    row:
+        color: 'Colour in your list'
+        color_help: 'Only for you. The mailboxes’ labels keep their own colours.'
+        color_labels: 'The label’s own'
+        edit_member: 'Edit'
+        hidden: 'Hide from my list'
+        hidden_help: 'Only for you. Settings → Labels shows it again.'
+        members: 'In these mailboxes'
+        open: 'Your own colour and hiding for it…'
+        saved: 'Saved for your list.'
+        shown: 'Back in your list.'
+        title: 'Label in your list'
+        yours: 'Yours, on no mailbox yet'
     updated: Label updated.
     visibility:
         hidden: Label is now hidden.
@@ -4553,6 +4599,21 @@ session:
         sign_in_new_tab: Sign in in a new tab
         reload: Reload this page
 settings:
+    custom_css:
+        heading: 'Custom CSS'
+        subheading: 'Your own CSS, added after plMail''s. Only you see it.'
+        warning: 'Only paste CSS you trust: it can hide or disguise parts of plMail. This page always opens without it, so you can come back here (/settings/custom-css) and take it out again.'
+        save: 'Save'
+        saved: 'Saved. Open any other page to see it.'
+        copy_for_ai: 'Copy for AI'
+        copied: 'Copied. Paste it into an AI and write what you would like changed at the end.'
+        ai_hint: '"Copy for AI" copies what an AI needs to write this CSS: the rules, your colours and settings, the CSS above, and links to plMail''s code on GitHub. The AI has to be able to open links. Nothing from your mail or accounts is in it.'
+        insert_default: 'Insert this server''s default'
+        copy_by_hand: 'Your browser did not allow copying. Copy the text from here:'
+        error:
+            too_long: 'This is too long. The limit is 64 KB.'
+            not_text: 'This is not plain text.'
+            loads: 'CSS cannot load anything here. Remove @import and url(), except url(data:…).'
     synced_only:
         turn_on: "Turn on"
         turn_off: "Turn off"
@@ -4949,7 +5010,7 @@ settings:
             icon: 'Paperclip'
             label: 'Attachments'
         avatars:
-            hint: The coloured circle carrying the sender's initial. Switched off it becomes a plain circle rather than disappearing — it is also the row's checkbox.
+            hint: The coloured circle carrying the sender's initial. Switched off it becomes a small square checkbox.
             label: Sender discs
         content:
             heading: 'Content'
@@ -5217,8 +5278,18 @@ settings:
             subheading: Colour scheme for the whole interface.
             system: System
         typography:
+            custom:
+                error_missing: 'No file arrived. Pick a font file and try again.'
+                error_size: 'That font is larger than 10 MB. Even one that covers Chinese, Japanese and Korean is usually smaller; try the WOFF2 version.'
+                error_type: 'That file is not a font plMail can use. It needs to be one WOFF2, WOFF, TTF or OTF font, not a collection.'
+                help: 'A font file of your own, for the interface: WOFF2, WOFF, TTF or OTF, up to 10 MB. Only you get it, from this server. The phone apps keep the typeface chosen before it.'
+                name: 'Your own'
+                remove: 'Remove your font'
+                replace: 'Replace your font'
+                upload: 'Upload a font…'
             family: Typeface
             font:
+                google_sans: 'Google Sans'
                 grotesk: Grotesque
                 monospace: Monospace
                 serif: Serif
@@ -5312,7 +5383,6 @@ settings:
         add_action: Add action
         add_condition: Add condition
         add_group: Add group
-        all_accounts: All accounts
         count: '%count% filters'
         count_capped: 'Matches %count%+ existing messages'
         count_error: Not a usable filter yet
@@ -5422,6 +5492,9 @@ settings:
             queued: 'Queued…'
             running: 'Applying… %count% so far'
         run_confirm: 'Apply "%name%" to mail you already have? This can move and relabel a lot of messages at once.'
+        runs_nowhere: 'Runs nowhere'
+        runs_on: 'Runs on'
+        runs_on_help: 'A copy runs on each mailbox ticked. Mailboxes whose filters somebody else manages are not listed.'
         saved: Filter saved.
         spam_rule_name: 'Spam: %sender%'
         stop: Stop after this filter
@@ -6083,7 +6156,18 @@ settings:
             hint: 'Lists folders in the merged Labels section too, beside their place under each account. Only for the merged list: with labels by account, everything is under its account already.'
             title: 'Folders in Labels'
         heading: Labels
+        hidden_rows:
+            show: 'Show'
+            title: 'Hidden from your list'
         hide: Hide label
+        listing:
+            apart: 'Apart'
+            apart_hint: 'Each mailbox’s labels in the Labels section, with the mailbox’s name beside them.'
+            by_account: 'By account'
+            by_account_hint: 'Each account’s labels under that account, beside its folders. The Labels section keeps only labels that are on no account yet.'
+            title: 'How labels are listed'
+            together: 'Together'
+            together_hint: 'One row for each label name, across the mailboxes in your inbox. Opening it shows the mail of all of them.'
         seg:
             off: 'Off'
             on: 'On'
@@ -6145,6 +6229,7 @@ settings:
             add_label: 'Add senders'
             clear: 'Remove all'
             clear_confirm: '{1}Stop always showing images from this sender?|]1,Inf[Stop always showing images from all %count% senders?'
+            count: '{1}%count% sender|]1,Inf[%count% senders'
             domain: 'Everyone at %domain%'
             empty: 'Nobody yet. The "Always show images from …" button on a message adds its sender here.'
             heading: 'Senders whose images always show'
@@ -6220,6 +6305,8 @@ settings:
         inbox_none: 'Only under Shared mailboxes'
         inbox_off: 'Its mail no longer shows in your inbox'
         inbox_on: 'Its mail now shows in your inbox'
+        labels_off: 'Its labels no longer show with yours'
+        labels_on: 'Its labels now show with yours'
         moved: 'Order saved'
         nickname: 'Your name for it'
         nickname_help: 'Blank uses the owner''s name. Only you see it.'
@@ -6229,6 +6316,7 @@ settings:
         sender_name_help:
             as: 'Recipients see this name on what you send from the mailbox. Blank uses the mailbox''s name.'
             on_behalf: 'Shown as "%name% on behalf of the mailbox". Blank uses your own name.'
+        show_labels: 'Show its labels with yours'
         signature: 'Your signature'
         signature_help: 'Used when you write from this mailbox. Empty uses the mailbox''s signature.'
         signature_placeholder: 'The mailbox''s signature'
@@ -6293,6 +6381,7 @@ settings:
         show_hint: 'Off: nothing opens after an update, and the ? in the top bar shows no dot. The notes are still under ? → What''s new.'
         subheading: 'What plMail shows you after it has been updated.'
     nav:
+        custom_css: 'Custom CSS'
         accounts: "Accounts"
         ai: 'Assistant'
         aliases: Aliases
@@ -6342,6 +6431,7 @@ settings:
         hint_open: "to open"
         keyword: "Keyword"
         keywords:
+            custom_css: 'css style stylesheet theme design customise ai code'
             accent: "colour color highlight"
             accounts: "imap smtp pop3 jmap server add mailbox nickname rename name"
             ai: "ai artificial intelligence summary writing help model translation translate"
@@ -7013,6 +7103,8 @@ thread_row:
         unavailable: 'Not sent: your mail provider could not be reached'
     remove_label: 'Remove %label%'
     scheduled: 'Scheduled %when%'
+    sending: 'Sending…'
+    draft_count: '%count% drafts'
     select: Select
     # The long-press sheet's own names: its dialog label, and the entry that ticks the row.
     sheet:

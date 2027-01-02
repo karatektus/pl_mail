@@ -6,6 +6,7 @@ namespace App\Service\Oidc;
 
 use App\Entity\User\User;
 use App\Repository\User\User\UserRepository;
+use App\Service\Appearance\DefaultLooks;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 
@@ -41,6 +42,7 @@ final readonly class OidcUserResolver
         private UserRepository $users,
         private EntityManagerInterface $entityManager,
         private LoggerInterface $logger,
+        private DefaultLooks $defaultLooks,
     ) {
     }
 
@@ -141,6 +143,7 @@ final readonly class OidcUserResolver
 
         $this->entityManager->persist($user);
         $this->entityManager->flush();
+        $this->defaultLooks->dress($user);
 
         $this->logger->info('Created an account for a single sign-on identity', [
             'user'    => $user->id,

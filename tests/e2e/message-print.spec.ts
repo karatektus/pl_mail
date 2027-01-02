@@ -119,3 +119,51 @@ test("a printed table keeps whole words and is not cut off", async ({ page }) =>
     });
     expect(widened, "a long address widened the page").toBe(0);
 });
+
+/**
+ * The reading frame draws a picture in the size its sender declared (#1362),
+ * and the print page has the same `height: auto` without the frame's script.
+ * Regression guard for #1374: a newsletter spaced with 1x1 pictures printed
+ * each spacer as a blank square as wide as the mail.
+ *
+ * The same pictures as message-image-size.spec.ts, so the two pages are held
+ * to one rule.
+ */
+for (const [name, width] of [["paper", 900], ["phone", 390]] as const) {
+    test(`a printed picture keeps its declared size at ${name} width`, async ({ page }) => {
+        seed("seed-rendering");
+        await page.addInitScript(() => {
+            window.print = () => {};
+        });
+        await page.setViewportSize({ width, height: 844 });
+
+        await page.goto("/mail/inbox");
+        await settled(page);
+        // Kept in sync with App\Command\Test\SeedRenderingCommand.
+        await mailRow(page, "E2E Fetchable Image").click();
+        await page.waitForURL(/\/mail\/thread\/\d+/);
+
+        const href = await page.locator('a[href$="/print"]').first().getAttribute("href");
+        await page.goto(href ?? "");
+        await page.waitForLoadState("load");
+
+        const size = (alt: string) => page.locator(".body").getByAltText(alt, { exact: true })
+            .evaluate((img: HTMLImageElement) => ({ width: img.offsetWidth, height: img.offsetHeight }));
+
+        // In proportion: 20px at the full 600, less where the sheet is narrower.
+        await expect.poll(async () => {
+            const spacer = await size("E2E Spacer");
+            return Math.abs(spacer.height - spacer.width * 20 / 600);
+        }).toBeLessThanOrEqual(1);
+
+        expect((await size("E2E Full Width Spacer")).height).toBe(24);
+
+        const photo = await size("E2E Declared Photo");
+        expect(Math.abs(photo.height - photo.width / 2)).toBeLessThanOrEqual(1);
+
+        expect(await size("E2E Logo")).toEqual({ width: 200, height: 40 });
+
+        const natural = await size("E2E Natural Photo");
+        expect(Math.abs(natural.height - natural.width / 2)).toBeLessThanOrEqual(1);
+    });
+}

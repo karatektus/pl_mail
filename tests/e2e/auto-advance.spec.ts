@@ -92,6 +92,66 @@ test("with Next, archiving opens the conversation below the one that left", asyn
     await expect(mailRow(page, INBOX_SUBJECTS.archive)).toHaveCount(0);
 });
 
+test("pressing Archive again while the first press is on its way archives once and moves one on", async ({ page }) => {
+    await choose(page, "next");
+    await page.goto("/mail/inbox");
+
+    const subjects = await order(page);
+    const at = subjects.indexOf(INBOX_SUBJECTS.archive);
+
+    expect(at).toBeGreaterThanOrEqual(0);
+    expect(at).toBeLessThan(subjects.length - 1);
+
+    let answer = () => {};
+    const held = new Promise<void>((resolve) => { answer = resolve; });
+    let archives = 0;
+    let opened = 0;
+
+    await page.route("**/status/thread/*/archive", async (route) => {
+        archives++;
+        await held;
+        await route.continue();
+    });
+
+    await open(page, INBOX_SUBJECTS.archive);
+    page.on("request", (request) => {
+        if (/\/mail\/thread\/\d+$/.test(request.url())) {
+            opened++;
+        }
+    });
+
+    await archiveInPane(page).click();
+    await archiveInPane(page).click();
+    await archiveInPane(page).click();
+    answer();
+
+    await expect(reading(page)).toContainText(subjects[at + 1]);
+    await page.waitForLoadState("networkidle");
+
+    expect(archives).toBe(1);
+    expect(opened).toBe(1);
+    await expect(mailRow(page, subjects[at + 1])).toHaveCount(1);
+
+    // The conversation that opened is a new one, and its Archive works.
+    await archiveInPane(page).click();
+    await expect(mailRow(page, subjects[at + 1])).toHaveCount(0);
+    expect(archives).toBe(2);
+});
+
+test("an archive that failed can be pressed again", async ({ page }) => {
+    await page.goto("/mail/inbox");
+    await page.route("**/status/thread/*/archive", (route) => route.fulfill({ status: 500 }), { times: 1 });
+    await open(page, INBOX_SUBJECTS.archive);
+
+    const refused = page.waitForResponse(/\/status\/thread\/\d+\/archive$/);
+    await archiveInPane(page).click();
+    await refused;
+    await expect(reading(page)).toContainText(INBOX_SUBJECTS.archive);
+
+    await archiveInPane(page).click();
+    await expect(mailRow(page, INBOX_SUBJECTS.archive)).toHaveCount(0);
+});
+
 test("with Previous, archiving opens the conversation above the one that left", async ({ page }) => {
     await choose(page, "previous");
     await page.goto("/mail/inbox");

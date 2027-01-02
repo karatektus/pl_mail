@@ -1,0 +1,44 @@
+{#
+label/_row.html.twig — a row of the merged label list, as the reader sees it
+(#1347, LabelRowController).
+
+The reader's colour for the row and whether it is in their list, then each
+mailbox's label in the row with its own Edit: the row is several labels, and
+what is changed there is changed for everybody reading that mailbox.
+
+Variables:
+  form   the row's form: color, hidden
+  group  App\Domain\DTO\Label\LabelGroup
+#}
+{% extends '_layout/app.html.twig' %}
+
+{% block body %}
+    {% embed '_partials/_modal_form.html.twig' with {
+        form: form,
+        group: group,
+        title: 'label.row.title'|trans,
+    } only %}
+        {% block before_fields %}
+            <p class="text-sm font-medium text-ink" data-label-row-name>{{ group.name }}</p>
+        {% endblock %}
+        {% block after_fields %}
+            <div class="pt-5 border-t border-line space-y-1.5" data-label-row-members>
+                <p class="text-xs font-medium text-ink-soft">{{ 'label.row.members'|trans }}</p>
+                <ul class="space-y-1">
+                    {% for member in group.members %}
+                        <li class="flex items-center justify-between gap-2 text-[13px] text-ink-muted" data-label-row-member="{{ member.id }}">
+                            <span class="min-w-0 truncate">
+                                {{ member.account ? account_label(member.account) : 'label.row.yours'|trans }}
+                            </span>
+                            {% if member.account is null or mailbox_rights(member.account).mayOrganize %}
+                                <a href="{{ path('app_label_edit', { id: member.id, row: 1 }) }}"
+                                   data-turbo-frame="modal"
+                                   class="shrink-0 text-xs font-medium text-accent hover:underline">{{ 'label.row.edit_member'|trans }}</a>
+                            {% endif %}
+                        </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        {% endblock %}
+    {% endembed %}
+{% endblock %}

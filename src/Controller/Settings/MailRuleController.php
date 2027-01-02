@@ -25,6 +25,8 @@ use App\Repository\Mail\Message\MessageRepository;
 use App\Repository\Rule\MailRule\MailRuleRepository;
 use App\Security\Policy\RequiresFeature;
 use App\Security\Voter\OwnershipVoter;
+use App\Service\Label\LabelGroups;
+use App\Service\Rule\FilterCopies;
 use App\Service\Rule\FilterDescriber;
 use App\Service\Rule\MailboxRuleScopes;
 use App\Service\Rule\RuleActionExecutor;
@@ -77,6 +79,8 @@ final class MailRuleController extends AbstractController
         private readonly RuleBuiltinTabReleaser $builtinTabs,
         private readonly MailboxRuleScopes      $mailboxes,
         private readonly RuleActionSanitizer    $sanitizer,
+        private readonly FilterCopies           $copies,
+        private readonly LabelGroups            $labelGroups,
     ) {}
 
     /**
@@ -134,11 +138,7 @@ final class MailRuleController extends AbstractController
     #[Route('/list', name: 'list', methods: ['GET'])]
     public function list(): Response
     {
-        return $this->render('settings/filters/_list_frame.html.twig', [
-            'rules' => $this->ruleRepository->findForUserOrdered($this->getUser()),
-            'labels' => $this->labelRepository->findForUserTreeOrdered($this->getUser()),
-            'mailboxRuleSections' => $this->mailboxes->sections($this->user()),
-        ]);
+        return $this->render('settings/filters/_list_frame.html.twig', $this->listVariables());
     }
 
     /**
@@ -242,7 +242,14 @@ final class MailRuleController extends AbstractController
 
         $rule->usr = null === $mailbox ? $this->user() : null;
         $rule->name = $name;
-        $rule->account = $mailbox ?? $this->resolveAccount($request->request->get('account'));
+        // A person's filter runs through its copies, one per mailbox ticked
+        // (#1347); a mailbox's own rule, edited on its own, is no longer a
+        // copy of anybody's.
+        $rule->account = $mailbox;
+
+        if (null !== $mailbox) {
+            $rule->template = null;
+        }
         $rule->conditions = $conditions;
         $rule->actions = $actions;
         $rule->isEnabled = '1' === (string) $request->request->get('isEnabled', '1');
@@ -254,6 +261,10 @@ final class MailRuleController extends AbstractController
         }
 
         $this->em->flush();
+
+        if (null === $mailbox) {
+            $this->copies->apply($rule, $this->user(), array_values(array_map('intval', $request->request->all('runsOn'))));
+        }
 
         // A filter that no longer files into the built-in tab it did lets go
         // of the mail it put there (#762). Nothing to let go of for a new one.
@@ -271,6 +282,11 @@ final class MailRuleController extends AbstractController
         // Before the delete, while the mail still names the filter (#762).
         $this->builtinTabs->releaseDeleted($rule);
 
+        // Its copies on the mailboxes the person edits go with it (#1347).
+        if (false === $rule->ofMailbox) {
+            $this->copies->removeWith($rule, $this->user());
+        }
+
         $this->em->remove($rule);
         $this->em->flush();
 
@@ -285,6 +301,11 @@ final class MailRuleController extends AbstractController
 
         $rule->isEnabled = false === $rule->isEnabled;
         $this->em->flush();
+
+        // Its copies follow, where they are (#1347).
+        if (false === $rule->ofMailbox) {
+            $this->copies->apply($rule, $this->user(), $this->copies->tickedIds($rule));
+        }
 
         return $this->listStream(null);
     }
@@ -358,6 +379,34 @@ final class MailRuleController extends AbstractController
         $this->assertMayEdit($rule);
         $this->assertCsrf($request, 'mail_rule_run' . $rule->id);
 
+        // A person's filter runs through its copies (#1347), each walking its
+        // own mailbox's mail, and itself only on accounts that do not own
+        // their labels yet.
+        $personal = false === $rule->ofMailbox && null === $rule->account;
+        $copies   = $personal ? $this->copies->toRun($rule, $this->user()) : [];
+
+        foreach ($copies as $copy) {
+            $copy->runState      = RuleRunState::Queued;
+            $copy->runProcessed  = 0;
+            $copy->runStartedAt  = null;
+            $copy->runFinishedAt = null;
+        }
+
+        if ($personal && false === $this->copies->runsItself($rule)) {
+            if ([] === $copies) {
+                return $this->listStream('settings.filters.runs_nowhere');
+            }
+
+            // Written before the envelopes leave, so the handler reads Queued.
+            $this->em->flush();
+
+            foreach ($copies as $copy) {
+                $this->bus->dispatch(new ApplyMailRuleMessage((int) $copy->id));
+            }
+
+            return $this->listStream('settings.filters.queued');
+        }
+
         // Re-running while a run is in flight would double-count progress and
         // race the handler's writes.
         if (true === $rule->runState->isBusy()) {
@@ -369,6 +418,10 @@ final class MailRuleController extends AbstractController
         $rule->runStartedAt = null;
         $rule->runFinishedAt = null;
         $this->em->flush();
+
+        foreach ($copies as $copy) {
+            $this->bus->dispatch(new ApplyMailRuleMessage((int) $copy->id));
+        }
 
         $this->bus->dispatch(new ApplyMailRuleMessage((int) $rule->id));
 
@@ -408,15 +461,17 @@ final class MailRuleController extends AbstractController
             'submittedName' => $request?->request->get('name'),
             'submittedConditions' => $request?->request->get('conditions'),
             'submittedActions' => $request?->request->get('actions'),
-            'labels' => null === $mailbox ? $this->labelRepository->findForUserTreeOrdered($user) : $this->mailboxes->labelsFor($mailbox),
+            'labels' => null === $mailbox ? $this->pickableLabels($user) : $this->mailboxes->labelsFor($mailbox),
+            // Which mailboxes a person's filter runs on (#1347): ticked where
+            // it has a copy, or for a new one every mailbox of their own.
+            'mailboxes' => null === $mailbox ? $this->mailboxes->manageable($user) : [],
+            'ticked'    => null === $mailbox
+                ? ($request?->request->has('name') ? array_map('intval', $request->request->all('runsOn')) : (null === $rule->id ? array_map(static fn (Account $account): int => (int) $account->id, $this->copies->defaultTicks($user)) : $this->copies->tickedIds($rule)))
+                : [],
             'mailbox' => $mailbox,
-            // The user's own arrangement, as everywhere else mail accounts are
-            // offered to pick from — see findActiveForUserOrdered(). Not a
-            // mailbox that owns its rules: a personal rule does not run there.
-            'accounts' => null !== $mailbox ? [$mailbox] : array_values(array_filter(
-                $this->accountRepository->findForUserOrdered($user),
-                static fn (Account $account): bool => false === $account->ownsLabels,
-            )),
+            // A mailbox's own rule runs on that mailbox; a person's filter on
+            // the mailboxes ticked below (#1347).
+            'accounts' => null !== $mailbox ? [$mailbox] : [],
             'actionTypes' => $this->offeredActionTypes($rule, $categories, $sorting->tabs, $personal, $organisation),
             // The built-in tabs "File in category" can file into, keyed the way
             // InboxTab keys them and named by the template through `tabs.*`.
@@ -495,12 +550,43 @@ final class MailRuleController extends AbstractController
 
     private function listStream(?string $toastMessage): Response
     {
-        return $this->render('settings/filters/_saved.stream.html.twig', [
-            'toastMessage' => $toastMessage,
-            'rules' => $this->ruleRepository->findForUserOrdered($this->getUser()),
-            'labels' => $this->labelRepository->findForUserTreeOrdered($this->getUser()),
-            'mailboxRuleSections' => $this->mailboxes->sections($this->user()),
-        ], new Response(headers: ['Content-Type' => 'text/vnd.turbo-stream.html']));
+        return $this->render(
+            'settings/filters/_saved.stream.html.twig',
+            ['toastMessage' => $toastMessage] + $this->listVariables(),
+            new Response(headers: ['Content-Type' => 'text/vnd.turbo-stream.html']),
+        );
+    }
+
+    /**
+     * The person's filters, where each runs (#1347), and the mailboxes'
+     * sections, which leave out the copies of the person's own filters: those
+     * are the filter's, shown on its row.
+     *
+     * @return array<string, mixed>
+     */
+    private function listVariables(): array
+    {
+        $user  = $this->user();
+        $rules = $this->ruleRepository->findForUserOrdered($user);
+
+        return [
+            'rules'               => $rules,
+            'runsOn'              => $this->copies->runsOn($rules),
+            'labels'              => $this->pickableLabels($user),
+            'mailboxRuleSections' => $this->mailboxes->sections($user),
+        ];
+    }
+
+    /**
+     * What a person's filter may name (#1347): the rows of their merged label
+     * list, each as its first label, and their system labels. A copy names
+     * each mailbox's own label with the path (MailboxRules::writeCopy()).
+     *
+     * @return list<\App\Entity\Label\Label>
+     */
+    private function pickableLabels(User $user): array
+    {
+        return [...$this->labelRepository->findRoleLabelsForUser($user), ...$this->labelGroups->firstLabels($user)];
     }
 
     /**

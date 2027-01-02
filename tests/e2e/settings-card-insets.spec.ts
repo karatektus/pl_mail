@@ -105,6 +105,7 @@ const SECTIONS = [
     "encryption",
     "region",
     "appearance",
+    "custom-css",
     "layout",
     "notifications",
     "whats-new",

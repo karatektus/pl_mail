@@ -40,6 +40,7 @@ use App\Service\Mail\MailChangeRecorder;
 use App\Service\Mail\MailSenderRegistry;
 use App\Service\Mail\RawMessageResolver;
 use App\Service\Mail\SendAndArchive;
+use App\Service\Mail\SendsUnderWay;
 use App\Service\Mail\SendOutcomeNotifier;
 use App\Tests\Infrastructure\Messaging\Handler\ScriptedDeliverySender;
 use Doctrine\DBAL\Connection;
@@ -415,6 +416,7 @@ final class SendAndArchiveTest extends KernelTestCase
             $container->get(SendOutcomeNotifier::class),
             $container->get(SendAndArchive::class),
             new NullLogger(),
+            $container->get(SendsUnderWay::class),
         );
     }
 }

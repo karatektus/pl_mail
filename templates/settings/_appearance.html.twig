@@ -92,6 +92,8 @@
      data-settings--appearance-app-icons-url-value="{{ path('app_appearance_app_icons') }}"
      data-settings--appearance-logo-upload-url-value="{{ path('app_appearance_logo_upload') }}"
      data-settings--appearance-logo-remove-url-value="{{ path('app_appearance_logo_remove') }}"
+     data-settings--appearance-font-upload-url-value="{{ path('app_appearance_font_upload') }}"
+     data-settings--appearance-font-remove-url-value="{{ path('app_appearance_font_remove') }}"
      {# What a linked pl mark wears on a theme with no namesake colourway —
         LogoStyle::DEFAULT, read here rather than spelled in the script. #}
      data-settings--appearance-logo-default-value="{{ constant('App\\Domain\\Enum\\Theme\\LogoStyle::DEFAULT').value }}">
@@ -652,27 +654,70 @@
                 </div>
 
                 <div class="space-y-4">
-                    {# Four families, which is a segmented control's length, so it is
+                    {# Five families, which is a segmented control's length, so it is
                        one — matching every other short list on this page instead of
                        being the single <select> among them. Each option is drawn in
                        the face it names, which a <select> could not do for the
                        closed control and which makes the choice legible without
-                       reading the labels at all. #}
+                       reading the labels at all. On a
+                       phone they take two rows, as five in one leave no room for
+                       "Dickengleich".
+
+                       An uploaded font (#1378) is a sixth, `custom`, the way an
+                       uploaded logo is one more tile: drawn in its own face,
+                       which falls back to the face chosen underneath for what it
+                       lacks, exactly as Appearance::fontStack() writes it. Six
+                       take a wider strip, and still two rows of three on a phone. #}
+                    {% set _font = font_custom() %}
+                    {% set _families = enum('App\\Domain\\Enum\\Theme\\FontFamily').cases|map(family => {
+                        value: family.value,
+                        label: ('settings.appearance.typography.font.' ~ family.value)|trans,
+                        attrs: { 'css-vars': { '--app-font-family': family.stack }|json_encode },
+                        style: 'font-family:' ~ family.stack,
+                    }) %}
+                    {% if _font is not null %}
+                        {% set _ownStack = '"' ~ _font.family ~ '", ' ~ a.fontFamily.stack %}
+                        {% set _families = _families|merge([{
+                            value: constant('App\\Entity\\Embeddable\\Appearance::CUSTOM_FONT'),
+                            label: 'settings.appearance.typography.custom.name'|trans,
+                            attrs: { 'css-vars': { '--app-font-family': _ownStack }|json_encode },
+                            style: 'font-family:' ~ _ownStack,
+                        }]) %}
+                    {% endif %}
                     <div>
                         <span class="block text-xs font-medium text-ink-muted mb-1.5" id="font-family-label">
                             {{ 'settings.appearance.typography.family'|trans }}
                         </span>
-                        {{ seg.control('fontFamily', enum('App\\Domain\\Enum\\Theme\\FontFamily').cases|map(family => {
-                            value: family.value,
-                            label: ('settings.appearance.typography.font.' ~ family.value)|trans,
-                            attrs: { 'css-vars': { '--app-font-family': family.stack }|json_encode },
-                            style: 'font-family:' ~ family.stack,
-                        }), a.fontFamily.value, {
+                        {{ seg.control('fontFamily', _families, _font is not null and _font.worn ? constant('App\\Entity\\Embeddable\\Appearance::CUSTOM_FONT') : a.fontFamily.value, {
                             labelledby: 'font-family-label',
-                            width:      'max-w-md',
+                            width:      (_font is null ? 'max-w-md' : 'max-w-lg') ~ ' max-sm:grid-flow-row max-sm:grid-cols-3',
                             action:     'change->settings--appearance#applyVars',
                             data:       { 'settings--appearance-field': 'fontFamily' },
                         }) }}
+
+                        {# A font file of your own. Uploading it is choosing it; the
+                           pane reloads so the layout declares it. #}
+                        <div class="mt-3 flex flex-wrap items-center gap-2">
+                            <label class="inline-flex items-center gap-2 px-3 h-9 rounded-pane border border-line text-sm text-ink-muted hover:bg-hover cursor-pointer transition-colors">
+                                <i class="sym sym-upload text-xs" aria-hidden="true"></i>
+                                {{ (_font is null ? 'settings.appearance.typography.custom.upload' : 'settings.appearance.typography.custom.replace')|trans }}
+                                <input type="file" accept=".woff2,.woff,.ttf,.otf,font/woff2,font/woff,font/ttf,font/otf" class="sr-only"
+                                       data-settings--appearance-target="fontUploadInput"
+                                       data-action="change->settings--appearance#uploadFont">
+                            </label>
+                            {% if _font is not null %}
+                                <button type="button"
+                                        class="inline-flex items-center gap-2 px-3 h-9 rounded-pane text-sm text-ink-muted hover:bg-hover cursor-pointer transition-colors"
+                                        data-action="click->settings--appearance#removeFont">
+                                    <i class="sym sym-delete text-xs" aria-hidden="true"></i>
+                                    {{ 'settings.appearance.typography.custom.remove'|trans }}
+                                </button>
+                                {% if _font.name is not null %}
+                                    <span class="text-xs text-ink-faint truncate max-w-full" data-font-custom-name>{{ _font.name }}</span>
+                                {% endif %}
+                            {% endif %}
+                        </div>
+                        <p class="mt-1.5 text-xs text-ink-faint">{{ 'settings.appearance.typography.custom.help'|trans }}</p>
                     </div>
 
                     <label class="block">

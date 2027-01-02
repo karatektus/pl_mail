@@ -99,4 +99,13 @@ final class AppVersionTest extends TestCase
 
         self::assertSame('development', $version->label());
     }
+
+    /** Where Copy for AI sends an AI to read the code (#1304). */
+    public function testTheSourceIsTheCommitElseTheReleaseElseTheMainBranch(): void
+    {
+        self::assertSame('3172438c0ffee', new AppVersion('v0.6.0', '3172438c0ffee', '/nonexistent')->sourceRef());
+        self::assertSame('v0.6.0', new AppVersion('v0.6.0-31-g55d3db5', null, '/nonexistent')->sourceRef());
+        self::assertSame('v0.6.0', new AppVersion('0.6.0', null, '/nonexistent')->sourceRef());
+        self::assertSame('main', new AppVersion(null, null, '/nonexistent')->sourceRef());
+    }
 }

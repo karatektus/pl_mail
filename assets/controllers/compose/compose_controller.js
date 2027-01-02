@@ -18,6 +18,7 @@ import {
 import { InlineImageEditor } from "../../compose/image_editor.js";
 import { IMAGE_HEAD_BYTES, imageDimensions } from "../../compose/image_dimensions.js";
 import { ORIGINAL_CHOICE, dataUrl, editSignature, hasEdits, noEdits, readEdits, renderImage } from "../../compose/image_edit.js";
+import { HISTORY_QUOTE } from '../../quote_markup.js';
 
 /**
  * The compose window is the only place a send is announced, and the only place
@@ -1779,7 +1780,7 @@ export default class extends Controller {
         // [data-quoted] is what buildQuotedHtml emits today; the other two
         // match drafts saved before that marker existed.
         const quoted = Array.from(editor.querySelectorAll(
-            ':scope > [data-quoted], :scope > blockquote, :scope > div[style*="border-top"]',
+            `:scope > [data-quoted], :scope > ${HISTORY_QUOTE}, :scope > div[style*="border-top"]`,
         ));
 
         if (quoted.length === 0) {
@@ -2073,7 +2074,7 @@ export default class extends Controller {
      */
     _dropEmptiedQuote(event) {
         const box = event.target instanceof Element ? event.target.closest('[data-quote-wrapped]') : null;
-        const quote = box?.querySelector(':scope > [data-quoted], :scope > blockquote, :scope > div[style*="border-top"]') ?? null;
+        const quote = box?.querySelector(`:scope > [data-quoted], :scope > ${HISTORY_QUOTE}, :scope > div[style*="border-top"]`) ?? null;
 
         if (null === quote || null !== quote.querySelector('img, [data-quote-sealed]') || '' !== quote.textContent.trim()) {
             return;
@@ -2751,7 +2752,7 @@ export default class extends Controller {
 
             // A quote is no more writeable than the signature is: landing at
             // the end of a quoted reply is the same bug wearing a hat.
-            if (null === child.closest('[data-quote-wrapped], [data-quoted], blockquote')) {
+            if (null === child.closest(`[data-quote-wrapped], [data-quoted], ${HISTORY_QUOTE}`)) {
                 space = child;
             }
         }
@@ -3509,6 +3510,7 @@ export default class extends Controller {
         }
 
         let exists = true;
+        let sent   = false;
 
         try {
             const response = await fetch(`/compose/draft-exists/${id}`, {
@@ -3517,7 +3519,10 @@ export default class extends Controller {
 
             // Anything but an answer is not one: the window stays.
             if (true === response.ok) {
-                exists = false !== (await response.json()).exists;
+                const answer = await response.json();
+
+                exists = false !== answer.exists;
+                sent   = true === answer.sent;
             }
         } catch {
             return;
@@ -3529,21 +3534,37 @@ export default class extends Controller {
             return;
         }
 
-        this._draftIsGone();
+        this._draftIsGone(sent);
+    }
+
+    /** Whether a message this window had open has been sent; false when it cannot tell. */
+    async _wasSent(id) {
+        try {
+            const response = await fetch(`/compose/draft-exists/${id}`, {
+                headers: { 'X-Requested-With': 'fetch' },
+            });
+
+            return true === response.ok && true === (await response.json()).sent;
+        } catch {
+            return false;
+        }
     }
 
     /**
-     * The draft behind this window has been deleted somewhere else. The window
-     * goes with it, unless there is writing in it the server never had: that
-     * exists nowhere but on this screen, so it is kept and saved as a new
-     * draft.
+     * The draft behind this window has been deleted somewhere else, or sent.
+     * The window goes with it, unless there is writing in it the server never
+     * had: that exists nowhere but on this screen, so it is kept and saved as
+     * a new draft.
      */
-    _draftIsGone() {
+    _draftIsGone(sent = false) {
         const id = this._messageId();
 
         if (false === this._hasUnsavedWriting()) {
-            showToast(this._t('deletedElsewhere', 'This draft was deleted somewhere else.'));
-            this._removeWindow(id);
+            showToast(true === sent
+                ? this._t('sentElsewhere', 'This message has been sent.')
+                : this._t('deletedElsewhere', 'This draft was deleted somewhere else.'));
+            // A sent message keeps its place in the conversation.
+            this._removeWindow(true === sent ? null : id);
 
             return;
         }
@@ -3573,18 +3594,22 @@ export default class extends Controller {
             this.attachmentsTarget.innerHTML = '';
         }
 
-        showToast(this._t('deletedElsewhereKept', 'This draft was deleted somewhere else. Your text is saved as a new draft.'));
+        showToast(true === sent
+            ? this._t('sentElsewhereKept', 'This message had already been sent. What you wrote is saved as a new draft.')
+            : this._t('deletedElsewhereKept', 'This draft was deleted somewhere else. Your text is saved as a new draft.'));
         this._scheduleAutosave();
     }
 
-    /** Take the window away, and the row its draft had in the conversation. */
+    /** Take the window away, and the row its draft had in the conversation; null leaves the row. */
     _removeWindow(id) {
         clearTimeout(this.#autosaveTimer);
         this._unsaved = false;
 
         const frame = this.element.closest('turbo-frame');
 
-        document.getElementById(`thread_message_${id}`)?.remove();
+        if (null !== id) {
+            document.getElementById(`thread_message_${id}`)?.remove();
+        }
 
         if (null !== frame) {
             frame.innerHTML = '';
@@ -3839,8 +3864,9 @@ export default class extends Controller {
                 // costs nothing and must not be interrupted.
                 this._unsaved = false;
             } else if (404 === response.status && null !== this._messageId()) {
-                // Deleted elsewhere, and this save is how the window found out.
-                this._draftIsGone();
+                // Deleted elsewhere, or sent underneath the window, and this
+                // save is how the window found out: it asks which (#1393).
+                this._draftIsGone(await this._wasSent(this._messageId()));
             } else {
                 throw new Error('Server error');
             }
@@ -4023,7 +4049,7 @@ export default class extends Controller {
         // marked the quote with data-quoted. A blockquote in the signature is
         // the signature's, and goes with it below only while it is untouched.
         clone.querySelectorAll(
-            '[data-quote-wrapped], [data-quoted], blockquote:not([data-pl-signature] blockquote), div[style*="border-top"], div[style*="font-size:0.85em"]',
+            `[data-quote-wrapped], [data-quoted], ${HISTORY_QUOTE}:not([data-pl-signature] blockquote), div[style*="border-top"], div[style*="font-size:0.85em"]`,
         ).forEach((node) => node.remove());
 
         // The signature is dropped for the same reason the quote is: it is not
@@ -4898,7 +4924,7 @@ export default class extends Controller {
         }
 
         return null !== this.bodyTarget.querySelector(
-            '[data-quote-wrapped], [data-quoted], blockquote, div[style*="border-top"]',
+            `[data-quote-wrapped], [data-quoted], ${HISTORY_QUOTE}, div[style*="border-top"]`,
         );
     }
 
@@ -6344,7 +6370,7 @@ export default class extends Controller {
      * else's message or to the settings, and are not this draft's to cut.
      */
     _editableImage(image) {
-        if (null !== image.closest('[data-quoted], [data-quote-wrapped], blockquote, [data-pl-signature]')) {
+        if (null !== image.closest(`[data-quoted], [data-quote-wrapped], ${HISTORY_QUOTE}, [data-pl-signature]`)) {
             return false;
         }
 

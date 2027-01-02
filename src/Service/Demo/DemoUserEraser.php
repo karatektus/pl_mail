@@ -6,6 +6,8 @@ namespace App\Service\Demo;
 
 use App\Domain\Helper\AppIconStorage;
 use App\Domain\Helper\AvatarStorage;
+use App\Domain\Helper\CustomFontStorage;
+use App\Domain\Helper\CustomLogoStorage;
 use App\Domain\Helper\SignatureStorage;
 use App\Entity\User\User;
 use App\Repository\User\User\UserRepository;
@@ -46,7 +48,9 @@ final readonly class DemoUserEraser
         private AvatarStorage          $avatars,
         private SignatureStorage       $signatures,
         private AppIconStorage         $appIcons,
-        private UserRepository $userRepository,
+        private CustomLogoStorage      $customLogos,
+        private CustomFontStorage      $customFonts,
+        private UserRepository         $userRepository,
     ) {
     }
 
@@ -91,6 +95,8 @@ final readonly class DemoUserEraser
         $this->avatars->deleteAllFor((string) $user->id);
         $this->signatures->deleteAllFor((string) $user->id);
         $this->appIcons->deleteAllFor((string) $user->id);
+        $this->customLogos->deleteAllFor((string) $user->id);
+        $this->customFonts->deleteAllFor((string) $user->id);
 
         $this->entityManager->remove($user);
         $this->entityManager->flush();

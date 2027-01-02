@@ -137,6 +137,23 @@ account:
         smtp: SMTP
     updated: '계정을 수정했습니다.'
 admin:
+    default_look:
+        heading: '기본 모양'
+        intro: '새 계정이 처음 갖는 모양입니다: 테마, 색상, 배경, 메일 목록, CSS. 이후 각자 바꿀 수 있습니다. 기존 계정의 모양은 그대로이며, ''설정 → 화면 표시''에서 기본값으로 복원하면 메일 목록과 CSS를 제외한 이 모양이 적용됩니다.'
+        state:
+            set: '새 계정은 여기에 저장된 모양으로 시작합니다.'
+            none: '새 계정은 plMail 자체 모양으로 시작합니다.'
+        use_mine: '내 모양 사용'
+        replace_confirm: '기본 모양을 CSS까지 포함해 내 것으로 바꿀까요?'
+        forget: 'plMail 자체 모양으로 되돌리기'
+        forget_confirm: '기본 모양과 해당 CSS를 제거할까요?'
+        saved:
+            mine: '저장했습니다. 새 계정은 내 모양으로 시작합니다.'
+            forget: '새 계정은 다시 plMail 자체 모양으로 시작합니다.'
+            css: 'CSS를 저장했습니다. 새 계정에 적용됩니다.'
+        css:
+            heading: '새 계정용 CSS'
+            intro: '각 새 계정의 ''설정 → 사용자 지정 CSS''에 복사됩니다. ''내 모양 사용''을 누르면 내 CSS가 여기에 들어갑니다.'
     mailboxes:
         key:
             heading: '암호화 키'
@@ -1137,6 +1154,7 @@ admin:
         page: 페이지
         refresh: 새로고침
     nav:
+        default_look: '기본 모양'
         mailboxes: 메일함
         group:
             admin: 관리
@@ -1409,6 +1427,7 @@ admin:
         label: '관리 검색'
         placeholder: '페이지 찾기…'
         keywords:
+            default_look: '테마 모양 css 새 계정 디자인 브랜드'
             mailboxes: '공유 메일함 팀 정보 지원 접근 구성원 권한 읽기 정리 보내기 대리 발송 관리 shared mailboxes'
             groups: '팀 부서 구성원 사용자 sso 클레임 groups'
             policies: '정책 잠금 제한 기능 권한 허용 거부 oauth 메일함 한도 policies'
@@ -2493,6 +2512,10 @@ compose:
     status:
         deleted_elsewhere: "이 임시 메일은 다른 곳에서 삭제되었습니다."
         deleted_elsewhere_kept: "이 임시 메일은 다른 곳에서 삭제되었습니다. 작성한 내용은 그대로 있으며 새 임시 메일로 저장됩니다. 첨부파일은 사라졌으니 필요하면 다시 추가하세요."
+        sent_elsewhere: '이 메시지를 보냈습니다.'
+        sent_elsewhere_kept: '이 메시지는 이미 보낸 메시지입니다. 작성한 내용은 새 임시 메일로 저장되었습니다. 첨부파일은 포함되지 않으니 필요하면 다시 추가하세요.'
+        being_sent: '이 메시지를 보내는 중입니다'
+        being_sent_hint: '몇 초 후 임시 메일에서 사라집니다.'
         fetching: '가져오는 중…'
         pending_many: '저장할 글자가 %count%자 남았습니다.'
         pending_one: '저장할 글자가 1자 남았습니다.'
@@ -2667,6 +2690,7 @@ compose:
         cancel: '계속 작성'
         continue: '그래도 보내기'
         title: '이 메일을 보낼까요?'
+    quote_lines: '인용'
     read_receipt: '읽음 확인 요청'
     recipient_required: '받는 사람을 한 명 이상 입력하세요.'
     redo: '다시 실행'
@@ -3110,6 +3134,7 @@ form:
         hint: 'PNG, JPEG, GIF 또는 WebP'
     select:
         no_results: '검색 결과가 없습니다.'
+    back: '뒤로'
     cancel: 취소
     submit: 저장
 confirm_dialog:
@@ -3341,6 +3366,7 @@ label:
         color: 색상
         delete: '라벨 삭제'
         delete_hint: '모든 계정에서 이 라벨과 하위 라벨을 삭제합니다. 메일과 다른 라벨은 그대로 유지됩니다.'
+        delete_hint_mailbox: '삭제하면 %account%에서 이 라벨과 그 아래의 라벨이 모두 제거됩니다. 다른 메일함에 있는 같은 이름의 라벨은 남습니다. 이 라벨이 붙은 메일은 다른 라벨을 유지하며 삭제되지 않습니다.'
         edit_title: '라벨 수정'
         name: 이름
         no_color: 없음
@@ -3373,7 +3399,27 @@ label:
     menu:
         create: '새로 만들기'
         empty: '아직 라벨이 없습니다.'
+    move_folders:
+        body: '“%name%”은(는) 이 계정들에서 아직 폴더가 아닙니다. 메일을 그곳으로 옮기면 메일 서버에 폴더가 만들어집니다:'
+        create: '폴더 만들고 이동'
+        failed: '%account%에 폴더를 만들 수 없습니다: %error%'
+        hint: '다른 메일 앱에서도 폴더가 보입니다. 최상위 또는 상위 항목의 폴더 안에 만들어집니다.'
+        skip: '있는 곳만 이동'
+        title: '폴더를 만들까요?'
     remove_filter: '‘%name%’ 필터 삭제'
+    row:
+        color: '내 목록에서의 색'
+        color_help: '나에게만 적용됩니다. 각 메일함의 라벨 색은 그대로입니다.'
+        color_labels: '라벨 자체 색'
+        edit_member: '편집'
+        hidden: '내 목록에서 숨기기'
+        hidden_help: '나에게만 적용됩니다. 설정 → 라벨에서 다시 표시할 수 있습니다.'
+        members: '이 라벨이 있는 메일함'
+        open: '내 색과 숨기기…'
+        saved: '내 목록에 저장했습니다.'
+        shown: '다시 목록에 표시합니다.'
+        title: '내 목록의 라벨'
+        yours: '내 라벨(아직 메일함 없음)'
     updated: '라벨을 수정했습니다.'
     visibility:
         hidden: '라벨을 숨겼습니다.'
@@ -4105,6 +4151,21 @@ session:
         sign_in_new_tab: '새 탭에서 로그인'
         reload: '이 페이지 새로고침'
 settings:
+    custom_css:
+        heading: '사용자 지정 CSS'
+        subheading: 'plMail의 CSS 뒤에 추가되는 나만의 CSS입니다. 나에게만 보입니다.'
+        warning: '신뢰할 수 있는 CSS만 붙여넣으세요. plMail의 일부를 숨기거나 위장할 수 있습니다. 이 페이지는 항상 해당 CSS 없이 열리므로 여기(/settings/custom-css)로 돌아와 제거할 수 있습니다.'
+        save: '저장'
+        saved: '저장했습니다. 다른 페이지를 열면 확인할 수 있습니다.'
+        copy_for_ai: 'AI용으로 복사'
+        copied: '복사했습니다. AI에 붙여넣고 끝에 바꾸고 싶은 내용을 적으세요.'
+        ai_hint: '''AI용으로 복사''는 AI가 이 CSS를 작성하는 데 필요한 내용(규칙, 내 색상과 설정, 위의 CSS, GitHub에 있는 plMail 코드 링크)을 복사합니다. AI가 링크를 열 수 있어야 합니다. 메일이나 계정의 내용은 포함되지 않습니다.'
+        insert_default: '이 서버의 기본 CSS 삽입'
+        copy_by_hand: '브라우저가 복사를 허용하지 않았습니다. 여기에서 텍스트를 복사하세요:'
+        error:
+            too_long: '너무 깁니다. 최대 64KB입니다.'
+            not_text: '일반 텍스트가 아닙니다.'
+            loads: '여기서는 CSS가 아무것도 불러올 수 없습니다. @import와 url()을 제거하세요(url(data:…)는 가능).'
     synced_only:
         turn_on: "켜기"
         turn_off: "끄기"
@@ -4482,7 +4543,7 @@ settings:
             icon: 클립
             label: 첨부파일
         avatars:
-            hint: '사진이 없으면 한글 이름은 두 글자까지, 그 밖의 이름은 첫 글자를 표시합니다. 끄면 선택용 빈 원만 남습니다.'
+            hint: '사진이 없으면 한글 이름은 두 글자까지, 그 밖의 이름은 첫 글자를 표시합니다. 끄면 작은 사각형 체크박스가 됩니다.'
             label: '발신자 아이콘'
         content:
             heading: 내용
@@ -4743,8 +4804,18 @@ settings:
             subheading: '전체 화면에 적용할 색상 모드입니다.'
             system: 시스템
         typography:
+            custom:
+                error_missing: '파일이 도착하지 않았습니다. 글꼴 파일을 골라 다시 시도하세요.'
+                error_size: '이 글꼴은 10MB보다 큽니다. 중국어·일본어·한국어를 모두 담은 글꼴도 보통 더 작으니 WOFF2 버전을 써 보세요.'
+                error_type: '이 파일은 plMail이 쓸 수 있는 글꼴이 아닙니다. 모음 파일이 아닌 WOFF2, WOFF, TTF, OTF 글꼴 하나여야 합니다.'
+                help: '화면에 쓸 나만의 글꼴 파일: WOFF2, WOFF, TTF, OTF, 최대 10MB. 이 서버에서 나에게만 전달됩니다. 휴대폰 앱은 그 전에 고른 글꼴을 그대로 씁니다.'
+                name: '내 글꼴'
+                remove: '내 글꼴 삭제'
+                replace: '내 글꼴 바꾸기'
+                upload: '글꼴 업로드…'
             family: 글꼴
             font:
+                google_sans: 'Google Sans'
                 grotesk: 고딕체
                 monospace: 고정폭
                 serif: 명조체
@@ -4838,7 +4909,6 @@ settings:
         add_action: '작업 추가'
         add_condition: '조건 추가'
         add_group: '그룹 추가'
-        all_accounts: '모든 계정'
         count: '필터 %count%개'
         count_capped: '기존 메일 %count%통 이상 일치'
         count_error: '필터 설정 미완료'
@@ -4941,6 +5011,9 @@ settings:
             queued: '대기 중…'
             running: '적용 중 · 현재 %count%통'
         run_confirm: '‘%name%’ 필터를 기존 메일에도 적용할까요? 많은 메일이 한꺼번에 이동하거나 라벨이 바뀔 수 있습니다.'
+        runs_nowhere: '적용되는 곳 없음'
+        runs_on: '적용 대상'
+        runs_on_help: '체크한 각 메일함에서 사본이 동작합니다. 다른 사람이 필터를 관리하는 메일함은 표시되지 않습니다.'
         saved: '필터를 저장했습니다.'
         spam_rule_name: '스팸 · %sender%'
         stop: '이 필터 적용 후 중지'
@@ -5360,7 +5433,18 @@ settings:
             hint: '계정별 폴더를 통합 라벨 목록에도 표시합니다. 계정별 보기에서는 이미 각 계정 아래에 모두 표시되므로 통합 목록에만 적용됩니다.'
             title: '라벨 목록의 폴더'
         heading: 라벨
+        hidden_rows:
+            show: '표시'
+            title: '내 목록에서 숨긴 라벨'
         hide: '라벨 숨기기'
+        listing:
+            apart: '따로'
+            apart_hint: '각 메일함의 라벨을 라벨 섹션에 메일함 이름과 함께 표시합니다.'
+            by_account: '계정별'
+            by_account_hint: '각 계정의 라벨을 그 계정 아래 폴더 옆에 표시합니다. 라벨 섹션에는 계정이 없는 라벨만 남습니다.'
+            title: '라벨 표시 방식'
+            together: '합쳐서'
+            together_hint: '받은편지함의 모든 메일함에 걸쳐 라벨 이름마다 한 줄. 열면 모두의 메일을 보여 줍니다.'
         seg:
             'off': 끔
             'on': 켬
@@ -5415,6 +5499,7 @@ settings:
             add_label: '보낸 사람 추가'
             clear: '모두 삭제'
             clear_confirm: '{1}이 발신자의 이미지를 항상 표시하도록 한 설정을 해제할까요?|]1,Inf[발신자 %count%명 모두의 이미지 항상 표시 설정을 해제할까요?'
+            count: '{1}발신자 %count%명|]1,Inf[발신자 %count%명'
             domain: '%domain%의 모든 발신자'
             empty: '등록된 발신자가 없습니다. 메일에서 ‘이 발신자의 이미지 항상 표시’를 누르면 여기에 추가됩니다.'
             heading: '이미지를 항상 표시할 발신자'
@@ -5490,6 +5575,8 @@ settings:
         inbox_none: '공유 메일함 아래에만 표시'
         inbox_off: '이 메일함의 메일이 더 이상 내 받은편지함에 표시되지 않습니다'
         inbox_on: '이제 이 메일함의 메일이 내 받은편지함에 표시됩니다'
+        labels_off: '더 이상 라벨을 함께 표시하지 않습니다'
+        labels_on: '이제 라벨을 함께 표시합니다'
         moved: '순서를 저장했습니다'
         nickname: '내가 부를 이름'
         nickname_help: '비워 두면 소유자가 정한 이름을 씁니다. 나에게만 보입니다.'
@@ -5499,6 +5586,7 @@ settings:
         sender_name_help:
             as: '이 메일함에서 보낸 메일에 받는 사람이 보게 되는 이름입니다. 비워 두면 메일함 이름을 씁니다.'
             on_behalf: '‘%name%(메일함 대리)’로 표시됩니다. 비워 두면 내 이름을 씁니다.'
+        show_labels: '이 메일함의 라벨을 내 라벨과 함께 표시'
         signature: '내 서명'
         signature_help: '이 메일함에서 메일을 쓸 때 사용합니다. 비워 두면 메일함의 서명을 씁니다.'
         signature_placeholder: '메일함의 서명'
@@ -5560,6 +5648,7 @@ settings:
         show_hint: '끄면 업데이트 후 안내가 열리지 않고 상단의 ? 아이콘에도 점이 표시되지 않습니다. 변경 내역은 ? → 새로운 기능에서 확인할 수 있습니다.'
         subheading: '업데이트 후에 표시할 안내를 선택하세요.'
     nav:
+        custom_css: '사용자 지정 CSS'
         accounts: 계정
         ai: 도우미
         aliases: 별칭
@@ -5609,6 +5698,7 @@ settings:
         hint_open: 열기
         keyword: 키워드
         keywords:
+            custom_css: 'css 스타일 스타일시트 테마 디자인 사용자 지정 ai 코드'
             accent: '색상 색깔 강조'
             accounts: 'IMAP SMTP POP3 JMAP 서버 추가 편지함 메일함 계정 수신 발신 지메일 아웃룩 별명 이름 변경'
             ai: 'AI 인공지능 요약 작성 도움 모델 번역'
@@ -6227,6 +6317,8 @@ thread_row:
         unavailable: '메일 서비스에 연결할 수 없어 보내지 못했습니다'
     remove_label: '%label% 라벨 제거'
     scheduled: '%when% 발송 예약'
+    sending: '보내는 중…'
+    draft_count: '임시 메일 %count%개'
     select: 선택
     sheet:
         label: '이 대화에서 가능한 작업'

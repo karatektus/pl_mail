@@ -348,15 +348,28 @@ test.describe("settings — message list", () => {
         await expect(row).toBeVisible();
         expect(await cssVar(page, "--list-avatar-hide")).toBe("1");
 
-        const box = await row.locator("[data-row-avatar-face]").boundingBox();
+        const face = row.locator("[data-row-avatar-face]");
+        const tick = row.locator("[data-row-tick]");
+        const box = (await face.boundingBox())!;
+        const toolbar = (await page.locator('[data-mail--list-toolbar-target="checkboxBtn"]').boundingBox())!;
 
-        expect(box).not.toBeNull();
-        expect(box!.width).toBeGreaterThanOrEqual(30);
-        expect(box!.height).toBeGreaterThanOrEqual(30);
+        // The toolbar's checkbox, in its size and its column.
+        expect(box.width).toBeCloseTo(toolbar.width, 0);
+        expect(box.height).toBeCloseTo(toolbar.height, 0);
+        expect(Math.abs(box.x - toolbar.x)).toBeLessThanOrEqual(1);
+        expect(await face.evaluate((el) => getComputedStyle(el).borderRadius)).toBe("4px");
 
         await settled(page);
-        await row.locator("[data-thread-select]").check({ force: true });
+
+        // Hovered it is still an empty box: a tick there would read as ticked.
+        await row.locator("[data-row-select]").hover();
+        await settled(page);
+        await expect(tick).toHaveCSS("opacity", "0");
+
+        // The click lands well outside the box, where the disc used to be.
+        await page.mouse.click(box.x + box.width + 7, box.y - 7);
         await expect(row.locator("[data-thread-select]")).toBeChecked();
+        await expect(tick).toHaveCSS("opacity", "1");
         await row.locator("[data-thread-select]").uncheck({ force: true });
     });
 

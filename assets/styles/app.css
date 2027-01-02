@@ -5642,6 +5642,53 @@ html {
     box-shadow: none;
 }
 
+/* ═══ The iPhone Home Screen app's top edge (#1307) ═════════════════════════
+   Since iOS 26 a Home Screen web app gets a system blur over the status bar
+   and the first hundred-odd points of the page, unless WebKit finds a fixed
+   or sticky element at the top edge: it hit-tests the top centre, 4px down,
+   and wants a box at least 90% of the width and more than 10px tall. It then
+   fills the status bar with that box's computed background-color and drops
+   the blur. Our top bar is in the flow, inside the shell's padding, so
+   nothing qualified: the top bar sat blurred until a menu (fixed) opened.
+
+   The strip declares the colour and paints nothing. `background-clip: text`
+   on an empty box draws no background, but the computed background-color is
+   still what WebKit reads (boxes over 10px by 10px skip pixel sampling). An
+   earlier version painted the wallpaper behind the top bar instead; that
+   needed the scrim, the photo's `cover` sizing and a way out of the phone's
+   reading view, where it sat over the message toolbar, and still showed a
+   seam wherever any of those differed. A strip that paints nothing has no
+   seam to show.
+
+   The colour is the theme's surface, the same one the installed app's
+   theme-color uses on Android and desktop (appearance_app_theme_colours).
+   Every layout: the card layout's top bar is in the flow too. Top of the
+   stack, so a dialog or menu opening over it does not take the edge away and
+   hand it back on close; pointer-events none, so it never takes a tap.
+
+   (display-mode: standalone) because a Safari tab has no such blur, and
+   (pointer: coarse) keeps a desktop installed app out of it, where the strip
+   would be harmless but pointless. */
+[data-ios-top] {
+    display: none;
+}
+
+@media (display-mode: standalone) and (pointer: coarse) {
+    [data-ios-top] {
+        display: block;
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 12px;
+        z-index: 2147483647;
+        pointer-events: none;
+        background-color: rgb(var(--rgb-surface));
+        -webkit-background-clip: text;
+        background-clip: text;
+    }
+}
+
 /* ═══ The installed app without a title bar (#589) ══════════════════════════
    `html.app-titlebar` is set in app.html.twig while the installed app runs in
    window-controls-overlay: the reader hid Chrome's title bar, the page now
@@ -6217,6 +6264,51 @@ html:not(.sidebar-rail) body:not(.cursor-col-resize)
     }
 }
 
+/* ═══ Google Sans ══════════════════════════════════════════════════════════
+   The one interface typeface the app ships (SIL Open Font License 1.1,
+   assets/fonts/google-sans-OFL.txt), for people who pick it under Appearance
+   → Typeface. See App\Domain\Enum\Theme\FontFamily.
+
+   Declaring a face downloads nothing: a browser fetches a slice when text in
+   that family needs it. So everybody else pays for these few lines and no
+   more. The slices are the ones Google Fonts serves, for the scripts the
+   interface is translated into that this font has; Chinese, Japanese and
+   Korean fall through to the system's own.
+
+   Its ligatures are off: they join the two t's of "Settings", which reads as
+   a flourish in a heading and as a smudge at the interface's 12 and 14px.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+@font-face {
+    font-family: 'Google Sans';
+    font-style: normal;
+    font-weight: 400 700;
+    font-feature-settings: 'liga' 0;
+    font-display: swap;
+    src: url('../fonts/google-sans.latin.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+    font-family: 'Google Sans';
+    font-style: normal;
+    font-weight: 400 700;
+    font-feature-settings: 'liga' 0;
+    font-display: swap;
+    src: url('../fonts/google-sans.latin-ext.woff2') format('woff2');
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+    font-family: 'Google Sans';
+    font-style: normal;
+    font-weight: 400 700;
+    font-feature-settings: 'liga' 0;
+    font-display: swap;
+    src: url('../fonts/google-sans.cyrillic.woff2') format('woff2');
+    unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
 /* ═══ Emoji ════════════════════════════════════════════════════════════════
    Noto Color Emoji (SIL Open Font License 1.1 — assets/fonts/OFL.txt),
    vendored rather than linked: this app makes no runtime request to a CDN,
@@ -6683,20 +6775,20 @@ html {
 
 /* The toolbar's sizes, drawn as the em they are sent as (FONT_SIZES in
    compose_toolbar_controller.js), in px so one inside another does not multiply. */
-[data-compose--compose-toolbar-target="editor"] font[size="1"]:not([data-quoted] *, blockquote *),
-[data-compose--compose-toolbar-target="editor"] span[style*="font-size: x-small"]:not([data-quoted] *, blockquote *) {
+[data-compose--compose-toolbar-target="editor"] font[size="1"]:not([data-quoted] *, blockquote:not([data-pl-quote], [style*="0 0 0 40px"]) *),
+[data-compose--compose-toolbar-target="editor"] span[style*="font-size: x-small"]:not([data-quoted] *, blockquote:not([data-pl-quote], [style*="0 0 0 40px"]) *) {
     font-size: 11.2px !important;
 }
-[data-compose--compose-toolbar-target="editor"] font[size="3"]:not([data-quoted] *, blockquote *),
-[data-compose--compose-toolbar-target="editor"] span[style*="font-size: medium"]:not([data-quoted] *, blockquote *) {
+[data-compose--compose-toolbar-target="editor"] font[size="3"]:not([data-quoted] *, blockquote:not([data-pl-quote], [style*="0 0 0 40px"]) *),
+[data-compose--compose-toolbar-target="editor"] span[style*="font-size: medium"]:not([data-quoted] *, blockquote:not([data-pl-quote], [style*="0 0 0 40px"]) *) {
     font-size: 14px !important;
 }
-[data-compose--compose-toolbar-target="editor"] font[size="5"]:not([data-quoted] *, blockquote *),
-[data-compose--compose-toolbar-target="editor"] span[style*="font-size: x-large"]:not([data-quoted] *, blockquote *) {
+[data-compose--compose-toolbar-target="editor"] font[size="5"]:not([data-quoted] *, blockquote:not([data-pl-quote], [style*="0 0 0 40px"]) *),
+[data-compose--compose-toolbar-target="editor"] span[style*="font-size: x-large"]:not([data-quoted] *, blockquote:not([data-pl-quote], [style*="0 0 0 40px"]) *) {
     font-size: 18.2px !important;
 }
-[data-compose--compose-toolbar-target="editor"] font[size="6"]:not([data-quoted] *, blockquote *),
-[data-compose--compose-toolbar-target="editor"] span[style*="font-size: xx-large"]:not([data-quoted] *, blockquote *) {
+[data-compose--compose-toolbar-target="editor"] font[size="6"]:not([data-quoted] *, blockquote:not([data-pl-quote], [style*="0 0 0 40px"]) *),
+[data-compose--compose-toolbar-target="editor"] span[style*="font-size: xx-large"]:not([data-quoted] *, blockquote:not([data-pl-quote], [style*="0 0 0 40px"]) *) {
     font-size: 25.2px !important;
 }
 
@@ -6957,25 +7049,73 @@ html {
    Not `display: none`: the disc IS the row's checkbox — the real input is
    sr-only behind it, and every bulk action in the toolbar reads it — so hiding
    it would take selection away along with the colour. An overlay in the same
-   slot covers the tone and the initial and leaves a plain outlined circle
-   behind, so the row keeps its geometry and its click target. The check
-   overlay is a SIBLING of this element and painted after it, so a selected or
-   hovered row still shows its tick.
+   slot covers the tone and the initial, and the slot shrinks to the toolbar's
+   own checkbox (#1368): a 1rem square in the same colours. `--list-avatar-hide`
+   is 0 or 1, so the sizes are worked out from it, and with the discs on they
+   come to what the utilities on the element already say. The dense one-line
+   row below has sizes of its own.
+
+   The label keeps the disc's height, so a row is as tall either way, and its
+   ::before keeps the disc's width for the pointer.
 */
-[data-row-avatar-face] {
+[data-swipe-content] {
+    --row-box: calc(2.25rem - var(--list-avatar-hide) * 1.25rem);
+    --row-box-radius: calc(1.125rem - var(--list-avatar-hide) * 0.875rem);
+}
+
+[data-row-select] {
+    display: grid;
+    place-items: center;
+    width: var(--row-box);
+    height: 2.25rem;
+}
+
+[data-row-select]::before {
+    content: "";
+    position: absolute;
+    inset: 0 calc(var(--list-avatar-hide) * -0.625rem);
+}
+
+[data-row-avatar-face],
+[data-row-tick] {
+    grid-area: 1 / 1;
     position: relative;
+    inset: auto;
+    width: var(--row-box);
+    height: var(--row-box);
+    border-radius: var(--row-box-radius);
+}
+
+[data-row-tick] > i {
+    font-size: calc(0.75rem - var(--list-avatar-hide) * 0.125rem);
 }
 
 [data-row-avatar-face]::after {
     content: "";
     position: absolute;
     inset: 0;
-    border-radius: 9999px;
-    background-color: rgb(var(--rgb-surface));
-    box-shadow: inset 0 0 0 1px rgb(var(--rgb-line) / 0.45);
+    border: 1px solid rgb(var(--rgb-field-border) / var(--field-border-alpha));
+    border-radius: inherit;
+    /* The field's fill is see-through, and the disc is behind it. */
+    background: linear-gradient(rgb(var(--rgb-field) / var(--field-alpha)) 0 0) rgb(var(--rgb-surface));
     opacity: var(--list-avatar-hide);
-    transition: opacity 150ms;
+    transition: opacity 150ms, border-color 100ms;
     pointer-events: none;
+}
+
+/* A disc turns into a tick under the pointer, to say it can be ticked. A box
+   says so by itself, and a tick in it would read as ticked: only its edge
+   answers, like the toolbar's. */
+[data-row-select]:hover input:not(:checked) ~ [data-row-avatar-face] {
+    opacity: var(--list-avatar-hide);
+
+    &::after {
+        border-color: rgb(var(--rgb-accent));
+    }
+}
+
+[data-row-select]:hover input:not(:checked) ~ [data-row-tick] {
+    opacity: calc(1 - var(--list-avatar-hide));
 }
 
 /*
@@ -7371,11 +7511,9 @@ html[data-list-star="always"] [data-row-star] {
 /*
    The dense one-line row (#1291): 28px with its hairline.
 
-   The padding was never what made a Compact row 41px. The sender disc was, and
-   switched off it kept its size and drew an empty circle. So Dense shrinks
-   what stands in the row, and the row follows: a 20px disc, or with the discs
-   off a 14px square box. `--list-avatar-hide` is 0 or 1, so the box is worked
-   out from the property that already says which of the two is asked for.
+   The padding was never what made a Compact row 41px. The sender disc was. So
+   Dense shrinks what stands in the row, and the row follows: a 20px disc, or
+   with the discs off a 14px square box.
 
    Only where the row is one line. Stacked, a row is as tall as its text and the
    disc costs nothing. And never under a finger: a 28px row is a mouse's target,
@@ -7386,30 +7524,27 @@ html[data-list-star="always"] [data-row-star] {
 */
 @media not (pointer: coarse) {
     html[data-list-density="dense"] [data-swipe-content] {
-        --row-box: calc(1.25rem - var(--list-avatar-hide) * 0.375rem);
-        --row-box-radius: calc(0.625rem - var(--list-avatar-hide) * 0.375rem);
-
         @variant row-line {
+            --row-box: calc(1.25rem - var(--list-avatar-hide) * 0.375rem);
+            --row-box-radius: calc(0.625rem - var(--list-avatar-hide) * 0.375rem);
+
             gap: 0.625rem;
             padding-inline: 0.5rem 0.75rem;
             padding-block: calc(var(--surface-list-row-y) * 0.375);
 
             /* The whole height of the row takes the click, not the box alone. */
             [data-row-select] {
-                display: grid;
-                place-items: center;
                 align-self: stretch;
                 width: 1.375rem;
+                height: auto;
+
+                &::before {
+                    content: none;
+                }
             }
 
             [data-row-avatar-face],
             [data-row-tick] {
-                grid-area: 1 / 1;
-                position: relative;
-                inset: auto;
-                width: var(--row-box);
-                height: var(--row-box);
-                border-radius: var(--row-box-radius);
                 font-size: 0.6875rem;
             }
 
@@ -7420,8 +7555,7 @@ html[data-list-star="always"] [data-row-star] {
             /* Ink, not the hairline: at this size the edge is all there is to
                see of the box. */
             [data-row-avatar-face]::after {
-                border-radius: inherit;
-                box-shadow: inset 0 0 0 1.5px rgb(var(--rgb-ink-faint) / 0.8);
+                border: 1.5px solid rgb(var(--rgb-ink-faint) / 0.8);
             }
 
             [data-row-layout] {
@@ -8101,6 +8235,14 @@ html[data-dnd-active] [data-dnd-ghost] {
 
 .mail-pull-indicator[data-state="release"] {
     color: var(--accent-text);
+}
+
+/* The writer's own quote. _cleanHtml() writes the same bar inline when the body
+   is saved: a style set in the editor is lost on redo. */
+[data-compose--compose-toolbar-target="editor"] blockquote[data-pl-quote] {
+    margin: 0.5em 0;
+    padding-left: 0.75em;
+    border-left: 3px solid #ccc;
 }
 
 /* Lists inside the compose editors. Tailwind's preflight sets

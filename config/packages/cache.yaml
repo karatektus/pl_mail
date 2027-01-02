@@ -94,6 +94,13 @@ framework:
                 provider: doctrine.dbal.default_connection
                 default_lifetime: 25
 
+            # Drafts between Send and the mail leaving (SendsUnderWay). Shared
+            # because the web container marks them and the worker, which ends a
+            # failed send, takes the mark off. Each entry sets its own lifetime.
+            app.sends_under_way:
+                adapter: cache.adapter.doctrine_dbal
+                provider: doctrine.dbal.default_connection
+
             # Mail an app's archiving has just marked read (#1242,
             # ArchivedAsRead), so that putting it back makes it unread again.
             # Shared because the Undo can land on another web container.

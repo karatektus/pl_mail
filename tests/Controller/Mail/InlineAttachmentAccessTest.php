@@ -76,6 +76,20 @@ final class InlineAttachmentAccessTest extends WebTestCase
         self::assertSame('nosniff', $response->headers->get('X-Content-Type-Options'));
     }
 
+    /** As for the image proxy: Safari sends the cookie, and an open session is a locked one. */
+    public function testARequestThatBringsTheSessionCookieLeavesTheSessionAlone(): void
+    {
+        $part = $this->part('image/gif');
+
+        $this->client->loginUser($this->user);
+        $this->client->request('GET', $this->signedUrl($part));
+
+        self::assertResponseIsSuccessful();
+        self::assertNotEmpty($this->client->getRequest()->cookies->all(), 'the request carried the session cookie');
+        // Symfony adds this to a response whose request used the session.
+        self::assertFalse($this->client->getResponse()->headers->hasCacheControlDirective('must-revalidate'), 'the image used the reader\'s session');
+    }
+
     public function testWithoutASignatureTheImageIsNotThere(): void
     {
         $part = $this->part('image/gif');

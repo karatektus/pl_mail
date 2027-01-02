@@ -25,6 +25,7 @@ use App\Entity\Embeddable\Appearance;
 use App\Entity\Embeddable\CategorySorting;
 use App\Entity\Embeddable\MessageList;
 use App\Entity\Mail\Account;
+use App\Entity\Mail\SenderExceptionPurpose;
 use App\Infrastructure\Doctrine\Type\EncryptedStringType;
 use App\Repository\User\User\UserRepository;
 use DateTimeImmutable;
@@ -889,6 +890,81 @@ class User extends UserEntityModel implements UserInterface, PasswordAuthenticat
         }
     }
 
+    /**
+     * Whether LABELS keeps each mailbox's labels apart rather than merging the
+     * ones with the same path into one row (#1347). Only asked while labels
+     * are not listed by account: together, apart and by account are the three
+     * answers of one setting in Settings, kept in two switches because by
+     * account has been one since #690 and the apps read it.
+     */
+    public const string SETTING_LABELS_APART = 'sidebar.labels_apart';
+
+    /** Virtual, out of the settings bag — see SETTING_LABELS_APART. */
+    public bool $labelsApart {
+        get => true === $this->getSetting(self::SETTING_LABELS_APART, false);
+        set(bool $on) {
+            $this->setSetting(self::SETTING_LABELS_APART, $on ? true : null);
+        }
+    }
+
+    /**
+     * The reader's own look for rows of the merged label list (#1347), by the
+     * row's LabelPathKey: a colour of their own, and whether they hid it.
+     *
+     * The label belongs to its mailbox, and its colour and whether it is shown
+     * are the mailbox's, for everybody who reads it. What one reader makes of
+     * the row in their own sidebar is theirs, so it is kept with them, by
+     * path, and survives a mailbox joining or leaving the row. In the settings
+     * bag rather than a table of its own: the sidebar reads it on every page,
+     * and the user row is loaded anyway.
+     */
+    public const string SETTING_LABEL_ROWS = 'sidebar.label_rows';
+
+    /** @return array{color: ?string, hidden: bool} */
+    public function labelRow(string $key): array
+    {
+        $rows = $this->getSetting(self::SETTING_LABEL_ROWS, []);
+        $row  = is_array($rows) && is_array($rows[$key] ?? null) ? $rows[$key] : [];
+
+        return [
+            'color'  => is_string($row['color'] ?? null) ? $row['color'] : null,
+            'hidden' => true === ($row['hidden'] ?? false),
+        ];
+    }
+
+    /** Stores a row's look; the defaults are stored as nothing, so the bag keeps only what differs. */
+    public function setLabelRow(string $key, ?string $color, bool $hidden): void
+    {
+        $rows = $this->getSetting(self::SETTING_LABEL_ROWS, []);
+        $rows = is_array($rows) ? $rows : [];
+
+        unset($rows[$key]);
+
+        if (null !== $color || true === $hidden) {
+            $rows[$key] = array_filter(['color' => $color, 'hidden' => $hidden ?: null], static fn (mixed $value): bool => null !== $value);
+        }
+
+        ksort($rows);
+
+        $this->setSetting(self::SETTING_LABEL_ROWS, [] === $rows ? null : $rows);
+    }
+
+    /**
+     * The keys of the rows the reader hid, for Settings to offer back.
+     *
+     * @return list<string>
+     */
+    public function hiddenLabelRows(): array
+    {
+        $rows = $this->getSetting(self::SETTING_LABEL_ROWS, []);
+
+        if (false === is_array($rows)) {
+            return [];
+        }
+
+        return array_values(array_map('strval', array_keys(array_filter($rows, static fn (mixed $row): bool => is_array($row) && true === ($row['hidden'] ?? false)))));
+    }
+
     /** The collapse keys for the whole-section disclosures. */
     public const string SIDEBAR_SECTION_LABELS = 'section:labels';
     public const string SIDEBAR_SECTION_ACCOUNTS = 'section:accounts';
@@ -1012,6 +1088,12 @@ class User extends UserEntityModel implements UserInterface, PasswordAuthenticat
      * when it is not the default, so the key is absent for nearly everybody.
      */
     public const string SETTING_AUTO_ADVANCE = 'reading.auto_advance';
+
+    /**
+     * The sender lists on the settings page left open, as SenderExceptionPurpose
+     * values. Open rather than folded is stored, because folded is the default.
+     */
+    public const string SETTING_EXPANDED_SENDER_LISTS = 'settings.expanded_sender_lists';
 
     /**
      * Whether this person sends reactions (#1151). OFF unless switched on, and
@@ -2418,6 +2500,19 @@ class User extends UserEntityModel implements UserInterface, PasswordAuthenticat
     }
 
     /**
+     * Virtual, out of the settings bag — see SETTING_EXPANDED_SENDER_LISTS.
+     *
+     * @var list<string>
+     */
+    public array $expandedSenderLists {
+        get {
+            $lists = $this->getSetting(self::SETTING_EXPANDED_SENDER_LISTS, []);
+
+            return true === is_array($lists) ? array_values(array_filter($lists, 'is_string')) : [];
+        }
+    }
+
+    /**
      * Virtual, out of the settings bag — see SETTING_SIDEBAR_ACCOUNT.
      *
      * @var list<int>
@@ -2602,6 +2697,18 @@ class User extends UserEntityModel implements UserInterface, PasswordAuthenticat
         }
 
         return $this->setSetting(self::SETTING_SIDEBAR_COLLAPSED, $keys);
+    }
+
+    /** Nothing left open is the absent key. */
+    public function setSenderListExpanded(SenderExceptionPurpose $list, bool $expanded): static
+    {
+        $lists = array_values(array_diff($this->expandedSenderLists, [$list->value]));
+
+        if (true === $expanded) {
+            $lists[] = $list->value;
+        }
+
+        return $this->setSetting(self::SETTING_EXPANDED_SENDER_LISTS, [] === $lists ? null : $lists);
     }
 
     /**
