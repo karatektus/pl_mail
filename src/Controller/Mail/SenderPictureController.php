@@ -19,6 +19,7 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\Session\SessionUtils;
 use Symfony\Component\HttpKernel\EventListener\AbstractSessionListener;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
@@ -67,6 +68,33 @@ final class SenderPictureController extends AbstractController
     #[Route('/jmap/sender-picture/{reference}', name: 'app_jmap_sender_picture', requirements: ['reference' => SenderPictureReference::PATTERN], methods: ['GET'])]
     public function show(Request $request, string $reference, #[CurrentUser] User $viewer): Response
     {
+        // The session has told us who is asking, and nothing below needs it.
+        // PHP keeps its file locked until the response is done, so a picture
+        // held up the page the same browser asked for next. See
+        // MailController::sidebarCounts() for the other request that does this.
+        if (true === $request->hasSession(true)) {
+            $session = $request->getSession();
+
+            // Only a session the browser already has, with somebody signed in.
+            // A sign-in made in this very request (remember me) still has to
+            // be stored and its cookie sent.
+            if (true === $session->isStarted()
+                && $session->getId() === $request->cookies->get($session->getName())
+                && true === $session->has('_security_main')) {
+                $session->save();
+                // PHP queued this request's own session cookie when it opened
+                // the session. Symfony takes it back when it closes one, which
+                // it now will not: sent late, it would undo a sign-in made
+                // meanwhile.
+                SessionUtils::popSessionCookie($session->getName(), $session->getId());
+                // Without this, Symfony's ContextListener opens the session
+                // again for the response and stores the token this request
+                // read at its start. Had the reader signed out meanwhile, that
+                // would sign them back in.
+                $request->attributes->remove('_security_firewall_run');
+            }
+        }
+
         $parsed = SenderPictureReference::parse($reference) ?? throw $this->createNotFoundException();
 
         $path = match ($parsed->type) {
