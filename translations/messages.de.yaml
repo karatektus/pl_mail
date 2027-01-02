@@ -3495,6 +3495,7 @@ form:
         hint: PNG, JPEG, GIF oder WebP
     select:
         no_results: Keine Treffer
+    back: 'Zurück'
     cancel: Abbrechen
     submit: Speichern
 
@@ -3733,6 +3734,7 @@ label:
         color: Farbe
         delete: Label löschen
         delete_hint: 'Beim Löschen verschwindet das Label aus allen Konten, zusammen mit allen darunter eingeordneten Labels. Nachrichten damit behalten ihre übrigen Labels und werden nicht gelöscht.'
+        delete_hint_mailbox: 'Löschen entfernt das Label aus %account%, samt allen Labels darunter. Labels mit demselben Namen in anderen Postfächern bleiben. Mail, die es trägt, behält ihre anderen Labels und wird nicht gelöscht.'
         edit_title: Label bearbeiten
         name: Name
         no_color: '— keine —'
@@ -3765,7 +3767,27 @@ label:
     menu:
         create: Neu erstellen
         empty: Noch keine Labels.
+    move_folders:
+        body: '„%name%“ ist auf diesen Konten noch kein Ordner. Wenn du die Mail dorthin verschiebst, wird der Ordner auf dem Mailserver angelegt:'
+        create: 'Ordner anlegen und verschieben'
+        failed: 'Der Ordner konnte auf %account% nicht angelegt werden: %error%'
+        hint: 'Andere Mail-Apps sehen den Ordner auch. Er wird auf oberster Ebene angelegt oder im Ordner seines übergeordneten Labels.'
+        skip: 'Nur verschieben, wo es ihn gibt'
+        title: 'Ordner anlegen?'
     remove_filter: "Filter „%name%“ entfernen"
+    row:
+        color: 'Farbe in deiner Liste'
+        color_help: 'Nur für dich. Die Labels der Postfächer behalten ihre eigenen Farben.'
+        color_labels: 'Die des Labels'
+        edit_member: 'Bearbeiten'
+        hidden: 'In meiner Liste ausblenden'
+        hidden_help: 'Nur für dich. Unter Einstellungen → Labels blendest du es wieder ein.'
+        members: 'In diesen Postfächern'
+        open: 'Eigene Farbe und Ausblenden…'
+        saved: 'Für deine Liste gespeichert.'
+        shown: 'Wieder in deiner Liste.'
+        title: 'Label in deiner Liste'
+        yours: 'Deins, noch in keinem Postfach'
     updated: Label aktualisiert.
     visibility:
         hidden: Label ist jetzt ausgeblendet.
@@ -5358,7 +5380,6 @@ settings:
         add_action: Aktion hinzufügen
         add_condition: Bedingung hinzufügen
         add_group: Gruppe hinzufügen
-        all_accounts: Alle Konten
         count: '%count% Filter'
         count_capped: 'Trifft auf %count%+ vorhandene Nachrichten zu'
         count_error: Noch kein verwendbarer Filter
@@ -5466,6 +5487,9 @@ settings:
             queued: 'In der Warteschlange…'
             running: 'Wird angewendet… bisher %count%'
         run_confirm: '"%name%" auf vorhandene Mail anwenden? Das kann viele Nachrichten auf einmal verschieben und neu beschriften.'
+        runs_nowhere: 'Läuft nirgends'
+        runs_on: 'Läuft auf'
+        runs_on_help: 'Auf jedem angehakten Postfach läuft eine Kopie. Postfächer, deren Filter jemand anderes verwaltet, stehen hier nicht.'
         saved: Filter gespeichert.
         spam_rule_name: 'Spam: %sender%'
         stop: Nach diesem Filter aufhören
@@ -6156,7 +6180,18 @@ settings:
             hint: 'Zeigt Ordner auch im gemeinsamen Bereich Labels, zusätzlich zu ihrem Platz unter jedem Konto. Nur für die gemeinsame Liste: Nach Konto steht ohnehin alles unter seinem Konto.'
             title: 'Ordner unter Labels'
         heading: Labels
+        hidden_rows:
+            show: 'Einblenden'
+            title: 'In deiner Liste ausgeblendet'
         hide: Label ausblenden
+        listing:
+            apart: 'Getrennt'
+            apart_hint: 'Die Labels jedes Postfachs im Bereich Labels, mit dem Namen des Postfachs daneben.'
+            by_account: 'Nach Konto'
+            by_account_hint: 'Die Labels jedes Kontos unter diesem Konto, neben seinen Ordnern. Im Bereich Labels bleiben nur Labels, die noch in keinem Konto sind.'
+            title: 'Wie Labels aufgelistet werden'
+            together: 'Zusammen'
+            together_hint: 'Eine Zeile je Labelname über alle Postfächer in deinem Posteingang. Sie zeigt die Mails aller.'
         seg:
             off: 'Aus'
             on: 'An'
@@ -6294,6 +6329,8 @@ settings:
         inbox_none: 'Nur unter Geteilte Postfächer'
         inbox_off: 'Seine Mails stehen nicht mehr in deinem Posteingang'
         inbox_on: 'Seine Mails stehen jetzt in deinem Posteingang'
+        labels_off: 'Seine Labels stehen nicht mehr bei deinen'
+        labels_on: 'Seine Labels stehen jetzt bei deinen'
         moved: 'Reihenfolge gespeichert'
         nickname: 'Dein Name dafür'
         nickname_help: 'Leer nimmt den Namen des Eigentümers. Nur du siehst ihn.'
@@ -6303,6 +6340,7 @@ settings:
         sender_name_help:
             as: 'Diesen Namen sehen Empfänger bei allem, was du aus dem Postfach sendest. Leer nimmt den Namen des Postfachs.'
             on_behalf: 'Erscheint als „%name% im Auftrag des Postfachs“. Leer nimmt deinen eigenen Namen.'
+        show_labels: 'Seine Labels bei deinen zeigen'
         signature: 'Deine Signatur'
         signature_help: 'Gilt, wenn du aus diesem Postfach schreibst. Leer nimmt die Signatur des Postfachs.'
         signature_placeholder: 'Die Signatur des Postfachs'

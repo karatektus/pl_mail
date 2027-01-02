@@ -43,6 +43,35 @@ let returnFocusTo = null
 let pendingFocus = null
 
 /**
+ * How many times the open dialog's frame has rendered since it was opened.
+ *
+ * The first render is the page the trigger asked for, and the trigger's own
+ * title stands. A later one is a page reached inside the dialog — the row
+ * dialog's Edit opening a label's editor, its Back going home (#1347) — and
+ * then the page's own title (`<template data-ui--modal-frame-title>`) says
+ * what the dialog now is. One listener for the document, however many
+ * triggers connect.
+ */
+let frameRenders = 0
+
+document.addEventListener("turbo:frame-render", (event) => {
+    if (event.target?.id !== "modal") return
+
+    frameRenders += 1
+
+    if (frameRenders < 2) return
+
+    const declared = event.target.querySelector("template[data-ui--modal-frame-title]")?.innerHTML.trim()
+    const titleEl  = document.querySelector("[data-ui--modal-dialog] [data-ui--modal-title]")
+
+    if (declared && titleEl) {
+        const holder = document.createElement("textarea")
+        holder.innerHTML = declared
+        titleEl.textContent = holder.value
+    }
+})
+
+/**
  * Which close the pending exit animation belongs to.
  *
  * The dialog is on screen for the length of its fade-out, and it can be
@@ -145,6 +174,7 @@ export default class extends Controller {
         const triggerTitle = event?.currentTarget?.dataset?.modalTitleValue ?? this.titleValue
 
         // Update the frame title if present
+        frameRenders = 0
         const titleEl = dialog.querySelector("[data-ui--modal-title]")
         if (titleEl && triggerTitle) titleEl.textContent = triggerTitle
 

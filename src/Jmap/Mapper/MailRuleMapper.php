@@ -23,6 +23,10 @@ use App\Service\Rule\RuleActionExecutor;
  *                   shared mailbox's own rule, that mailbox.
  *   ofMailbox       a shared mailbox's own rule (#1016), run on its mail
  *                   instead of the person's. Set on create, then read only.
+ *   runsOn          on a person's filter, the mailboxes it runs on (#1347):
+ *                   account ids, each running a copy of it. Settable; a new
+ *                   filter without it runs on every mailbox of the person's
+ *                   own. Null on a mailbox's own rule.
  *   conditions      the stored FilterOperator/FilterCondition tree, `{}` for
  *                   every message. hasLabel/notLabel name a label id, as
  *                   Mailbox.labelId gives it.
@@ -43,7 +47,7 @@ use App\Service\Rule\RuleActionExecutor;
 final class MailRuleMapper
 {
     public const array PROPERTIES = [
-        'name', 'accountId', 'ofMailbox', 'conditions', 'actions', 'isEnabled', 'stopProcessing', 'sortOrder', 'runState', 'runProcessed',
+        'name', 'accountId', 'ofMailbox', 'runsOn', 'conditions', 'actions', 'isEnabled', 'stopProcessing', 'sortOrder', 'runState', 'runProcessed',
     ];
 
     private const array LABEL_ACTIONS = [RuleActionExecutor::APPLY_LABEL, RuleActionExecutor::REMOVE_LABEL, RuleActionExecutor::MOVE_TO_FOLDER];
@@ -51,9 +55,11 @@ final class MailRuleMapper
     private const array LABEL_CONDITIONS = ['hasLabel', 'notLabel'];
 
     /**
+     * @param list<\App\Entity\Mail\Account> $runsOn the mailboxes a person's filter runs on
+     *
      * @return array<string, mixed>
      */
-    public function toJmap(MailRule $rule): array
+    public function toJmap(MailRule $rule, array $runsOn = []): array
     {
         $idOf = static fn (mixed $labelId): ?string => is_int($labelId) ? (string) $labelId : null;
 
@@ -86,6 +92,7 @@ final class MailRuleMapper
             'name'           => (string) $rule->name,
             'accountId'      => null === $rule->account?->id ? null : (string) $rule->account->id,
             'ofMailbox'      => $rule->ofMailbox,
+            'runsOn'         => $rule->ofMailbox ? null : array_map(static fn ($account): string => (string) $account->id, $runsOn),
             'conditions'     => (object) $this->labelsIn($rule->conditions, $idOf),
             'actions'        => $actions,
             'isEnabled'      => $rule->isEnabled,

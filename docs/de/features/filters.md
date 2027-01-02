@@ -1,4 +1,4 @@
-<!-- translated-from: features/filters.md sha1:abcc46e9dab2d8a02a8e18a43fbc5fe24d878d12 -->
+<!-- translated-from: features/filters.md sha1:433e2c9a1d7caa0e53b09ed4212dc5e2d9b0da51 -->
 
 # Filter
 
@@ -10,12 +10,18 @@ verbundenen Dienst. Filter wohnen unter **Einstellungen → Filter**.
 
 ## Woraus ein Filter besteht
 
-Aus vier Dingen: einem **Namen**, wahlweise einem **Konto**, auf das er beschränkt ist, einem
-Baum aus **Bedingungen** und einer Liste von **Aktionen**. Der Editor öffnet sich neben der
-Liste in einem eigenen Rahmen, damit du beim Bauen deine Stelle nicht verlierst.
+Aus vier Dingen: einem **Namen**, den **Postfächern, auf denen er läuft**, einem Baum aus
+**Bedingungen** und einer Liste von **Aktionen**. Der Editor öffnet sich neben der Liste in einem
+eigenen Rahmen, damit du beim Bauen deine Stelle nicht verlierst.
 
-Die Kontoauswahl steht standardmäßig auf **Alle Konten**. Einen Filter auf ein Konto zu
-beschränken ist der übliche Wunsch, und es wiegt schwerer, als es aussieht — siehe unten den
+Jedes Postfach hat eigene Labels und lässt eigene Filter laufen, also läuft ein Filter von dir als
+Kopie auf jedem Postfach, das unter **Läuft auf** angehakt ist. Ein neuer Filter ist für jedes
+deiner eigenen Postfächer angehakt; ein mit dir geteiltes Postfach, das du **Verwalten** darfst,
+steht auch da, nicht angehakt. Jede Kopie legt in das eigene Label des Postfachs mit demselben Namen
+ab und legt es an, wenn es fehlt. Speichern bringt alle Kopien auf den Stand des Filters, das
+Abhaken eines Postfachs nimmt seine Kopie weg, und das Löschen des Filters nimmt die Kopien mit.
+Die Liste sagt unter jedem Filter, wo er läuft, oder **Läuft nirgends**, wenn nichts angehakt ist.
+Auf welchen Postfächern ein Filter läuft, wiegt schwerer, als es aussieht — siehe unten den
 Fallstrick über Regeln ohne Bedingungen.
 
 ### Von einer Nachricht aus
@@ -177,7 +183,9 @@ Ein geteiltes Postfach hat eigene Filter (siehe
 deine persönlichen nicht, auch nicht für die Person, der es gehört, und ein persönlicher Filter
 lässt sich nicht darauf beschränken. Darfst du das Postfach **Verwalten**, stehen seine Filter unter
 deinen, mit eigener Reihenfolge und eigenem **Neuer Filter**. Ihre Labels sind die des Postfachs,
-und die Zahl neben dem Editor zählt seine Mails. **In Kategorie ablegen** legt in die eigenen Tabs
+und die Zahl neben dem Editor zählt seine Mails. Die Kopien deiner eigenen Filter stehen dort nicht:
+Sie gehören zu deinem Filter und stehen an seiner Zeile. Eine Kopie, die dort jemand für sich
+bearbeitet, folgt ihrem Filter danach nicht mehr. **In Kategorie ablegen** legt in die eigenen Tabs
 eines Organisationspostfachs (siehe [Geteilte Postfächer](mail.md#geteilte-postfächer)) und in seine
 eingebauten ab; in einem geteilten Postfach einer Person fügt das nur die Person hinzu, der es
 gehört, weil die Tabs ihre sind.
@@ -207,8 +215,8 @@ nichts anderes. Der Papierkorb wird nicht übersprungen.
 
 ## Einen Filter auf bereits eingetroffene Mail anwenden
 
-**Auf vorhandene Mail anwenden** bei einem gespeicherten Filter geht dein gesamtes Postfach
-durch und wendet ihn auf alles an, worauf er zutrifft. Es wird vorher bestätigt, denn es kann
+**Auf vorhandene Mail anwenden** bei einem gespeicherten Filter geht über seine Kopie die Mail
+jedes Postfachs durch, auf dem er läuft, und wendet ihn auf alles an, worauf er zutrifft. Es wird vorher bestätigt, denn es kann
 sehr viel Mail auf einmal verschieben und neu beschriften.
 
 Der Lauf wird eingereiht statt im Request ausgeführt — er muss jede zutreffende Nachricht

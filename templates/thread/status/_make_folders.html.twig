@@ -1,0 +1,49 @@
+{#
+thread/status/_make_folders.html.twig — asked before a move makes folders on
+the mail server (#1347, BulkStatusController::folders()).
+
+Names the accounts that have no folder of that name, then posts the same move
+back: with the folders made, or leaving those accounts' mail where it is.
+
+Variables: target (Label), accounts (Account[]), ids (int[]), type, scope, value
+#}
+{% extends '_layout/app.html.twig' %}
+
+{% block body %}
+<turbo-frame id="modal">
+    <template data-ui--modal-frame-title>{{ 'label.move_folders.title'|trans }}</template>
+    <form method="post" action="{{ path('app_status_bulk_run', { action: 'move-to' }) }}"
+          data-turbo-frame="modal" class="flex-1 min-h-0 flex flex-col" data-move-folders>
+        <input type="hidden" name="_token" value="{{ csrf_token('ajax') }}">
+        <input type="hidden" name="labelId" value="{{ target.id }}">
+        <input type="hidden" name="type" value="{{ type }}">
+        <input type="hidden" name="scope" value="{{ scope }}">
+        <input type="hidden" name="value" value="{{ value }}">
+        {% for id in ids %}
+            <input type="hidden" name="ids[]" value="{{ id }}">
+        {% endfor %}
+
+        <div class="flex-1 min-h-0 px-6 pb-6 space-y-3 overflow-y-auto text-sm leading-snug text-ink-muted">
+            <p>{{ 'label.move_folders.body'|trans({ '%name%': target|label_name }) }}</p>
+            <ul class="space-y-1">
+                {% for account in accounts %}
+                    <li class="flex items-center gap-2 text-ink" data-move-folders-account="{{ account.id }}">
+                        <i class="sym sym-folder text-[11px] text-ink-faint" aria-hidden="true"></i>
+                        <span class="truncate">{{ account_label(account) }}</span>
+                    </li>
+                {% endfor %}
+            </ul>
+            <p>{{ 'label.move_folders.hint'|trans }}</p>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-end gap-2 px-6 pb-6 pt-3 shrink-0">
+            <button type="button" data-action="click->ui--modal#close"
+                    class="inline-flex items-center justify-center h-8 px-3.5 rounded-lg text-sm font-medium text-ink-soft bg-field border border-field-border hover:bg-hover transition-colors duration-100 cursor-pointer">{{ 'form.cancel'|trans }}</button>
+            <button type="submit" name="makeFolders" value="0"
+                    class="inline-flex items-center justify-center h-8 px-3.5 rounded-lg text-sm font-medium text-ink-soft bg-field border border-field-border hover:bg-hover transition-colors duration-100 cursor-pointer">{{ 'label.move_folders.skip'|trans }}</button>
+            <button type="submit" name="makeFolders" value="1"
+                    class="inline-flex items-center justify-center h-8 px-3.5 rounded-lg text-sm font-medium text-accent-ink bg-accent hover:bg-accent-strong transition-colors duration-100 cursor-pointer">{{ 'label.move_folders.create'|trans }}</button>
+        </div>
+    </form>
+</turbo-frame>
+{% endblock %}

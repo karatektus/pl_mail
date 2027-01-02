@@ -439,10 +439,8 @@ final class ConfigBackupUsersTest extends KernelTestCase
         self::assertInstanceOf(User::class, $user);
 
         $labels = static::getContainer()->get(LabelRepository::class)->findForUser($user);
-        $rules  = static::getContainer()->get(MailRuleRepository::class)->findForUserOrdered($user);
 
         self::assertCount(2, $labels);
-        self::assertCount(1, $rules);
 
         $byName = [];
 
@@ -459,16 +457,31 @@ final class ConfigBackupUsersTest extends KernelTestCase
 
         self::assertNotContains($receiptsId, $sourceIds, 'the fixture is void unless the new ids differ');
 
-        self::assertSame($receiptsId, $rules[0]->conditions['conditions'][1]['hasLabel'] ?? null);
-        self::assertSame($receiptsId, $rules[0]->actions[0]['labelId'] ?? null);
+        // The filter was limited to the account, so it comes back as the
+        // mailbox's own (#1347), pointed at the mailbox's Receipts rather than
+        // the person's — still a row this install minted, never the file's.
+        $accounts = static::getContainer()->get(AccountRepository::class)->findForUserOrdered($user);
+        $rule     = static::getContainer()->get(MailRuleRepository::class)->findOneBy(['name' => 'File the receipts', 'account' => $accounts[0]]);
+
+        self::assertInstanceOf(MailRule::class, $rule);
+        self::assertTrue($rule->ofMailbox);
+
+        $hasLabel = $rule->conditions['conditions'][1]['hasLabel'] ?? null;
+        $applied  = $rule->actions[0]['labelId'] ?? null;
+        $target   = static::getContainer()->get(LabelRepository::class)->find($applied);
+
+        self::assertSame($applied, $hasLabel);
+        self::assertNotContains($applied, $sourceIds);
+        self::assertInstanceOf(Label::class, $target);
+        self::assertSame('Receipts', $target->name);
+        self::assertSame($accounts[0], $target->account);
 
         $integrations = static::getContainer()->get(IntegrationRepository::class)->findForUserOrdered($user);
 
-        self::assertSame($integrations[0]->id, $rules[0]->actions[1]['integrationId'] ?? null);
+        self::assertSame($integrations[0]->id, $rule->actions[1]['integrationId'] ?? null);
 
         // The calendar's two references came through the same maps.
         $calendars = static::getContainer()->get(CalendarRepository::class)->findForUser($user);
-        $accounts  = static::getContainer()->get(AccountRepository::class)->findForUserOrdered($user);
 
         self::assertCount(1, $calendars);
         self::assertSame($accounts[0], $calendars[0]->account);

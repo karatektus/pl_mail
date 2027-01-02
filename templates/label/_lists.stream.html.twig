@@ -39,7 +39,9 @@ Variables:
    the first label change after a page load put back every folder-only label
    that the sidebar had left under its account — and, listed by account (#690),
    every label at all. #}
-{% set labelTree = sidebarCounts.userLabelTree()|filter(node => in_labels(node)) %}
+{# Merged (#1347), the rows of the merged label list, as the sidebar draws them. #}
+{% set _byAccount = app.user.labelsByAccount %}
+{% set labelTree = _byAccount ? sidebarCounts.userLabelTree()|filter(node => in_labels(node)) : label_groups() %}
 
 {% for target, drawerClose in { 'label-list': '', 'label-list-drawer': 'click->ui--sidebar-drawer#close' } %}
     <turbo-stream action="replace" target="{{ target }}">
@@ -48,8 +50,12 @@ Variables:
                 {% if labelTree|length == 0 %}
                     <p class="px-3 py-1.5 text-xs text-ink-faint">{{ 'sidebar.labels.none'|trans }}</p>
                 {% else %}
-                    {% for label in labelTree %}
-                        {{ sidebar.label_node(label, 0, drawerClose) }}
+                    {% for node in labelTree %}
+                        {% if _byAccount %}
+                            {{ sidebar.label_node(node, 0, drawerClose) }}
+                        {% else %}
+                            {{ sidebar.label_group_node(node, 0, drawerClose) }}
+                        {% endif %}
                     {% endfor %}
                 {% endif %}
             </div>

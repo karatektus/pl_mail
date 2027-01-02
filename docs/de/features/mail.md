@@ -1,4 +1,4 @@
-<!-- translated-from: features/mail.md sha1:c387f0fee8fa6ae89f5573f55970e402f77e369d -->
+<!-- translated-from: features/mail.md sha1:509126110a9b577faf07a97125428113efe529e3 -->
 
 # Mail
 
@@ -226,11 +226,11 @@ Die Labels und Ordner eines geteilten Postfachs gehören ihm selbst, nicht einer
 Alle, mit denen es geteilt ist, sehen sie unter dem Postfach in der Seitenleiste, und sie bleiben,
 wenn jemandem der Zugriff entzogen wird.
 
-Wird ein Postfach zum ersten Mal geteilt, werden die Labels, die seine Besitzerin oder sein Besitzer
-darin hatte, zu Labels des Postfachs. Ein Label, das auch auf anderen Konten verwendet wird, wird
-geteilt: Das Postfach bekommt ein eigenes mit diesem Namen, samt seinen Mails, und auf den anderen
-Konten bleibt das eigene Label. Auch die Regeln der Besitzerin oder des Besitzers gehen an das
-Postfach (siehe unten).
+So gehören jedem Postfach seine Labels, ob geteilt oder nicht. Mit dem Update, das das eingeführt
+hat, wurde ein Label, das jemand auf mehreren seiner Konten verwendet hat, geteilt: Jedes Postfach hat
+ein eigenes mit diesem Namen bekommen, samt seinen Mails. Ein Label, das noch auf keiner Mail ist,
+bleibt bei der Person, die es angelegt hat. Auch ihre Regeln sind an die Postfächer gegangen (siehe
+unten).
 
 Mit **Organisieren** versiehst du seine Mails mit seinen Labels und nimmst sie wieder ab, nutzt
 **Verschieben nach** und legst seine Labels an, benennst sie um, färbst sie um oder löschst sie. Mit
@@ -242,10 +242,11 @@ Labels nennen.
 ### Regeln in einem geteilten Postfach
 
 Auch die Filter eines geteilten Postfachs gehören ihm selbst. Sie laufen für alle auf seinen Mails,
-die persönlichen Filter von niemandem, auch nicht die der Person, der es gehört. Wird das Postfach
-zum ersten Mal geteilt, gehen ihre Filter nur für dieses Postfach an es über. Ihre Filter für alle
-Konten werden darauf kopiert und zeigen auf seine Labels, und die Originale bleiben ihr für ihre
-anderen Konten.
+die persönlichen Filter von niemandem, auch nicht die der Person, der es gehört. Jedes Postfach hat
+seine eigenen Filter, ob geteilt oder nicht. Mit dem Update, das das eingeführt hat, ist ein Filter
+nur für ein Postfach an dieses übergegangen, und ein Filter für alle Konten wurde auf jedes Postfach
+kopiert und zeigt dort auf dessen Labels. Ein später hinzugefügtes Postfach bekommt seine Kopien, wenn
+es hinzugefügt wird.
 
 Wer **Verwalten** darf, findet die Filter des Postfachs unter **Einstellungen → Filter** unter den
 eigenen und legt sie dort an, bearbeitet, sortiert, pausiert, wendet an oder löscht sie. Ein Filter
@@ -983,12 +984,42 @@ Ordner tragen. Ordner legst du in der eigenen Ordnerliste des Kontos an, benenns
 löschst sie dort, nie dadurch, dass du ein Label anlegst oder umbenennst; siehe
 [Ordner](accounts.md#ordner).
 
+### Labels aus mehreren Postfächern
+
+Jedes Postfach hat seine eigenen Labels, zwei Konten mit einem Label „Rechnungen“ haben also zwei
+Labels. Der Bereich LABELS listet sie trotzdem einmal: eine Zeile je Name, über deine eigenen Konten
+und die geteilten Postfächer, die du in deinen Posteingang gelegt hast. Die Zeile zeigt die Mail aller,
+und ihre Zahl zählt alle. Namen, die sich nur in der Groß- und Kleinschreibung unterscheiden, sind
+dieselbe Zeile.
+
+- **Einstellungen → Labels → Labels in der Seitenleiste** legt fest, wie Labels aufgelistet werden:
+  **Zusammen**, eine Zeile je Name; **Getrennt**, die Labels jedes Postfachs in LABELS mit dem Namen
+  des Postfachs daneben; oder **Nach Konto**, unter jedem Konto (siehe unten).
+- Der Stift neben einer Zeile öffnet die Zeile, wie du sie siehst: eine eigene Farbe für sie und **In
+  meiner Liste ausblenden**. Beides gilt nur für dich; die Labels der Postfächer behalten ihre Farben
+  und bleiben für alle anderen sichtbar. Eine ausgeblendete Zeile steht unter **Labels in der
+  Seitenleiste**, mit **Einblenden**, um sie zurückzuholen. Derselbe Dialog nennt die Postfächer, in
+  denen das Label ist, mit **Bearbeiten** für jedes, das du ändern darfst; das ändert das Label dieses
+  Postfachs für alle, die es lesen.
+- **Label vergeben** und das Ziehen von Mail auf eine Zeile setzen auf die Mail jedes Postfachs dessen
+  eigenes Label. Ein Postfach ohne dieses Label bekommt eines, mit demselben Namen und derselben
+  Farbe, sofern du es organisieren darfst; ein Label von dir, das noch auf keiner Mail ist, funktioniert
+  genauso und bleibt in deiner Liste. **Verschieben nach** einer Zeile verschiebt die Mail jedes
+  Postfachs zu dessen eigenem Label oder Ordner mit dem Namen. Hat ein Gmail-Postfach keines, wird
+  das Label angelegt. Hat ein reines IMAP- oder Outlook-Postfach keinen, fragt plMail zuerst, denn das
+  heißt ein neuer Ordner auf dem Mailserver, den auch andere Mail-Apps sehen: **Ordner anlegen und
+  verschieben** oder **Nur verschieben, wo es ihn gibt**; dann bleibt die Mail dieses Postfachs, wo sie
+  ist. Beim Verschieben einer ganzen Liste wird nicht gefragt, und sie bleibt, wo sie ist. Um IMAP-Mail
+  nur zu markieren, ohne sie zu verschieben, nimm **Label vergeben**.
+- Bei einem mit dir geteilten Postfach entscheidet **Seine Labels bei deinen zeigen**, neben dem
+  Posteingang, in dem es liegt, unter **Einstellungen → Konten → Mit dir geteilt**, ob seine Labels
+  zu deinen Zeilen kommen. Ausgeschaltet bleibt seine Mail in deinem Posteingang und seine Labels
+  bleiben unter dem Postfach.
+
 ### Labels nach Konto
 
-Ein Label mit demselben Namen auf mehreren Konten ist in plMail ein einziges Label: „Sport“ auf zwei
-Gmail-Konten steht einmal in der Liste, und wenn du es öffnest, siehst du die Mail beider Konten.
-Schalte **Labels nach Konto** unter **Einstellungen → Labels** ein, um Labels stattdessen unter ihrem Konto
-aufzulisten. Jedes Konto in der Seitenleiste zeigt dann alle seine Labels neben seinen Ordnern,
+Wähle **Nach Konto** unter **Einstellungen → Labels → Labels in der Seitenleiste**, um Labels
+stattdessen unter ihrem Konto aufzulisten. Jedes Konto in der Seitenleiste zeigt dann alle seine Labels neben seinen Ordnern,
 verschachtelt wie auf dem Konto selbst; ein Label trägt seinen Farbpunkt, ein Ordner keinen. Der
 Bereich LABELS behält nur Labels, die noch auf keinem Konto sind, und fehlt, solange es keine gibt.
 

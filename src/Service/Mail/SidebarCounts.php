@@ -46,6 +46,8 @@ class SidebarCounts implements ResetInterface
     private ?int $labelsUnread = null;
     /** @var array<int, int> label id => unread in it and the labels under it */
     private array $treeUnread = [];
+    /** @var array<string, int> a set of label ids => unread in any of them, see forLabels() */
+    private array $setUnread = [];
     private ?array $userLabelTree = null;
     private ?array $visibleLabels = null;
     /** @var list<Label> the system labels, hidden ones included — see loadLabels() */
@@ -114,6 +116,7 @@ class SidebarCounts implements ResetInterface
         $this->unsentDrafts       = null;
         $this->labelsUnread       = null;
         $this->treeUnread         = [];
+        $this->setUnread          = [];
         $this->userLabelTree      = null;
         $this->visibleLabels      = null;
         $this->roleLabels         = [];
@@ -673,6 +676,34 @@ class SidebarCounts implements ResetInterface
         }
 
         return $this->treeUnread[$id];
+    }
+
+    /**
+     * Unread mail wearing any of these labels, each conversation once: a
+     * collapsed row of the merged label list and the rows under it, or the
+     * LABELS heading over all of them (#1347). Kept per set of ids, as
+     * forLabelTree() keeps its answer per label.
+     *
+     * Of the reader's own mailboxes, as countUnreadInLabels() has always
+     * counted: a shared mailbox's mail in a merged row is in the row's own
+     * number, which adds up the members' stored counts, and not in these.
+     *
+     * @param non-empty-list<int> $labelIds
+     */
+    public function forLabels(array $labelIds): int
+    {
+        sort($labelIds);
+        $key = 'ids:' . implode(',', $labelIds);
+
+        if (false === array_key_exists($key, $this->setUnread)) {
+            $user = $this->security->getUser();
+
+            $this->setUnread[$key] = null === $user
+                ? 0
+                : $this->badgeCounts($user)->countUnreadInLabels($user, $labelIds, $this->scope($user));
+        }
+
+        return $this->setUnread[$key];
     }
 
     /**

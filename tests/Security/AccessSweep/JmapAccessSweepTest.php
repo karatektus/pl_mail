@@ -93,6 +93,7 @@ final class JmapAccessSweepTest extends KernelTestCase
         // enough today, on the web too (POST /mail/message/{id}/plaintext).
         'InboxTab/set'           => 'the caller\'s own tabs; the account only names whose change log the state is',
         'UnifiedInbox/set'       => 'the caller\'s own inboxes and accounts; the account only names whose change log the state is',
+        'LabelGroup/set'         => 'the caller\'s own colour and hiding for a row of their label list (#1347); the account only names where the call is made',
         'DecryptedMail/store'    => 'Read today, on the web as well; whether it should need Organize is open',
     ];
 

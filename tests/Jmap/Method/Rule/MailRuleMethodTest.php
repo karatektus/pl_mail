@@ -218,6 +218,47 @@ final class MailRuleMethodTest extends JmapTestCase
      *
      * @return array<string, mixed>
      */
+    /** A person's filter runs as a copy on each mailbox in runsOn (#1347). */
+    public function testRunsOnMakesAndTakesTheCopies(): void
+    {
+        $mailbox             = $this->secondAccount();
+        $mailbox->ownsLabels = true;
+        $this->em->flush();
+
+        $label = $this->customLabel('Receipts');
+
+        $result = $this->set(['create' => [
+            'r'       => ['name' => 'Receipts', 'runsOn' => [(string) $mailbox->id], 'actions' => [['type' => 'applyLabel', 'labelId' => (string) $label->id]]],
+            'foreign' => ['name' => 'X', 'runsOn' => ['999999999'], 'actions' => [['type' => 'star']]],
+        ]]);
+        self::assertSame('invalidProperties', $result['notCreated']['foreign']['type'], 'a mailbox whose filters are not yours');
+
+        $id = $result['created']['r']['id'];
+
+        $this->em->clear();
+        $copy = $this->em->getRepository(MailRule::class)->findOneBy(['template' => (int) $id]);
+        self::assertInstanceOf(MailRule::class, $copy);
+        self::assertSame($mailbox->id, $copy->account?->id);
+
+        $own = $this->em->getRepository(Label::class)->findOneBy(['account' => $mailbox->id, 'name' => 'Receipts']);
+        self::assertInstanceOf(Label::class, $own, 'the copy names the mailbox\'s own Receipts, made for it');
+        self::assertSame($own->id, $copy->actions[0]['labelId']);
+
+        $listed = $this->get()['list'];
+        self::assertCount(1, $listed, 'the copy is the filter\'s, not listed beside it');
+        self::assertSame([(string) $mailbox->id], $listed[0]['runsOn']);
+
+        // As a request holds the person: managed, not the one cleared above.
+        $this->user = $this->em->find(User::class, $this->user->id);
+        self::assertSame([$id], $this->runRules([$id])['queued']);
+        $this->em->clear();
+        self::assertSame('queued', $this->em->find(MailRule::class, $copy->id)?->runState->value, 'run walks the copy');
+
+        $this->set(['update' => [$id => ['runsOn' => []]]]);
+        $this->em->clear();
+        self::assertNull($this->em->find(MailRule::class, $copy->id), 'unticked, the copy went');
+    }
+
     private function get(?array $ids = null): array
     {
         // As a client reads it: through JSON, so {} and [] are told apart.

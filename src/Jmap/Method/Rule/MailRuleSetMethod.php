@@ -15,6 +15,7 @@ use App\Jmap\Protocol\Exception\MethodException;
 use App\Jmap\Protocol\JmapContext;
 use App\Repository\Rule\MailRule\MailRuleRepository;
 use App\Security\Policy\RequiresFeature;
+use App\Service\Rule\FilterCopies;
 use App\Service\Rule\RuleActionSanitizer;
 use App\Service\Rule\RuleBuiltinTabReleaser;
 use Doctrine\ORM\EntityManagerInterface;
@@ -42,7 +43,7 @@ final class MailRuleSetMethod implements JmapMethod
 {
     use TemplateMethodSupport;
 
-    private const array SETTABLE = ['name', 'accountId', 'ofMailbox', 'conditions', 'actions', 'isEnabled', 'stopProcessing', 'sortOrder'];
+    private const array SETTABLE = ['name', 'accountId', 'ofMailbox', 'runsOn', 'conditions', 'actions', 'isEnabled', 'stopProcessing', 'sortOrder'];
 
     public function __construct(
         private readonly MailRuleRepository     $rules,
@@ -52,6 +53,7 @@ final class MailRuleSetMethod implements JmapMethod
         private readonly RuleActionSanitizer    $sanitizer,
         private readonly RuleBuiltinTabReleaser $builtinTabs,
         private readonly EntityManagerInterface $em,
+        private readonly FilterCopies           $copies,
     ) {
     }
 
@@ -92,6 +94,7 @@ final class MailRuleSetMethod implements JmapMethod
                 $rule->account = $this->scope->account($properties['accountId'] ?? null, $context->user, $ofMailbox);
                 unset($properties['ofMailbox']);
                 $this->apply($rule, $properties, $context, creating: true);
+                $ticks = $this->ticks($rule, $properties, $context, null);
             } catch (MethodException $exception) {
                 $notCreated[$creationId] = $exception->toError();
 
@@ -105,8 +108,12 @@ final class MailRuleSetMethod implements JmapMethod
             $this->em->persist($rule);
             $this->em->flush();
 
+            if (null !== $ticks) {
+                $this->copies->apply($rule, $context->user, $ticks);
+            }
+
             $context->recordCreatedId($creationId, (string) $rule->id);
-            $created[$creationId] = $this->echoed($this->mapper->toJmap($rule), $properties, creating: true);
+            $created[$creationId] = $this->echoed($this->jmap($rule), $properties, creating: true);
         }
 
         foreach ($this->objectMap($arguments['update'] ?? null, 'update') as $id => $patch) {
@@ -131,6 +138,14 @@ final class MailRuleSetMethod implements JmapMethod
                 }
 
                 $this->apply($rule, $patch, $context, creating: false);
+
+                // A mailbox's copy edited on its own is no longer a copy of
+                // anybody's filter (#1347).
+                if (true === $rule->ofMailbox) {
+                    $rule->template = null;
+                }
+
+                $ticks = $this->ticks($rule, $patch, $context, $this->copies->tickedIds($rule));
             } catch (MethodException $exception) {
                 // Nothing of a refused patch may reach the flush below.
                 $this->em->refresh($rule);
@@ -139,8 +154,14 @@ final class MailRuleSetMethod implements JmapMethod
                 continue;
             }
 
+            // The copies follow every change of the filter (#1347).
+            if (null !== $ticks) {
+                $this->em->flush();
+                $this->copies->apply($rule, $context->user, $ticks);
+            }
+
             $changed[]    = $rule;
-            $echo         = $this->echoed($this->mapper->toJmap($rule), $patch, creating: false);
+            $echo         = $this->echoed($this->jmap($rule), $patch, creating: false);
             $updated[$id] = [] === $echo ? null : $echo;
         }
 
@@ -162,6 +183,11 @@ final class MailRuleSetMethod implements JmapMethod
 
             // Before the delete, while the mail still names the filter.
             $this->builtinTabs->releaseDeleted($rule);
+
+            if (false === $rule->ofMailbox) {
+                $this->copies->removeWith($rule, $context->user);
+            }
+
             $this->em->remove($rule);
             $destroyed[] = $real;
         }
@@ -185,6 +211,40 @@ final class MailRuleSetMethod implements JmapMethod
     }
 
     // ── Private ───────────────────────────────────────────────────────────────
+
+    /**
+     * The mailboxes a person's filter is to run on (#1347): what runsOn says,
+     * else for a new filter every mailbox of the person's own and for a
+     * saved one where it runs now. Null for a mailbox's own rule, which
+     * runs where it is.
+     *
+     * @param array<string, mixed> $properties
+     * @param list<int>|null       $current
+     *
+     * @return list<int>|null
+     */
+    private function ticks(MailRule $rule, array $properties, JmapContext $context, ?array $current): ?array
+    {
+        if (true === $rule->ofMailbox) {
+            if (true === array_key_exists('runsOn', $properties)) {
+                throw new MethodException('invalidProperties', '"runsOn" is for a person\'s filter; a mailbox\'s own rule runs on its mailbox.');
+            }
+
+            return null;
+        }
+
+        if (true === array_key_exists('runsOn', $properties)) {
+            return $this->scope->runsOnIds($properties['runsOn'], $context->user);
+        }
+
+        return $current ?? array_map(static fn ($account): int => (int) $account->id, $this->copies->defaultTicks($context->user));
+    }
+
+    /** @return array<string, mixed> */
+    private function jmap(MailRule $rule): array
+    {
+        return $this->mapper->toJmap($rule, $this->scope->runsOn([$rule])[(int) $rule->id] ?? []);
+    }
 
     /**
      * Everything but whose the rule is and where it runs, which the caller
@@ -297,9 +357,12 @@ final class MailRuleSetMethod implements JmapMethod
 
     private function state(JmapContext $context): string
     {
+        $rules  = $this->scope->all($context->user);
+        $runsOn = $this->scope->runsOn($rules);
+
         return $this->mapper->state(array_map(
-            fn (MailRule $rule): array => $this->mapper->toJmap($rule),
-            $this->scope->all($context->user),
+            fn (MailRule $rule): array => $this->mapper->toJmap($rule, $runsOn[(int) $rule->id] ?? []),
+            $rules,
         ));
     }
 

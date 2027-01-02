@@ -3158,6 +3158,7 @@ form:
         hint: 'PNG, JPEG, GIF of WebP'
     select:
         no_results: 'Geen resultaten'
+    back: 'Terug'
     cancel: Annuleren
     submit: Opslaan
 confirm_dialog:
@@ -3389,6 +3390,7 @@ label:
         color: Kleur
         delete: 'Label verwijderen'
         delete_hint: 'Verwijderen haalt het label weg uit elk account, samen met eventuele labels die eronder genest zijn. Mail met het label houdt zijn andere labels en wordt niet verwijderd.'
+        delete_hint_mailbox: 'Verwijderen haalt het label weg uit %account%, met alle labels eronder. Labels met dezelfde naam in andere postvakken blijven. Mail met dit label houdt zijn andere labels en wordt niet verwijderd.'
         edit_title: 'Label bewerken'
         name: Naam
         no_color: '— geen —'
@@ -3421,7 +3423,27 @@ label:
     menu:
         create: 'Nieuw aanmaken'
         empty: 'Nog geen labels.'
+    move_folders:
+        body: '„%name%” is op deze accounts nog geen map. Als je de mail daarheen verplaatst, wordt de map op de mailserver aangemaakt:'
+        create: 'Mappen aanmaken en verplaatsen'
+        failed: 'De map kon niet worden aangemaakt op %account%: %error%'
+        hint: 'Andere mail-apps zien de map ook. Hij komt op het hoogste niveau, of in de map van zijn ouder.'
+        skip: 'Alleen verplaatsen waar hij bestaat'
+        title: 'Mappen aanmaken?'
     remove_filter: 'Het filter “%name%” verwijderen'
+    row:
+        color: 'Kleur in je lijst'
+        color_help: 'Alleen voor jou. De labels van de postvakken houden hun eigen kleur.'
+        color_labels: 'Die van het label'
+        edit_member: 'Bewerken'
+        hidden: 'Verbergen in mijn lijst'
+        hidden_help: 'Alleen voor jou. Instellingen → Labels toont het weer.'
+        members: 'In deze postvakken'
+        open: 'Eigen kleur en verbergen…'
+        saved: 'Opgeslagen voor je lijst.'
+        shown: 'Weer in je lijst.'
+        title: 'Label in je lijst'
+        yours: 'Van jou, nog in geen postvak'
     updated: 'Label bijgewerkt.'
     visibility:
         hidden: 'Label is nu verborgen.'
@@ -4911,7 +4933,6 @@ settings:
         add_action: 'Actie toevoegen'
         add_condition: 'Voorwaarde toevoegen'
         add_group: 'Groep toevoegen'
-        all_accounts: 'Alle accounts'
         count: '%count% filters'
         count_capped: 'Past bij %count%+ bestaande berichten'
         count_error: 'Nog geen bruikbaar filter'
@@ -5014,6 +5035,9 @@ settings:
             queued: 'In de wachtrij…'
             running: 'Toepassen… tot nu toe %count%'
         run_confirm: '“%name%” toepassen op mail die je al hebt? Dit kan veel berichten tegelijk verplaatsen en van een ander label voorzien.'
+        runs_nowhere: 'Werkt nergens'
+        runs_on: 'Werkt op'
+        runs_on_help: 'Op elk aangevinkt postvak werkt een kopie. Postvakken waarvan iemand anders de filters beheert, staan hier niet.'
         saved: 'Filter opgeslagen.'
         spam_rule_name: 'Spam: %sender%'
         stop: 'Stoppen na dit filter'
@@ -5438,7 +5462,18 @@ settings:
             hint: 'Toont mappen ook in het samengevoegde onderdeel Labels, naast hun plek onder elk account. Alleen voor de samengevoegde lijst: met labels per account staat alles al onder zijn account.'
             title: 'Mappen in Labels'
         heading: Labels
+        hidden_rows:
+            show: 'Tonen'
+            title: 'Verborgen in je lijst'
         hide: 'Label verbergen'
+        listing:
+            apart: 'Apart'
+            apart_hint: 'De labels van elk postvak in de sectie Labels, met de naam van het postvak erbij.'
+            by_account: 'Per account'
+            by_account_hint: 'De labels van elk account onder dat account, naast de mappen. De sectie Labels houdt alleen labels die nog op geen account staan.'
+            title: 'Hoe labels worden getoond'
+            together: 'Samen'
+            together_hint: 'Eén rij per labelnaam, over de postvakken in je inbox. Die toont de mail van allemaal.'
         seg:
             'off': Uit
             'on': Aan
@@ -5569,6 +5604,8 @@ settings:
         inbox_none: 'Alleen onder Gedeelde mailboxen'
         inbox_off: 'De mail ervan verschijnt niet meer in je Postvak IN'
         inbox_on: 'De mail ervan verschijnt nu in je Postvak IN'
+        labels_off: 'De labels staan niet meer bij die van jou'
+        labels_on: 'De labels staan nu bij die van jou'
         moved: 'Volgorde opgeslagen'
         nickname: 'Je eigen naam ervoor'
         nickname_help: 'Leeg gebruikt de naam van de eigenaar. Alleen jij ziet hem.'
@@ -5578,6 +5615,7 @@ settings:
         sender_name_help:
             as: 'Ontvangers zien deze naam op wat je vanuit de mailbox verzendt. Leeg gebruikt de naam van de mailbox.'
             on_behalf: 'Getoond als “%name% namens de mailbox”. Leeg gebruikt je eigen naam.'
+        show_labels: 'Toon de labels bij die van jou'
         signature: 'Je handtekening'
         signature_help: 'Gebruikt als je vanuit deze mailbox schrijft. Leeg gebruikt de handtekening van de mailbox.'
         signature_placeholder: 'De handtekening van de mailbox'

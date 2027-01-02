@@ -7,12 +7,18 @@ push its attachments into a connected service. They live at **Settings → Filte
 
 ## What a filter is made of
 
-Four things: a **name**, an optional **account** it is scoped to, a tree of **conditions**, and a
-list of **actions**. The editor opens beside the list in its own frame, so building one does not
-lose your place.
+Four things: a **name**, the **mailboxes it runs on**, a tree of **conditions**, and a list of
+**actions**. The editor opens beside the list in its own frame, so building one does not lose your
+place.
 
-The account selector defaults to **All accounts**. Scoping a filter to one account is the usual
-thing to want, and it matters more than it looks — see the trap about conditionless rules below.
+Every mailbox has its own labels and runs its own filters, so a filter of yours runs as a copy on
+each mailbox ticked under **Runs on**. A new filter is ticked for every mailbox of your own; a
+mailbox shared with you that you may **Manage** is listed too, unticked. Each copy files into that
+mailbox's own label of the same name, made if it has none. Saving the filter brings every copy in
+step, unticking a mailbox takes its copy away, and deleting the filter takes the copies with it.
+The list says under each filter where it runs, or **Runs nowhere** when nothing is ticked. Which
+mailboxes a filter runs on matters more than it looks — see the trap about conditionless rules
+below.
 
 ### Starting from a message
 
@@ -161,7 +167,9 @@ A shared mailbox has filters of its own (see [Shared mailboxes](mail.md#rules-in
 Only they run on its mail; your personal filters don't, even for its owner, and a personal filter
 can't be limited to it. If you may **Manage** the mailbox, its filters are listed below yours, with
 their own order and their own **New filter**. Their labels are the mailbox's, and the count beside
-the editor is over its mail. **File in category** files into an organisation mailbox's own tabs
+the editor is over its mail. The copies of your own filters are not listed there: they are your
+filter's, shown on its row. A copy somebody edits there on its own stops following the filter it
+came from. **File in category** files into an organisation mailbox's own tabs
 (see [Shared mailboxes](mail.md#shared-mailboxes)) and its built-in ones; in a person's shared
 mailbox only its owner adds it, since the tabs are theirs.
 
@@ -186,8 +194,8 @@ your Shipping tab would do the forger's work. A filter that is about Spam says s
 
 ## Applying a filter to mail that already arrived
 
-**Apply to existing mail** on a saved filter walks your whole mailbox and applies it to everything
-it matches. It is confirmed first, because it can move and relabel a great deal of mail at once.
+**Apply to existing mail** on a saved filter walks the mail of each mailbox it runs on, through its
+copy there, and applies it to everything it matches. It is confirmed first, because it can move and relabel a great deal of mail at once.
 
 The run is queued rather than performed in the request — it has to reach every matching message,
 which over a real mailbox is far more than a web request should attempt. Progress is written to

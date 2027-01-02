@@ -10,8 +10,12 @@ use App\Entity\Label\Label;
 use App\Entity\Label\LabelBinding;
 use App\Entity\Mail\Account;
 use App\Entity\Mail\AccountAccess;
+use App\Entity\Mail\SharedMailboxPreference;
+use App\Entity\Mail\UnifiedInbox;
 use App\Entity\Rule\MailRule;
 use App\Entity\User\User;
+use App\Repository\Label\Label\LabelRepository;
+use App\Service\Label\LabelGroups;
 use App\Service\Label\LabelResolver;
 use App\Service\Label\MailboxLabels;
 use App\Service\System\InstanceSwitches;
@@ -168,7 +172,9 @@ final class SharedMailboxLabelsTest extends WebTestCase
 
     /**
      * A member who may organize puts the mailbox's label on its mail; a
-     * person's label is refused there, the owner's included.
+     * person's label never goes on it, the owner's included. Picked for the
+     * mailbox's mail, a person's label names a path, and the mailbox's own
+     * label with it goes on instead, made there if it has none (#1347).
      */
     public function testAnOrganizerLabelsWithTheMailboxsLabelsOnly(): void
     {
@@ -187,10 +193,16 @@ final class SharedMailboxLabelsTest extends WebTestCase
         self::assertContains($projects->id, $this->threadLabels($thread->id));
 
         $this->act($thread->id, 'label', ['labelId' => $personal->id, 'attach' => true]);
-        self::assertResponseStatusCodeSame(403);
+        self::assertResponseIsSuccessful();
+        $mailboxMine = $this->em->getRepository(Label::class)->findOneBy(['account' => $this->account->id, 'name' => 'Mine']);
+        self::assertInstanceOf(Label::class, $mailboxMine, 'the mailbox was not given its own "Mine"');
+        self::assertContains($mailboxMine->id, $this->threadLabels($thread->id));
+        self::assertNotContains($personal->id, $this->threadLabels($thread->id), 'the member\'s own label is on the mailbox\'s mail');
 
+        // Picked again, from the toolbar: the same label, not a second one.
         $this->bulk('label', [$thread->id], ['labelId' => $personal->id]);
-        self::assertResponseStatusCodeSame(403);
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $this->em->getRepository(Label::class)->findBy(['account' => $this->account->id, 'name' => 'Mine']));
 
         $owner  = $this->em->find(User::class, $this->user->id);
         self::assertInstanceOf(User::class, $owner);
@@ -198,7 +210,8 @@ final class SharedMailboxLabelsTest extends WebTestCase
         $this->client->loginUser($owner);
 
         $this->act($thread->id, 'label', ['labelId' => $owners->id, 'attach' => true]);
-        self::assertResponseStatusCodeSame(403);
+        self::assertResponseIsSuccessful();
+        self::assertNotContains($owners->id, $this->threadLabels($thread->id), 'the owner\'s own label is on the mailbox\'s mail');
 
         $this->bulk('label', [$thread->id], ['labelId' => $projects->id, 'attach' => false]);
         self::assertResponseIsSuccessful();
@@ -275,7 +288,11 @@ final class SharedMailboxLabelsTest extends WebTestCase
         self::assertNotNull($this->em->getRepository(Label::class)->findOneBy(['usr' => $member->id, 'name' => 'Escalated']));
     }
 
-    /** The conversation's pickers offer the mailbox's labels, and not the reader's own. */
+    /**
+     * The conversation's pickers offer the mailbox's labels, and the reader's
+     * own as names to be made there (#1347) — nothing to somebody who only
+     * reads it.
+     */
     public function testTheConversationOffersTheMailboxsLabels(): void
     {
         $thread   = $this->thread('Project kickoff');
@@ -291,7 +308,7 @@ final class SharedMailboxLabelsTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertGreaterThan(0, $page->filter(sprintf('[data-controller~="mail--label-menu"] [data-label-id="%d"]', $projects->id))->count());
-        self::assertCount(0, $page->filter(sprintf('[data-controller~="mail--label-menu"] [data-label-id="%d"]', $personal->id)));
+        self::assertGreaterThan(0, $page->filter(sprintf('[data-controller~="mail--label-menu"] [data-label-id="%d"]', $personal->id))->count());
 
         $reader = $this->person('reader');
         $this->share($reader);
@@ -382,6 +399,43 @@ final class SharedMailboxLabelsTest extends WebTestCase
             'CONTENT_TYPE'      => 'application/json',
             'HTTP_X-CSRF-Token' => $token,
         ], (string) json_encode(['ids' => $ids, 'type' => 'thread', ...$extra]));
+    }
+
+    /**
+     * A member who put the mailbox in their inbox sees its labels with theirs
+     * (#1347), until they switch "Show its labels" off, which keeps the mail
+     * and leaves the labels out of their list.
+     */
+    public function testAMemberSeesItsLabelsWithTheirsUntilTheySwitchThemOff(): void
+    {
+        $this->bound($this->seedLabel('Projects'), $this->account);
+        $this->adopt();
+
+        $member = $this->person('member');
+        $this->share($member);
+
+        $inbox = new UnifiedInbox($member, null);
+        $this->em->persist($inbox);
+
+        $preference        = new SharedMailboxPreference($this->account, $member);
+        $preference->inbox = $inbox;
+        $this->em->persist($preference);
+        $this->em->flush();
+
+        self::assertSame(['Projects'], $this->memberRows($member));
+
+        $preference->showLabels = false;
+        $this->em->flush();
+
+        self::assertSame([], $this->memberRows($member));
+    }
+
+    /** @return list<string> the names of the member's merged label rows */
+    private function memberRows(User $member): array
+    {
+        $groups = new LabelGroups(static::getContainer()->get(LabelRepository::class));
+
+        return array_map(static fn ($row): string => $row->name, $groups->roots($member));
     }
 
     private function share(User $member, MailRight $mail = MailRight::Read): void

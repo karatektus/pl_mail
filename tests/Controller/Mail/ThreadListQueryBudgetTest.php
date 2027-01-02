@@ -145,7 +145,15 @@ final class ThreadListQueryBudgetTest extends WebTestCase
     // ids first, as an email list has since #922 (MailListQuery::withRole(),
     // #1299): one small read of `label` per list, and Postgres no longer
     // sorts the whole folder for one page.
-    private const int BUDGET = 40;
+    //
+    // 42 since LABELS lists the rows of the merged label list (#1347): the
+    // labels of the mailboxes in the reader's inbox, in one read with the
+    // mailboxes as a join (LabelRepository::findCustomForLabelList()), and
+    // the unread number of every member of every row, in one read of the
+    // stored counts (MailCountRepository::unreadPerLabel()). The heading's
+    // number is still one read, now over the rows' label ids. Per page with a
+    // sidebar, not per row, so FRAME_BUDGET is unchanged.
+    private const int BUDGET = 42;
 
     /**
      * The ceiling for the INBOX alone: one above BUDGET, and the one read that
@@ -165,9 +173,10 @@ final class ThreadListQueryBudgetTest extends WebTestCase
      * Raised with BUDGET, by the same two reads, for #265, by the same
      * three for #639, by the same two for #783, and by the same one for
      * #596 and for #597, by the four reads of the stored counts for #961, and
-     * by the read of the role's label ids for #1299.
+     * by the read of the role's label ids for #1299, and by the two reads of
+     * the merged label list for #1347.
      */
-    private const int INBOX_BUDGET = 41;
+    private const int INBOX_BUDGET = 43;
 
     /**
      * The ceiling for /mail/sidebar/counts (#1142), the request every change
@@ -188,8 +197,16 @@ final class ThreadListQueryBudgetTest extends WebTestCase
      *
      * Twenty-six since the count of what is new in each account's Inbox reads
      * the Inbox role's label ids first (#1299).
+     *
+     * Thirty since it patches the rows of the merged label list (#1347): the
+     * rows' labels and their unread numbers, one read each as on the page,
+     * the heading's number over their ids in place of the one it replaces,
+     * and the two reads the LABELS rule asks — every binding with its folder
+     * and the reader's accounts (LabelKinds::inLabels()) — which a page pays
+     * already for the rows it draws, and which the old per-label tree keys
+     * only paid when a label had children.
      */
-    private const int COUNTS_BUDGET = 26;
+    private const int COUNTS_BUDGET = 30;
 
     /**
      * The ceiling for the same list NAVIGATED rather than visited.
@@ -244,7 +261,11 @@ final class ThreadListQueryBudgetTest extends WebTestCase
      * of its counter rows, after a read of whose accounts they are — two
      * index lookups where one COUNT read every conversation of the label.
      */
-    private const int FRAME_BUDGET = 20;
+    //
+    // 21 since the toolbar's "Label as" and "Move to" offer the rows of the
+    // merged label list (#1347, label_picker()): one read of the labels of
+    // the mailboxes in the inbox, which the page pays for its sidebar anyway.
+    private const int FRAME_BUDGET = 21;
 
     /**
      * The same ceiling for the INBOX frame alone: sixteen, since the reader's own
@@ -285,7 +306,9 @@ final class ThreadListQueryBudgetTest extends WebTestCase
      * Twenty-four since the list reads the Inbox role's label ids first
      * (#1299), the read that keeps it from sorting the whole inbox.
      */
-    private const int INBOX_FRAME_BUDGET = 24;
+    //
+    // 25 for the same read as FRAME_BUDGET (#1347).
+    private const int INBOX_FRAME_BUDGET = 25;
 
     private KernelBrowser $client;
     private Connection $connection;

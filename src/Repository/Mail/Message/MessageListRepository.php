@@ -119,6 +119,24 @@ class MessageListRepository extends ServiceEntityRepository
         return $this->counts()->label(ListLevel::Email, $label, $account, $unreadOnly, $this->scope);
     }
 
+    /**
+     * One row of the merged label list (#1347), as emails.
+     *
+     * @param non-empty-list<Label> $labels
+     *
+     * @return list<Message>
+     */
+    public function findForLabelGroup(array $labels, ?Account $account = null, int $page = 1, int $perPage = 50, ListSortOrder $sort = ListSortOrder::Newest, bool $unreadOnly = false): array
+    {
+        return $this->page($this->lists()->labels(ListLevel::Email, $labels, $account, $unreadOnly), $sort, $page, $perPage, null, $labels[0]->usr ?? $labels[0]->account?->usr);
+    }
+
+    /** @param non-empty-list<Label> $labels */
+    public function countForLabelGroup(array $labels, ?Account $account = null, bool $unreadOnly = false): int
+    {
+        return $this->counts()->labels(ListLevel::Email, $labels, $account, $unreadOnly, $this->scope);
+    }
+
     /** @return list<Message> */
     public function findForAccountInbox(Account $account, int $page = 1, int $perPage = 50, ListSortOrder $sort = ListSortOrder::Newest, MessageCategory|InboxTab|null $category = null, bool $unreadOnly = false): array
     {

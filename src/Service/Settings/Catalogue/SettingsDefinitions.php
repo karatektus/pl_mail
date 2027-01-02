@@ -201,6 +201,7 @@ final class SettingsDefinitions
             self::link('inboxTabList', 'card-inbox-tabs', 'settings.categories.heading', 'inboxTabs'),
             self::bool('tabUnreadCount', 'card-tab-counts', 'settings.message_list.tab_counts.label', 'pref:messageList.tabUnreadCount', 'settings.message_list.tab_counts.hint'),
             self::bool('labelsByAccount', 'card-label-view', 'settings.labels.by_account.title', 'pref:labelsByAccount', 'settings.labels.by_account.hint'),
+            self::bool('labelsApart', 'card-label-view', 'settings.labels.listing.apart', 'pref:labelsApart', 'settings.labels.listing.apart_hint'),
             self::bool('foldersInLabels', 'card-label-view', 'settings.labels.folders_in_labels.title', 'pref:foldersInLabels', 'settings.labels.folders_in_labels.hint'),
             self::link('labelList', 'card-labels', 'settings.labels.heading', 'labels'),
             self::link('filters', 'card-filters', 'settings.filters.heading', 'filters'),

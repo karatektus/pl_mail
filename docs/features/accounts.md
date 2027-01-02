@@ -257,8 +257,8 @@ Only you share it, and only with people, not groups. Everybody you share it with
 this list. You change or take away any of them in the same dialog, whenever you like. Removing the
 mailbox, or your account, ends every share.
 
-The first share makes the mailbox's labels and filters its own, as for any shared mailbox (see
-[Labels in a shared mailbox](mail.md#labels-in-a-shared-mailbox)). If the mailbox has an encryption
+The mailbox's labels and filters are its own, as every mailbox's are, so sharing it moves none of
+them (see [Labels in a shared mailbox](mail.md#labels-in-a-shared-mailbox)). If the mailbox has an encryption
 key, you hand it to the people you share it with yourself, as you are asked to; your administrator
 holds no copy.
 
