@@ -14,7 +14,6 @@ use App\Jmap\Account\AccountResolver;
 use App\Repository\User\User\UserRepository;
 use App\Service\Mail\ConversationPresence;
 use App\Service\Mail\MailboxAccess;
-use App\Service\Mail\MailboxActivityLog;
 use App\Jmap\Method\JmapMethod;
 use App\Jmap\Protocol\Exception\MethodException;
 use App\Jmap\Protocol\JmapContext;
@@ -24,6 +23,7 @@ use App\Repository\Label\LabelBinding\LabelBindingRepository;
 use App\Repository\Mail\MessageThread\MessageThreadJmapRepository;
 use App\Repository\Mail\MessageThread\MessageThreadBadgeRepository;
 use App\Service\Mail\MoveToService;
+use App\Service\Mail\ThreadAssigner;
 use App\Service\Mail\ThreadSnoozeService;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -93,7 +93,7 @@ final class ThreadSetMethod implements JmapMethod
         private readonly \App\Service\Mail\ThreadStatusUpdater $status,
         private readonly \App\Repository\Mail\InboxCategory\InboxCategoryRepository $inboxCategories,
         private readonly ?MailboxAccess $access = null,
-        private readonly ?MailboxActivityLog $activity = null,
+        private readonly ?ThreadAssigner $assigner = null,
         private readonly ?UserRepository $users = null,
         private readonly ?ConversationPresence $presence = null,
     ) {
@@ -266,7 +266,7 @@ final class ThreadSetMethod implements JmapMethod
         }
 
         if (true === array_key_exists('assigneeId', $patch)) {
-            $this->assign($thread, $patch['assigneeId'], $user, $accountId);
+            $this->assign($thread, $patch['assigneeId'], $user);
         }
 
         if (true === array_key_exists('presence', $patch)) {
@@ -323,11 +323,11 @@ final class ThreadSetMethod implements JmapMethod
      * session's shared-mailbox `people` who may be assigned, or null for
      * nobody. Only on a shared mailbox; logged in its activity.
      */
-    private function assign(MessageThread $thread, mixed $assigneeId, User $user, int $accountId): void
+    private function assign(MessageThread $thread, mixed $assigneeId, User $user): void
     {
         $account = $thread->account;
 
-        if (null === $account || null === $this->access || false === $this->access->isSharedFor($user, $account)) {
+        if (null === $account || null === $this->access || null === $this->assigner || false === $this->access->isSharedFor($user, $account)) {
             throw new MethodException('invalidProperties', 'Only a shared mailbox\'s conversations are assigned.');
         }
 
@@ -342,16 +342,7 @@ final class ThreadSetMethod implements JmapMethod
             }
         }
 
-        $previous = $thread->assignee;
-
-        if ($previous?->id === $assignee?->id) {
-            return;
-        }
-
-        $thread->assignee = $assignee;
-        $this->activity?->assignment($thread, $assignee, $previous);
-        $this->entityManager->flush();
-        $this->stateManager->recordThreadsTouched($accountId, [(int) $thread->id]);
+        $this->assigner->assign($thread, $assignee);
     }
 
     /**

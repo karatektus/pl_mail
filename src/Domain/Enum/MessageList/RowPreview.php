@@ -10,8 +10,10 @@ namespace App\Domain\Enum\MessageList;
  * Inline is the preview after the subject on the subject's own line, cut where
  * the line ends. One and Two give it a line, or two, of its own underneath.
  *
- * This shapes the STACKED row only. A one-line row has no line underneath to
- * give, so it shows any preview inline and None is the one choice it hears.
+ * A one-line row has no line underneath to give, so it shows the preview after
+ * the subject whichever is asked for. Two still means two there: the preview
+ * wraps once, and the row is that much taller (#1291).
+ *
  * Two is the ceiling because the stacked row has room for two; three was tried
  * when this was a count and was a wall of grey text at any density below
  * Comfortable.

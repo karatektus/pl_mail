@@ -189,10 +189,10 @@ test.describe("account colour", () => {
             // Back to a preset: the custom swatch is the colour wheel again,
             // with no tick, rather than a second colour that looks chosen.
             const customIcon = menu.locator('[data-settings--account-colour-target="customIcon"]');
-            await expect(customIcon).toHaveClass(/fa-check/);
+            await expect(customIcon).toHaveClass(/sym-check/);
             await menu.locator('input[name="colour"][value="2"] + [data-swatch]').click();
-            await expect(customIcon).toHaveClass(/fa-plus/);
-            await expect(customIcon).not.toHaveClass(/fa-check/);
+            await expect(customIcon).toHaveClass(/sym-add/);
+            await expect(customIcon).not.toHaveClass(/sym-check/);
             await menu.getByRole("radio", { name: "Custom colour" }).check({ force: true });
 
             // Previewed before it is saved, and put back by Cancel.

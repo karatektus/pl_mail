@@ -30,7 +30,7 @@ poll would empty a field mid-paste.
     <div class="{{ chrome.shell() }}">
 
         <div class="flex items-center gap-2.5 {{ chrome.band() }}">
-            <i class="fa-solid fa-fire text-xs text-ink-faint" aria-hidden="true"></i>
+            <i class="sym sym-firebase text-xs text-ink-faint" aria-hidden="true"></i>
             <h2 class="text-sm font-semibold text-ink">{{ 'admin.push.fcm.heading'|trans }}</h2>
 
             {% if config.isActive %}
@@ -60,7 +60,7 @@ poll would empty a field mid-paste.
 
             {% if saved %}
                 <div role="status" class="flex items-start gap-2.5 rounded-lg bg-emerald-500/10 px-3.5 py-3 text-sm text-emerald-500">
-                    <i class="fa-solid fa-circle-check mt-0.5 shrink-0" aria-hidden="true"></i>
+                    <i class="sym sym-success mt-0.5 shrink-0" aria-hidden="true"></i>
                     <p class="leading-snug">{{ 'admin.push.fcm.saved'|trans }}</p>
                 </div>
             {% endif %}
@@ -119,7 +119,7 @@ poll would empty a field mid-paste.
                        the people most likely to self-host. So this says what
                        was expected and leaves the decision alone. #}
                     <div role="status" class="flex items-start gap-2.5 rounded-lg bg-amber-500/10 px-3.5 py-3 text-sm text-amber-500">
-                        <i class="fa-solid fa-triangle-exclamation mt-0.5 shrink-0" aria-hidden="true"></i>
+                        <i class="sym sym-warning mt-0.5 shrink-0" aria-hidden="true"></i>
                         <p class="leading-snug">
                             {{ 'admin.push.fcm.android_package_mismatch'|trans({
                                 '%found%': config.androidPackage,
@@ -138,7 +138,7 @@ poll would empty a field mid-paste.
                         <button type="submit"
                                 class="inline-flex items-center gap-2 h-9 px-4 rounded-lg text-sm font-medium
                                        text-accent-ink bg-accent hover:bg-accent-strong transition-colors cursor-pointer">
-                            <i class="fa-solid fa-floppy-disk text-xs" aria-hidden="true"></i>
+                            <i class="sym sym-save text-xs" aria-hidden="true"></i>
                             {{ 'admin.push.fcm.save'|trans }}
                         </button>
                     </div>
@@ -150,7 +150,7 @@ poll would empty a field mid-paste.
     {# px-4, the house inset: this note sits outside the card and has to
        begin where the card's own content begins, not at its own figure. #}
     <p class="px-4 text-xs text-ink-faint leading-relaxed">
-        <i class="fa-solid fa-circle-info mr-1" aria-hidden="true"></i>
+        <i class="sym sym-info mr-1" aria-hidden="true"></i>
         {{ 'admin.push.webpush_note'|trans }}
     </p>
 

@@ -41,11 +41,17 @@ Going from HTML back to Rendered is not a client-side swap: the source is sent
 to `preview`, and what comes back — sanitised, images embedded — is what is
 shown, with a line underneath naming anything that was removed. So the rendered
 view is always what a save would keep. See settings--signature-source.
+
+PICTURES. The picture button, a drop or a paste puts one in, and clicking it
+gives the compose window's own tools: corner handles, a quarter turn either way,
+Crop (#1354). See settings--signature-images for where the bytes live and why
+they follow the width shown. The bar is placed on the form, not inside the
+editor's box, which clips.
 #}
 {% set autofocus = autofocus|default(false) %}
 
 <form method="post" action="{{ action }}" data-turbo-stream
-      data-controller="compose--compose-toolbar settings--signature-source"
+      data-controller="compose--compose-toolbar settings--signature-source settings--signature-images"
       data-settings--signature-source-url-value="{{ preview }}"
       data-settings--signature-source-token-value="{{ previewToken }}"
       data-settings--signature-source-i18n-value="{{ {
@@ -54,6 +60,21 @@ view is always what a save would keep. See settings--signature-source.
           embedded: 'settings.signature.source.embedded'|trans,
           remote:   'settings.signature.source.remote'|trans,
           failed:   'settings.signature.source.failed'|trans,
+      }|json_encode|e('html_attr') }}"
+      {# Pictures (#1354): the bar is the compose window's, so are its labels. #}
+      data-settings--signature-images-i18n-value="{{ {
+          imageToolbar:     'compose.image_edit.toolbar'|trans,
+          imageRotateLeft:  'compose.image_edit.rotate_left'|trans,
+          imageRotateRight: 'compose.image_edit.rotate_right'|trans,
+          imageCrop:        'compose.image_edit.crop'|trans,
+          imageCropApply:   'compose.image_edit.crop_apply'|trans,
+          imageCropCancel:  'compose.image_edit.crop_cancel'|trans,
+          imageCropReset:   'compose.image_edit.crop_reset'|trans,
+          imageEditFailed:  'compose.image_edit.failed'|trans,
+          failed:           'settings.signature.image.failed'|trans,
+          unsupported:      'settings.signature.image.unsupported'|trans,
+          tooLarge:         'settings.signature.image.too_large'|trans,
+          tooMuch:          'settings.signature.image.too_much'|trans,
       }|json_encode|e('html_attr') }}"
       {# The four strings the toolbar controller writes from JavaScript. Not
          optional decoration: without it the link popover's heading and its two
@@ -99,11 +120,22 @@ view is always what a save would keep. See settings--signature-source.
             <button type="button" data-compose--compose-toolbar-action
                     data-action="click->compose--compose-toolbar#unorderedList"
                     title="{{ 'compose.list.unordered'|trans }}" aria-label="{{ 'compose.list.unordered'|trans }}"
-                    class="{{ sb }}"><i class="fa-solid fa-list-ul" aria-hidden="true"></i></button>
+                    class="{{ sb }}"><i class="sym sym-bulleted-list" aria-hidden="true"></i></button>
             <button type="button" data-compose--compose-toolbar-action
                     data-action="click->compose--compose-toolbar#insertLink"
                     title="{{ 'compose.insert_link'|trans }}" aria-label="{{ 'compose.insert_link'|trans }}"
-                    class="{{ sb }}"><i class="fa-solid fa-link" aria-hidden="true"></i></button>
+                    class="{{ sb }}"><i class="sym sym-link" aria-hidden="true"></i></button>
+            {# A picture: a logo, a photo (#1354). Dropping or pasting one does
+               the same. Kept in the signature as data: and sent as an inline
+               part — see settings--signature-images. No name on the input, so
+               the file itself is never posted with the form. #}
+            <button type="button" data-compose--compose-toolbar-action
+                    data-action="click->settings--signature-images#pick"
+                    title="{{ 'settings.signature.image.insert'|trans }}" aria-label="{{ 'settings.signature.image.insert'|trans }}"
+                    class="{{ sb }}"><i class="sym sym-image" aria-hidden="true"></i></button>
+            <input type="file" accept="image/png,image/jpeg,image/gif,image/webp" multiple class="hidden"
+                   data-settings--signature-images-target="input"
+                   data-action="change->settings--signature-images#picked">
             </div>
 
             {# Rendered | HTML. Two buttons rather than a checkbox because the
@@ -134,6 +166,7 @@ view is always what a save would keep. See settings--signature-source.
         <div id="signature-editor-{{ id }}"
              data-compose--compose-toolbar-target="editor"
              data-settings--signature-source-target="editor"
+             data-settings--signature-images-target="editor"
              contenteditable="true"
              {{ autofocus ? 'autofocus' : '' }}
              role="textbox"

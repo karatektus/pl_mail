@@ -1,4 +1,4 @@
-<!-- translated-from: features/appearance.md sha1:bd6ac8a175935d21fb04cd0683aa7ce620569ef3 -->
+<!-- translated-from: features/appearance.md sha1:d19bc3377b64ff24326fa0b5ef78317d264c9220 -->
 
 # Darstellung
 
@@ -39,7 +39,8 @@ und nicht im Spam). Deren Mail öffnet sich dann gleich wie gesendet, und im sel
 mehr wie gesendet anzeigen**; **Dunkel anzeigen** macht eine einzelne Nachricht trotzdem dunkel, und
 sie bleibt es. Die Liste steht unter **Einstellungen → Lesen & Schreiben → Lesen → Wie gesendet**, wo
 sich Einträge auch eintippen lassen: Adressen, Muster wie `news+*@example.com` oder eine ganze Domain
-als `*@example.com`. All das gilt nur für dich: In einem geteilten Postfach ändert es für die anderen
+als `*@example.com`. Sie ist hinter ihrer Anzahl eingeklappt, bis du sie öffnest, und bleibt so, wie
+du sie verlässt. All das gilt nur für dich: In einem geteilten Postfach ändert es für die anderen
 Mitglieder nichts.
 
 **Layout** ist **Flach** oder **Kacheln**. Flach setzt Kopf- und Seitenleiste direkt auf den
@@ -47,6 +48,9 @@ Hintergrund und lässt nur den Hauptbereich als Karte stehen; Kacheln lässt jed
 eigene Karte schweben. Eines davon zu wählen setzt die Regler darunter auf die Zahlen dieses
 Layouts, damit die beiden nie einen Zustand beschreiben, den keines der Layouts hervorbringen
 würde. Flach ist die Vorgabe.
+
+Die Verwaltung kann für neue Konten ein anderes Aussehen wählen, Theme und Logo eingeschlossen; siehe
+[Standardaussehen](admin.md#standardaussehen).
 
 ## Das Logo
 
@@ -130,11 +134,32 @@ deshalb nicht mehr.
 
 ## Typografie
 
-**Schriftart** bietet **System**, **Grotesk**, **Serif** und **Dickengleich**. Jede davon ist ein
-Stapel aus Schriften, die der Rechner ohnehin schon hat: plMail liefert keine Webschrift mit und holt
-keine nach, die Auswahl funktioniert also auf einer Installation ohne jede Verbindung nach außen
-genauso, und ein Wechsel kostet keinen Download. System ist die Vorgabe und sieht auf dem Gerät, auf
-dem du das liest, heimisch aus; die anderen drei sind eine Vorliebe und keine Verbesserung.
+**Schriftart** bietet **System**, **Grotesk**, **Google Sans**, **Serif** und **Dickengleich**. System
+ist die Vorgabe und sieht auf dem Gerät, auf dem du das hier liest, am vertrautesten aus; die anderen
+sind Geschmackssache und keine Verbesserung.
+
+Alle außer Google Sans sind Stapel aus Schriften, die der Rechner ohnehin schon hat, und kosten keinen
+Download. Google Sans bringt plMail mit, und deine eigene Installation liefert sie aus; sie
+funktioniert also auch ohne Verbindung nach außen. Browser laden sie, rund 90 KB für lateinischen
+Text, nur bei denen, die sie wählen, und auf dieser Seite, die jede Auswahl in ihrer eigenen Schrift
+zeigt. Für Schriftsysteme, die hier fehlen, etwa Chinesisch, gilt die Schrift des Systems.
+
+### Eine eigene Schrift
+
+**Schrift hochladen…** unter Schriftart nimmt eine eigene Schriftdatei: WOFF2, WOFF, TTF oder OTF, bis
+10 MB. plMail prüft die Datei selbst und nicht ihren Namen und lehnt alles ab, was keine einzelne
+Schrift ist (etwa eine Schriftsammlung). Hochladen heißt auswählen: Sie wird eine sechste Auswahl,
+**Eigene**, in ihrer eigenen Schrift gezeigt, mit dem Dateinamen neben den Knöpfen. **Eigene Schrift
+ersetzen** tauscht die Datei aus, **Eigene Schrift entfernen** löscht sie.
+
+Die Schriftart, die du davor gewählt hattest, bleibt darunter. Zeichen, für die deine Schrift keinen
+Buchstaben hat, erscheinen in ihr, die Apps auf dem Handy verwenden sie weiter, und jede andere Auswahl
+nimmt deine Schrift ab, ohne sie zu vergessen; **Eigene** wieder zu wählen braucht also kein neues
+Hochladen. Eine variable Schrift bringt ihre Strichstärken mit; eine Schrift, die nur den normalen
+Schnitt hat, bekommt ein Fett, das der Browser daraus zeichnet.
+
+Deine Installation liefert die Datei nur an dich aus, und nur dein Browser lädt sie. Ein exportiertes
+Theme nimmt sie nicht mit, genauso wenig wie ein eigenes Hintergrundbild.
 
 **Textgröße** skaliert die gesamte Oberfläche zwischen **0,875** und **1,25**. Beide Enden sind dort,
 wo die App tatsächlich geöffnet und angeschaut wurde, und nicht dort, wo eine runde Zahl lag — am
@@ -204,10 +229,11 @@ seiner Meinung gefragt.
 
 ## Dichte, und wie ein Bereich seine eigene bekommt
 
-**Dichte** ist **Komfortabel**, **Gemütlich** oder **Kompakt** und setzt Zeilenhöhe und Abstände in
-der ganzen App. Darunter können **Seitenleiste**, **Nachrichtenliste** und **Lesebereich** diese
+**Dichte** ist **Komfortabel**, **Gemütlich**, **Kompakt** oder **Dicht** und setzt Zeilenhöhe und Abstände in
+der ganzen App. Darunter können **Seitenleiste** und **Lesebereich** diese
 globale Wahl jeweils **übernehmen** — was sie alle tun, bis du etwas anderes sagst — oder sich eine
-der drei selbst nehmen.
+der vier selbst nehmen. Die Nachrichtenliste kann das auch, unter **Einstellungen → Posteingang →
+Nachrichtenliste**, wo eine Vorschau das Ergebnis zeigt.
 
 Die Dichte ist die einzige Einstellung, die so funktioniert, und der Grund ist baulich und kein
 Mangel an Bedienelementen: Nachrichtenliste und Lesebereich sind *eine* gemalte Fläche, die sich
@@ -216,7 +242,12 @@ also nicht unterscheiden, ohne diese Fläche zu zerteilen. Die Dichte kann es, w
 in Zeilen ist und keine Eigenschaft der Fläche, auf der die Zeilen sitzen.
 
 Auf einem Berührungsgerät hält jeder Bereich seine komfortable Zeilenhöhe, welche Dichte du auch
-wählst — **Kompakt** auf dem Telefon kostet dich also nie Fläche zum Antippen.
+wählst — **Kompakt** oder **Dicht** auf dem Telefon kostet dich also nie Fläche zum Antippen.
+
+**Dicht** ist für lange Listen auf einem breiten Bildschirm. Wo eine Zeile der Nachrichtenliste
+einzeilig ist, ist sie 28 Pixel hoch, und der Absenderkreis oder das Kästchen an seiner Stelle
+schrumpft mit. Labels, die sonst eine eigene Zeile haben, stehen dort vor dem Betreff. Zeilen, die
+ihre Angaben untereinander zeigen, sehen aus wie bei Kompakt.
 
 ## Die übrigen Bedienelemente
 
@@ -281,12 +312,43 @@ fünf Glas-Zahlen, die Dichte und die drei bereichseigenen Dichten, Schriftart u
 Einstellungen des Hauptbereichs. Er trägt
 bewusst **nicht** dein hochgeladenes Hintergrundbild: Ein Dateiname bedeutet auf der
 Installation von jemand anderem nichts, ein eigener Hintergrund wird also als **Theme-Standard**
-exportiert. Dasselbe gilt für ein eigenes Logo: Der Export nennt das Motiv, das darunter liegt.
+exportiert. Dasselbe gilt für ein eigenes Logo oder eine eigene Schrift: Der Export nennt das Motiv oder
+die Schriftart, die darunter liegt.
 
 Der Import prüft die Version und lehnt eine Datei ab, die nicht Version 1 ist. Alles in den
 Daten, was plMail nicht als gültigen Wert kennt, wird ignoriert statt gespeichert, und ein
 Layout in der Datei wird vor den einzelnen Zahlen angewendet, damit ein Export, der geschrieben
 wurde, bevor es ein bestimmtes Bedienelement gab, trotzdem irgendwo Sinnvollem landet.
+
+**Auf Standard zurücksetzen** gibt dir das Aussehen, das die Verwaltung für neue Konten gewählt hat,
+falls sie eines gewählt hat ([Standardaussehen](admin.md#standardaussehen)). Dein
+[eigenes CSS](#eigenes-css) bleibt dabei stehen.
+
+## Eigenes CSS
+
+**Einstellungen → Allgemein → Eigenes CSS** nimmt CSS von dir auf, für alles, wofür es keine
+Einstellung gibt. Es wird nach dem von plMail geladen, auf jeder Seite, die du angemeldet siehst, und
+niemand sonst sieht es: weder die Leute, mit denen du ein Postfach teilst, noch Besucher deiner
+Buchungsseite oder geteilter Kalender. Der Text einer Mail steht in einem eigenen Rahmen und bleibt
+unberührt.
+
+**Der Weg zurück.** Diese Seite wird immer ohne dein CSS gezeichnet. Versteckt eine Regel etwas, das
+du brauchst, öffne `/settings/custom-css` und nimm sie heraus.
+
+**Für KI kopieren** legt in die Zwischenablage, was eine KI für das CSS braucht: wie das CSS von
+plMail funktioniert, die Variablen deines Themes und deine Einstellungen, dein jetziges CSS und Links
+zum Code von plMail auf GitHub, in deiner Version. Füge es in eine KI ein, die Links öffnen kann,
+schreib ans Ende, was du ändern möchtest, und füge die Antwort hier wieder ein. Aus deinen Mails und
+Konten ist nichts dabei.
+
+CSS kann hier nichts nachladen: `@import` und `url()` werden abgelehnt, außer `url(data:…)`. Dein
+eigenes Hintergrundbild ist `var(--app-bg)`. Höchstens 64 KB sind möglich.
+
+Die Klassennamen von plMail sind kein Versprechen. Ein Update kann einen umbenennen, und eine Regel,
+die ihn benutzt, bewirkt dann nichts mehr. Variablen und `data-`-Attribute ändern sich am wenigsten.
+
+Ein exportiertes Theme enthält das CSS nicht, damit niemand mit einem Theme CSS bekommt, das er nicht
+gelesen hat. Eine Konfigurationssicherung enthält es.
 
 ## Eine Einstellung finden
 
@@ -321,9 +383,10 @@ wird. Deine Mail bleibt genau so, wie sie geschrieben wurde — es wird nichts �
 nichts umgeschrieben.
 
 plMail liefert **English**, **Deutsch**, **Français**, **简体中文** (vereinfachtes Chinesisch),
-**日本語** (Japanisch), **한국어** (Koreanisch), **Nederlands** (Niederländisch) und **Pirate English**
-mit. Eine Änderung lädt die Seite neu, statt sie nachzubessern, denn jede Zeichenkette auf dem
-Bildschirm muss neu gerendert werden.
+**日本語** (Japanisch), **한국어** (Koreanisch), **Nederlands** (Niederländisch), **Português
+(Portugal)** (europäisches Portugiesisch), **Русский** (Russisch) und **Pirate English** mit. Eine
+Änderung lädt die Seite neu, statt sie nachzubessern, denn jede Zeichenkette auf dem Bildschirm muss
+neu gerendert werden.
 
 Derselbe Abschnitt trägt die **Zeitzone**, die über die Uhrzeiten und Daten entscheidet, die
 dir angezeigt werden. Auch sie schreibt nichts um — derselbe Zeitpunkt wird schlicht auf deiner
@@ -336,9 +399,9 @@ Tagesrasters —, denn eine Einstellung, die an den meisten Stellen greift und a
 sich als Fehler und nicht als Wahlmöglichkeit.
 
 Der Standard ist **Der Sprache folgen**, und darauf steht anfangs jede: Deutsch, Französisch,
-vereinfachtes Chinesisch, Japanisch, Koreanisch und Niederländisch lesen 14:30, Englisch liest
-2:30 pm. Das ist ein echter Zustand und kein getarnter Wert — lässt du ihn stehen,
-wandert das Format mit der Sprache mit. Wer eines von beiden ausdrücklich wählt, legt es fest,
+vereinfachtes Chinesisch, Japanisch, Koreanisch, Niederländisch, Portugiesisch und Russisch lesen
+14:30, Englisch liest 2:30 pm. Das ist ein echter Zustand und kein getarnter Wert — lässt du ihn
+stehen, wandert das Format mit der Sprache mit. Wer eines von beiden ausdrücklich wählt, legt es fest,
 gleich welche Sprache später eingestellt wird.
 
 Darunter legt **Uhrzeit anzeigen** fest, wo du die aktuelle Uhrzeit beim Mail-Lesen siehst:

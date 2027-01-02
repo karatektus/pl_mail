@@ -18,7 +18,7 @@ for the address row one `data-address-part` per field.
 {% macro removeButton(ui, what) %}
     <button type="button" class="{{ ui.icon }} shrink-0" data-action="contacts--editor#removeRow"
             title="{{ 'contacts.remove'|trans }}" aria-label="{{ 'contacts.editor.remove_what'|trans({'%what%': what}) }}">
-        <i class="fa-solid fa-xmark text-xs" aria-hidden="true"></i>
+        <i class="sym sym-close text-xs" aria-hidden="true"></i>
     </button>
 {% endmacro %}
 
@@ -43,7 +43,7 @@ row of the kind posts `[primary]=1`.
                    placeholder="{{ placeholder|trans }}" aria-label="{{ noun|trans }}"
                    class="{{ ui.field }} flex-1 min-w-0" autocomplete="off" data-row-value>
             <span class="text-accent shrink-0" data-auto-mark hidden title="{{ 'contacts.editor.auto_label'|trans }}">
-                <i class="fa-solid fa-wand-magic-sparkles text-[10px]" aria-hidden="true"></i>
+                <i class="sym sym-ai text-[10px]" aria-hidden="true"></i>
                 <span class="sr-only">{{ 'contacts.editor.auto_label'|trans }}</span>
             </span>
             {{ cm.labelSelect(list ~ '[' ~ index ~ '][label]', labels, label, ui.select ~ ' w-24') }}
@@ -51,7 +51,7 @@ row of the kind posts `[primary]=1`.
             <button type="button" class="{{ ui.icon }} shrink-0 {{ primary ? 'text-accent' : '' }}" data-action="contacts--editor#makePrimary"
                     aria-pressed="{{ primary ? 'true' : 'false' }}" data-star
                     title="{{ 'contacts.editor.preferred'|trans }}" aria-label="{{ 'contacts.editor.preferred'|trans }}">
-                <i class="{{ primary ? 'fa-solid' : 'fa-regular' }} fa-star text-xs" aria-hidden="true"></i>
+                <i class="sym sym-star {{ primary ? 'sym-fill' }} text-xs" aria-hidden="true"></i>
             </button>
             {{ _self.removeButton(ui, noun|trans) }}
         </div>

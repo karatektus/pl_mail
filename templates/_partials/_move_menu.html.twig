@@ -72,7 +72,7 @@ Variables:
                 class="flex items-center gap-1.5 h-8 px-3 rounded-full text-sm
                        text-ink-muted hover:text-ink hover:bg-hover
                        transition-colors duration-100 cursor-pointer">
-            <i class="fa-solid fa-inbox text-[13px]" aria-hidden="true"></i>
+            <i class="sym sym-inbox text-[13px]" aria-hidden="true"></i>
             <span>{{ 'toolbar.actions.not_spam'|trans }}</span>
         </button>
     {% endif %}
@@ -87,21 +87,10 @@ Variables:
                    hover:text-ink
                    hover:bg-hover
                    transition-colors duration-100 cursor-pointer">
-        {# Drawn here rather than taken from the icon set: a folder with an
-           arrow into it is the sign Gmail taught everybody for this action,
-           and Font Awesome keeps its version of it (folder-arrow-right) in
-           Pro. The nearest free glyphs say something else — an open folder is
-           "browse", an arrow into a bracket is "sign in". One path, the arrow
-           cut out of the folder with evenodd, in currentColor so it follows
-           the button's hover and every theme like the glyphs beside it.
-
-           The viewBox is cropped to the folder itself. Font Awesome's glyphs
-           fill their box edge to edge, so a folder drawn with the usual
-           margin inside a 24-unit square came out visibly smaller than the
-           tag next to it at the same nominal size. #}
-        <svg class="w-[17px] h-[15px]" viewBox="3 4 18 16" fill="currentColor" fill-rule="evenodd" aria-hidden="true">
-            <path d="M3 6a2 2 0 0 1 2-2h4.6l2 2H19a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Zm9.5 3.5V12h-5v3h5v2.5l5-4Z"/>
-        </svg>
+        {# A folder with an arrow into it: the sign Gmail taught everybody for
+           this action. Font Awesome kept it in Pro, so this button used to
+           draw its own; Material Symbols has it. #}
+        <i class="sym sym-move-to-folder text-[15px]" aria-hidden="true"></i>
         <span class="action-btn-label">{{ 'toolbar.actions.move_to'|trans }}</span>
     </button>
 
@@ -149,7 +138,7 @@ Variables:
                 data-move-role="inbox"
                 data-label-id="{{ sidebarCounts.roleLabelId(LabelRole.Inbox) }}"
                 class="{{ entry_class }}">
-            <i class="fa-solid fa-inbox w-3.5 text-ink-faint" aria-hidden="true"></i>
+            <i class="sym sym-inbox w-3.5 text-ink-faint" aria-hidden="true"></i>
             <span class="truncate">{{ LabelRole.Inbox|role_name }}</span>
         </button>
 
@@ -160,7 +149,7 @@ Variables:
                     data-filter-text="{{ label.fullName }}"
                     class="{{ entry_class }}"
                     style="padding-left: {{ 12 + label.depth * 14 }}px">
-                <i class="fa-solid fa-folder w-3.5 text-ink-faint" aria-hidden="true"></i>
+                <i class="sym sym-folder w-3.5 text-ink-faint" aria-hidden="true"></i>
                 <span class="truncate">{{ label|label_name }}</span>
                 {% if label.parent %}
                     <span data-move-parent hidden class="ml-auto min-w-0 truncate text-xs text-ink-faint">{{ label.parent.fullName }}</span>
@@ -169,12 +158,12 @@ Variables:
         {% endfor %}
 
         <div data-move-group class="border-t border-line mt-1 pt-1">
-            {% for role, icon in { spam: 'fa-circle-exclamation', trash: 'fa-trash' } %}
+            {% for role, icon in { spam: 'sym-error', trash: 'sym-delete' } %}
                 <button type="button" role="menuitem"
                         data-action="click->mail--move-menu#move"
                         data-move-role="{{ role }}"
                         class="{{ entry_class }}">
-                    <i class="fa-solid {{ icon }} w-3.5 text-ink-faint" aria-hidden="true"></i>
+                    <i class="sym {{ icon }} w-3.5 text-ink-faint" aria-hidden="true"></i>
                     <span class="truncate">{{ LabelRole.from(role)|role_name }}</span>
                 </button>
             {% endfor %}

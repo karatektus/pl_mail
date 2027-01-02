@@ -128,8 +128,12 @@ test.describe("compose window", () => {
             buffer: Buffer.from("attached by the e2e suite"),
         });
 
-        const chip = dockEl.getByRole("link", { name: "e2e-note.txt" });
+        // A text file opens the attachment viewer since #1339, so its chip is
+        // the viewer's button; only a file the viewer cannot show is a link
+        // that downloads it (the 3 MB .bin below).
+        const chip = dockEl.getByTestId("compose-attachment-preview").filter({ hasText: "e2e-note.txt" });
         await expect(chip).toBeVisible();
+        await expect(chip).toHaveAttribute("data-ui--modal-src-value", /\/preview/);
 
         // And it can be taken off again.
         await dockEl.getByRole("button", { name: "Remove attachment" }).click();

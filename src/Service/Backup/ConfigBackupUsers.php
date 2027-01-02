@@ -238,6 +238,8 @@ final readonly class ConfigBackupUsers
         // of reading, and a restore that sent somebody back to the list after
         // every archive would undo it without a word.
         User::SETTING_AUTO_ADVANCE,
+        // Which sender lists on the settings page were left open.
+        User::SETTING_EXPANDED_SENDER_LISTS,
         // Whether reactions are sent (#1151): a choice, off by default.
         User::SETTING_SEND_REACTIONS,
         // Whether new events and contacts may only go somewhere that syncs
@@ -592,6 +594,8 @@ final readonly class ConfigBackupUsers
             'locale'     => $user->locale,
             'timezone'   => $user->timezone,
             'appearance' => $user->appearance->toArray(),
+            // Not in toArray(), which is also the theme file people pass on.
+            'customCss'  => $user->appearance->customCss,
             // Beside appearance and for the same reason: it is a fixed,
             // validated set with its own toArray(), so a field added to it
             // travels without a line being added here. That is exactly what

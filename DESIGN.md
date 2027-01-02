@@ -332,7 +332,7 @@ components:
     textColor: "{colors.ink}"
     typography: "{typography.label-md}"
     rounded: "{rounded.pane}"
-    padding: 14px 16px
+    padding: 10px 16px 10px 12px
   alert-danger:
     backgroundColor: "{colors.danger-soft}"
     textColor: "{colors.danger}"
@@ -382,8 +382,8 @@ Four traits follow from the audience:
 - **Honest.** A state says only what is true. The live-update dot stays neutral until a connection
   exists, a loading model gets breathing dots rather than a fake progress bar, and "no results"
   mentions the sync window when that is the reason.
-- **Self-contained.** No webfont, no CDN, no runtime request to a third party. Anything the app
-  draws, it ships: the icon font and the emoji font are vendored.
+- **Self-contained.** No CDN, no runtime request to a third party. Anything the app draws, it
+  ships: the icon font, the emoji font and the one optional typeface are vendored.
 - **Bilingual from the first line.** English and German, with German using the informal *du*.
   German runs about 30% longer, and layouts are designed at that length.
 
@@ -529,9 +529,11 @@ the separating. Pure grey on black makes a dark theme look like a terminal.
 ## Typography
 
 There is **one family: the platform's own interface face** (a `system-ui` stack). Every size is set
-in it. The app ships no webfont: a self-hosted install behind a firewall must not depend on a font
-CDN, and a 400 KB download to change the shape of the sidebar is a poor trade. Users can switch the
-interface to a Grotesk, Serif or Monospace stack, so nothing may depend on the metrics of one face.
+in it, and nobody downloads a font for it: a self-hosted install behind a firewall must not depend on
+a font CDN, and a download to change the shape of the sidebar is a poor trade unless it was asked for.
+Users can switch the interface to a Grotesk, Serif or Monospace stack, or to Google Sans, the one
+typeface that is vendored and fetched only where it is chosen, or upload a font of their own, which
+their own install serves to them alone. So nothing may depend on the metrics of one face.
 
 **Hierarchy comes from weight and ink, not size.** The interface lives at two sizes: 14px
 ({typography.body-md}) for content and controls, and 12px ({typography.caption}) for metadata. Only
@@ -572,7 +574,7 @@ at the right. It has three positions (mail, split, calendar), and the split need
   headers that sit side by side line up.
 - **4px grid.** The spacings in real use are 8 (icon to label, `gap-2`), 12 (`px-3`), 16 (pane
   padding, `px-4`), 6 (`gap-1.5`) and 24 (sections).
-- **Density** has three steps, **Comfortable** (default), **Cosy** and **Compact**, and each surface
+- **Density** has four steps, **Comfortable** (default), **Cosy**, **Compact** and **Dense**, and each surface
   (sidebar, list, reading pane) can take its own. Rows read their padding from variables through
   `py-row`, `list-row-y`, `reading-y`, `gap-gutter` and `nav-rows`. Never hardcode a row's padding.
   At Comfortable, a sidebar row is 36px tall, a nested label row 32px, a mail row has
@@ -703,7 +705,8 @@ is a 56px rail of centred icons, and the new-mail dot moves to the icon's corner
 The row is the product. Keep it quiet.
 
 - A **36px avatar disc** that doubles as the checkbox. It turns into an accent disc with a tick on
-  hover or when checked.
+  hover or when checked. With the discs off it is the toolbar's 16px square checkbox. At Dense a
+  one-line row is 28px, the disc 20px and the checkbox 14px.
 - **Sender, subject, snippet, chips, time.** In a wide list they share one line, subject and snippet
   together. In a middling one sender and subject share the first line and the snippet takes the
   second. In a narrow one they stack. Below one line the snippet clamps to the user's 0–2 lines.
@@ -732,11 +735,14 @@ The row is the product. Keep it quiet.
   Cancel (secondary) and Continue at the bottom right. **Continue is accent, not red**, even though
   every caller is destructive: the red belonged to the control that opened the dialog, and two red
   things beside a quiet Cancel stop being read. The safety is that Cancel holds the focus.
-- **Toast:** `pane-flat shadow-float min-w-[280px] max-w-sm border-l-4`, `px-4 py-3.5 text-sm
-  font-medium`. The tone lives only in the 4px leading edge and the icon (`border-success` with
-  `fa-circle-check`, `border-danger` with `fa-circle-exclamation`, `border-info` with
-  `fa-circle-info`); the surface and the text stay neutral. Undo, where there is one (undo send),
-  is an underlined accent link inside the toast.
+- **Toast:** `pane-flat shadow-float min-w-[280px] max-w-sm`, `py-2.5 pl-3 pr-4 text-sm font-medium`.
+  The tone lives only in the icon and the 34px ring around it (`text-success` with `fa-check`,
+  `text-danger` with `fa-exclamation`, `text-info` with `fa-info`, `text-warning` with
+  `fa-triangle-exclamation`); the surface and the text stay neutral. The ring empties while the toast
+  stays, and steps once a second where motion is off. A toast that waits to be closed has only the
+  faint track. Hovering or focusing a toast stops its clock, **except where the time is the
+  server's**: the Undo of a send, a scheduled send or a reaction runs on (`extra.pausable`). Undo is
+  an underlined accent link inside the toast.
 - **Alert** (`alert-danger`, `alert-info`): `rounded-lg px-3.5 py-3 text-sm` with a leading icon, for
   a problem that belongs to a form or a pane rather than to the moment.
 
@@ -760,13 +766,18 @@ The composer docks at the bottom right as a floating card on desktop and becomes
 
 ## Iconography
 
-- **Font Awesome Free 7**, vendored through the importmap. `fa-solid` is the default. `fa-regular`
-  is for the lighter outline glyphs (envelope, calendar, clock) and for the "off" half of a toggle,
-  such as an unstarred star. Icons are 16px (`w-4`, centred) beside a label, in the label's ink.
-  Decorative icons get `aria-hidden="true"`.
-- **Inline SVG is the exception.** The inbox category tabs draw Heroicons (outline at rest, solid for
-  the tab you are on), and checkboxes draw their tick and dash in a 10×10 viewBox with
-  `stroke="currentColor"`.
+- **Material Symbols, Outlined**, one weight everywhere (#1344). Every icon is outline. `sym-fill`
+  fills it for the "on" half of a toggle: a starred star, a pinned pin, the tab you are on. Icons
+  are 16px (`w-4`, centred) beside a label, in the label's ink. Decorative icons get
+  `aria-hidden="true"`.
+- **One icon per concept.** Markup names a concept, `<i class="sym sym-archive">`, never a glyph.
+  [assets/icons/catalogue.txt](assets/icons/catalogue.txt) says which glyph each concept is, so
+  Archive is the same picture on a row, in the message toolbar, in a menu and on the phone's action
+  sheet. A new icon is a new line there and a run of `bin/build-icons`, which fetches a font holding
+  only the catalogue's glyphs; a test refuses a `sym-` class the catalogue does not declare.
+- **Logos are files.** Material Symbols has no brand marks, so Google, Microsoft, GitHub, Android,
+  Dropbox and Google Drive are SVG files in `assets/icons/brands/`, drawn as a mask in the current
+  colour. No icon is inline SVG.
 - **The mark** is "pl", drawn as seven round-capped strokes on a 48-unit grid. It comes in
   colourways. **Berry**, a violet-to-rose sweep, is the default, and the mark follows the theme when
   linked. Always draw it through `_partials/_logo_mark.html.twig` and never redraw its geometry. It
@@ -828,7 +839,8 @@ waiting for this".
   row's padding, a panel's radius or an animation's duration.
 - **Do** keep a confirm dialog's button accent and let Cancel hold the focus. **Don't** paint it
   red: the red belongs to the control that opened it.
-- **Don't** add a webfont, a CDN link or any other runtime request to a third party.
+- **Don't** add a CDN link or any other runtime request to a third party, or a webfont that loads
+  without being chosen.
 - **Don't** give a component a gradient, a glow, a coloured shadow or a bouncing entrance. A
   theme's page background is the theme's business; a component's surface is always flat. The
   quietest honest version is the right one.

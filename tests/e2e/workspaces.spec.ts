@@ -20,7 +20,7 @@ import { calendar, col, only, pane, row, useWorkspace, useWorkspaces, type Kind 
 
 const WIDE = { width: 1600, height: 900 };
 
-const NAMES: Record<Kind, string> = { list: "Mail list", message: "Message", calendar: "Calendar", contacts: "Contacts", tasks: "Tasks" };
+const NAMES: Record<Kind, string> = { list: "Mail list", message: "Message", calendar: "Calendar", contacts: "Contacts", tasks: "Tasks", insights: "Happening soon" };
 
 /** ContactAssistController::parse(), which quick add asks after a pause in typing. */
 const PARSE_PATH = "/contacts/parse";

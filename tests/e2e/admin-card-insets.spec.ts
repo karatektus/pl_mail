@@ -116,7 +116,7 @@ async function openSection(page: Page, section: string): Promise<void> {
 
     for (const frame of SECTIONS[section]) {
         await expect(page.locator(`#${frame}`)).toBeAttached();
-        await expect(page.locator(`#${frame} .fa-circle-notch:visible`)).toHaveCount(0);
+        await expect(page.locator(`#${frame} .sym-loading:visible`)).toHaveCount(0);
     }
 }
 

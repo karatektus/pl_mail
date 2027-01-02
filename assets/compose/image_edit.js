@@ -369,6 +369,92 @@ export async function renderImage(blob, edits, draftChoice, options = {}) {
     }
 }
 
+/**
+ * A picture's bytes as a `data:` URL, the form a picture takes inside a piece
+ * of HTML with nothing beside it: a sealed draft's body, and a signature
+ * (#1354).
+ *
+ * @param {Blob} blob
+ * @returns {Promise<string>}
+ */
+export function dataUrl(blob) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = () => reject(reader.error);
+        reader.readAsDataURL(blob);
+    });
+}
+
+/**
+ * The bytes of a picture that has to stay light: a signature's (#1354), which
+ * goes out with every mail its address sends.
+ *
+ * So here, unlike in a draft, the width it is shown at DOES decide the pixels:
+ * twice that width, for a screen with twice the pixels, never more than the
+ * picture has and never more than `maxEdge` on its longest side. A logo shown
+ * 200 px wide has no use for the 3000 px it was exported at, and the
+ * recipient pays for every one of them, every time. The draft's reason for
+ * keeping the two apart — the recipient who opens a photo whole — is not a
+ * reason a signature has.
+ *
+ * Then it is brought under `maxBytes`: first by quality (JPEG and WebP), then
+ * by size, a step at a time, so a picture is never made smaller than it has to
+ * be. Always from the original, through renderImage(), so the turn and the
+ * crop come along and nothing is encoded twice.
+ *
+ * A PNG with nothing to turn, cut or shrink that is already light enough goes
+ * as it is: it is lossless, and written again it is often heavier. A JPEG is
+ * always written again, which leaves its metadata — a phone photo's GPS
+ * position among it — behind: a signature goes to everybody.
+ *
+ * @param {Blob} blob the original
+ * @param {ImageEdits} edits its recipe; `size` plays no part
+ * @param {{maxEdge: number, maxBytes: number}} limits
+ * @returns {Promise<?Blob>} null for a format that cannot be written back, or a picture that does not fit
+ */
+export async function renderWithin(blob, edits, { maxEdge, maxBytes }) {
+    const type = (blob.type || '').toLowerCase();
+
+    if (false === EDITABLE_TYPES.includes(type)) {
+        return null;
+    }
+
+    const bitmap = await createImageBitmap(blob, { imageOrientation: 'from-image' });
+    const turned = 90 === edits.rotate || 270 === edits.rotate;
+    const [, , cw, ch] = edits.crop ?? [0, 0, 1, 1];
+    const sw = Math.max(1, Math.round(cw * (true === turned ? bitmap.height : bitmap.width)));
+    const sh = Math.max(1, Math.round(ch * (true === turned ? bitmap.width : bitmap.height)));
+
+    bitmap.close();
+
+    const wanted = edits.displayWidth > 0 ? edits.displayWidth * 2 : sw;
+    const longest = Math.max(sw, sh);
+    const edge = Math.max(1, Math.round(longest * Math.min(1, wanted / sw, maxEdge / longest)));
+    const geometric = edits.rotate > 0 || null !== edits.crop;
+
+    if ('image/png' === type && false === geometric && edge >= longest && blob.size <= maxBytes) {
+        return blob;
+    }
+
+    const recipe = { ...edits, size: '' };
+    const qualities = 'image/png' === type ? [100] : [90, 80, 70, 60];
+
+    for (const step of [1, 0.85, 0.7, 0.55, 0.4, 0.3]) {
+        for (const quality of qualities) {
+            const choice = { size: 'custom', edge: Math.max(MIN_WIDTH, Math.round(edge * step)), quality, restore: false, custom: true };
+            const out = await renderImage(blob, recipe, choice, { force: true });
+
+            if (null !== out && out.size <= maxBytes) {
+                return out;
+            }
+        }
+    }
+
+    return null;
+}
+
 function parseCrop(value) {
     if (null === value || '' === value) {
         return null;

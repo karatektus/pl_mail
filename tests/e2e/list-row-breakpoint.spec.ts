@@ -220,7 +220,7 @@ test.describe("list row layout around the one-line breakpoint", () => {
         await pin.hover();
 
         // The class the swing puts on, without the race of catching it mid-air.
-        await pin.locator("svg").evaluate((icon) => icon.classList.add("text-accent"));
+        await pin.locator("i.sym").evaluate((icon) => icon.classList.add("text-accent"));
         await expect(pin).toHaveCSS("background-color", /^(?!rgba\(0, 0, 0, 0\))/);
         // Past the 150ms the tile fades in over.
         await settled(page);
@@ -231,7 +231,7 @@ test.describe("list row layout around the one-line breakpoint", () => {
             const context = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
 
             return [
-                getComputedStyle(button.querySelector("svg")!).color,
+                getComputedStyle(button.querySelector("i.sym")!).color,
                 getComputedStyle(button).backgroundColor,
             ].map((color) => {
                 context.fillStyle = color;
@@ -258,18 +258,18 @@ test.describe("list row layout around the one-line breakpoint", () => {
         await expect(row.getByRole("button", { name: "Delete" })).toBeVisible();
     });
 
-    test("the two-line preview setting stays out of the one-line layout", async ({ page }) => {
+    test("the two-line preview setting wraps in the one-line layout too", async ({ page }) => {
         await openInbox(page, 1600, 1);
-
-        await setPreviewLines(page, 2);
 
         const snippet = mailRow(page, SUBJECT).locator("[data-row-snippet]");
         await expect(snippet).toHaveCSS("white-space", "nowrap");
-        await expect(snippet).toHaveCSS("-webkit-line-clamp", "1");
 
-        // Presence companion: the same setting DOES take effect when stacked,
-        // so the assertion above is not true of an element the setting never
-        // reached.
+        // It stayed out until #1291, which left the choice changing nothing on
+        // a wide list.
+        await setPreviewLines(page, 2);
+        await expect(snippet).toHaveCSS("white-space", "normal");
+        await expect(mailRow(page, SUBJECT).locator("[data-row-text]")).toHaveCSS("-webkit-line-clamp", "2");
+
         await page.setViewportSize({ width: 1100, height: 900 });
         await expect(snippet).toHaveCSS("white-space", "normal");
         await expect(snippet).toHaveCSS("-webkit-line-clamp", "2");

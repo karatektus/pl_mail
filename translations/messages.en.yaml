@@ -138,6 +138,23 @@ account:
     updated: Account updated
 
 admin:
+    default_look:
+        heading: 'Default look'
+        intro: 'What new accounts start with: theme, colours, background, message list and CSS. Everybody can change theirs afterwards. People who already have an account keep their look; "Reset to defaults" under Settings → Appearance gives them this one, without the message list and the CSS.'
+        state:
+            set: 'New accounts start with the look saved here.'
+            none: 'New accounts start with plMail''s own look.'
+        use_mine: 'Use my look'
+        replace_confirm: 'Replace the default look, including its CSS, with yours?'
+        forget: 'Back to plMail''s own'
+        forget_confirm: 'Remove the default look and its CSS?'
+        saved:
+            mine: 'Saved. New accounts start with your look.'
+            forget: 'New accounts start with plMail''s own look again.'
+            css: 'CSS saved. New accounts start with it.'
+        css:
+            heading: 'CSS for new accounts'
+            intro: 'Copied into Settings → Custom CSS of each new account. "Use my look" puts your own CSS here.'
     mailboxes:
         key:
             heading: 'Encryption key'
@@ -627,6 +644,12 @@ admin:
                 explanation: >-
                     Admin → Performance shows how late mail arrives, measured from when the provider accepted it. Mail stored before that time was recorded has none. This reads it from the headers for the last week's mail, which is as far back as the panel looks. It also runs by itself after an update.
                 summary: 'Work out arrival times for the last week, for Performance'
+            message_dates:
+                explanation: >-
+                    Some IMAP and POP3 mail was dated the day plMail fetched it, or in a wrong year: a message with no Date header, such as a sent copy, or with one in an unusual shape like "Tue Dec  6 07:13:28 2011" or "Pacific Daylight Time". After importing an old mailbox, that mail sat at the top of the list.
+
+                    This reads the stored original of each such message again and dates it from its Date or Received header. For a message neither dates, the IMAP server is asked when the message arrived. Messages with a usual Date header are not read.
+                summary: 'Date mail again whose Date header was missing or unusual'
             misfiled_bodies_v2:
                 explanation: >-
                     Some messages were stored with their body as an attachment with a name like "09704cea", so they open blank with one chip.
@@ -684,6 +707,10 @@ admin:
                 explanation: >-
                     HTML mail whose stylesheet wrote a screen-size rule without a space, as minified newsletter templates do, was shown with its phone layout on every screen: phone-only buttons appeared, side-by-side cards stacked at full width and some headings ran one letter per line. This cleans those messages' display copy again with the fixed rules.
                 summary: 'Restore the desktop layout of HTML mail shown in its phone layout'
+            safe_html_narrow_screen_media:
+                explanation: >-
+                    HTML mail written for a desktop screen, with its own rules for switching to one column on a phone, lost those rules when it was cleaned for display, and stayed at desktop width on a phone or in a narrow reading pane. This cleans those messages' display copy again with the fixed rules, so they switch to their phone layout.
+                summary: 'Let HTML mail switch to its phone layout on narrow screens'
             safe_html_table_links:
                 explanation: >-
                     In HTML mail where a whole table was a link, the link could come out empty. This cleans those messages' display copy again with the fixed rules.
@@ -1280,6 +1307,7 @@ admin:
         page: 'Page'
         refresh: 'Refresh'
     nav:
+        default_look: 'Default look'
         mailboxes: 'Mailboxes'
         group:
             admin: 'Admin'
@@ -1563,6 +1591,7 @@ admin:
         label: 'Search administration'
         placeholder: 'Find a page…'
         keywords:
+            default_look: 'theme appearance css new accounts design branding'
             mailboxes: 'shared mailboxes team info support access members rights read organize send as on behalf manage'
             groups: 'teams departments members people sso claim'
             policies: 'policies lock restrict features permissions allow deny oauth mailboxes limit'
@@ -2013,12 +2042,23 @@ attachment:
         text_label: 'Text to place, such as a date'
         today: 'Today''s date'
     preview:
+        archive_empty: 'This archive is empty.'
+        archive_encrypted: 'Password-protected'
+        archive_modified: 'Modified'
+        archive_name: 'Name'
+        archive_size: 'Size'
+        archive_summary: '%count% file, %size%|%count% files, %size%'
+        archive_summary_partial: 'At least %count% file, %size%|At least %count% files, %size%'
+        document_empty: 'This document is empty.'
+        document_failed: 'This file could not be shown here. You can still download it.'
+        document_truncated: 'Showing the beginning only. Download the file to see all of it.'
         download: Download
         download_unlocked: 'Download unlocked'
         failed: This PDF could not be opened. You can still download it.
         fill_window: 'Fill window'
         loading: Opening…
         media_failed: This file could not be shown here. You can still download it.
+        notes: 'Notes'
         password:
             cancel: "Cancel"
             declined: "This PDF is protected with a password. You can still download it."
@@ -2026,6 +2066,10 @@ attachment:
             open: "Open"
             prompt: "This PDF is protected with a password — enter it to read it here."
             wrong: "That password did not open it. Try again."
+        sheet_empty: 'This sheet is empty.'
+        sheets: 'Sheets'
+        slide: 'Slide %number%'
+        slide_empty: 'No text on this slide.'
         untitled: Attachment
         zoom_in: Zoom in
         zoom_out: Zoom out
@@ -2946,6 +2990,7 @@ compose:
         cancel: Keep editing
         continue: Send anyway
         title: Send this message?
+    quote_lines: Quote
     read_receipt: Request read receipt
     recipient_required: Add at least one recipient before sending.
     redo: Redo
@@ -4216,6 +4261,9 @@ message:
             original_from: 'Original · %source%'
             translation: '%language% · AI'
         tag: 'AI translation'
+    zoom:
+        actual: 'Actual size'
+        fit: 'Fit to width'
 
 mercure:
     status:
@@ -4525,6 +4573,21 @@ session:
         sign_in_new_tab: Sign in in a new tab
         reload: Reload this page
 settings:
+    custom_css:
+        heading: 'Custom CSS'
+        subheading: 'Your own CSS, added after plMail''s. Only you see it.'
+        warning: 'Only paste CSS you trust: it can hide or disguise parts of plMail. This page always opens without it, so you can come back here (/settings/custom-css) and take it out again.'
+        save: 'Save'
+        saved: 'Saved. Open any other page to see it.'
+        copy_for_ai: 'Copy for AI'
+        copied: 'Copied. Paste it into an AI and write what you would like changed at the end.'
+        ai_hint: '"Copy for AI" copies what an AI needs to write this CSS: the rules, your colours and settings, the CSS above, and links to plMail''s code on GitHub. The AI has to be able to open links. Nothing from your mail or accounts is in it.'
+        insert_default: 'Insert this server''s default'
+        copy_by_hand: 'Your browser did not allow copying. Copy the text from here:'
+        error:
+            too_long: 'This is too long. The limit is 64 KB.'
+            not_text: 'This is not plain text.'
+            loads: 'CSS cannot load anything here. Remove @import and url(), except url(data:…).'
     synced_only:
         turn_on: "Turn on"
         turn_off: "Turn off"
@@ -4921,7 +4984,7 @@ settings:
             icon: 'Paperclip'
             label: 'Attachments'
         avatars:
-            hint: The coloured circle carrying the sender's initial. Switched off it becomes a plain circle rather than disappearing — it is also the row's checkbox.
+            hint: The coloured circle carrying the sender's initial. Switched off it becomes a small square checkbox.
             label: Sender discs
         content:
             heading: 'Content'
@@ -4944,6 +5007,9 @@ settings:
             inline: 'Before the subject'
             label: 'Labels'
             line: 'Own line'
+        density:
+            hint: 'How much room each row is given. Follow uses the density set under Appearance.'
+            label: 'Density'
         layout:
             fit: 'As soon as they fit'
             heading: 'Layout'
@@ -4965,7 +5031,7 @@ settings:
                 phone: 'Phone'
                 wide: 'Wide'
         preview_lines:
-            hint: 'How much of the message a stacked row shows. A one-line row always shows it after the subject.'
+            hint: 'How much of the message a row shows. A one-line row shows it after the subject, wrapped once for two lines.'
             inline: 'After the subject'
             label: 'Preview'
             none: 'None'
@@ -5062,8 +5128,10 @@ settings:
             comfortable: Comfortable
             compact: Compact
             cosy: Cosy
+            dense: Dense
             follow: Follow
             heading: Density
+            list_elsewhere: 'The message list has its own setting:'
             subheading: How much room each row is given. Set it once for everything, or give a pane its own.
             surface:
                 list: Message list
@@ -5184,8 +5252,18 @@ settings:
             subheading: Colour scheme for the whole interface.
             system: System
         typography:
+            custom:
+                error_missing: 'No file arrived. Pick a font file and try again.'
+                error_size: 'That font is larger than 10 MB. Even one that covers Chinese, Japanese and Korean is usually smaller; try the WOFF2 version.'
+                error_type: 'That file is not a font plMail can use. It needs to be one WOFF2, WOFF, TTF or OTF font, not a collection.'
+                help: 'A font file of your own, for the interface: WOFF2, WOFF, TTF or OTF, up to 10 MB. Only you get it, from this server. The phone apps keep the typeface chosen before it.'
+                name: 'Your own'
+                remove: 'Remove your font'
+                replace: 'Replace your font'
+                upload: 'Upload a font…'
             family: Typeface
             font:
+                google_sans: 'Google Sans'
                 grotesk: Grotesque
                 monospace: Monospace
                 serif: Serif
@@ -6112,6 +6190,7 @@ settings:
             add_label: 'Add senders'
             clear: 'Remove all'
             clear_confirm: '{1}Stop always showing images from this sender?|]1,Inf[Stop always showing images from all %count% senders?'
+            count: '{1}%count% sender|]1,Inf[%count% senders'
             domain: 'Everyone at %domain%'
             empty: 'Nobody yet. The "Always show images from …" button on a message adds its sender here.'
             heading: 'Senders whose images always show'
@@ -6260,6 +6339,7 @@ settings:
         show_hint: 'Off: nothing opens after an update, and the ? in the top bar shows no dot. The notes are still under ? → What''s new.'
         subheading: 'What plMail shows you after it has been updated.'
     nav:
+        custom_css: 'Custom CSS'
         accounts: "Accounts"
         ai: 'Assistant'
         aliases: Aliases
@@ -6309,6 +6389,7 @@ settings:
         hint_open: "to open"
         keyword: "Keyword"
         keywords:
+            custom_css: 'css style stylesheet theme design customise ai code'
             accent: "colour color highlight"
             accounts: "imap smtp pop3 jmap server add mailbox nickname rename name"
             ai: "ai artificial intelligence summary writing help model translation translate"
@@ -6333,7 +6414,7 @@ settings:
             integrations: "nextcloud dropbox drive onedrive immich paperless cloud webdav"
             label_view: "by account grouped merged folders sidebar"
             labels: "folders tags unread all mail"
-            language: "locale english german french chinese japanese korean dutch"
+            language: "locale english german french chinese japanese korean dutch portuguese russian"
             libravatar: 'libravatar avatar picture photo share public profile'
             list_content: 'attachments chips paperclip files labels sender date time count replied answered'
             list_layout: 'rows one line compact dense preview snippet stacked lines width'
@@ -6580,6 +6661,12 @@ settings:
         for_alias: 'Signature for %alias%'
         heading: Signatures
         hint: 'Added to the bottom of every new message, above the quoted reply.'
+        image:
+            failed: 'The picture could not be added.'
+            insert: 'Add a picture'
+            too_large: 'This picture is too large for a signature, even made smaller. A GIF must be 256 KB at most.'
+            too_much: 'The pictures in a signature can be 768 KB in all. Remove one or make it smaller first.'
+            unsupported: 'Only PNG, JPEG, GIF and WebP pictures can go in a signature.'
         label: Signature
         overriding: 'That address has its own signature now — edit it below.'
         per_address:

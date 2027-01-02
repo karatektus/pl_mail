@@ -91,10 +91,10 @@ enum ParticipationStatus: string
     public function icon(): string
     {
         return match ($this) {
-            self::NeedsAction => 'fa-regular fa-circle-question',
-            self::Accepted    => 'fa-solid fa-circle-check',
-            self::Declined    => 'fa-solid fa-circle-xmark',
-            self::Tentative   => 'fa-solid fa-circle-half-stroke',
+            self::NeedsAction => 'sym sym-help',
+            self::Accepted    => 'sym sym-success',
+            self::Declined    => 'sym sym-failed',
+            self::Tentative   => 'sym sym-contrast',
         };
     }
 

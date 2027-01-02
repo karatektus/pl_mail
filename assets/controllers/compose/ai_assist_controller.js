@@ -1,6 +1,7 @@
 import { Controller } from "@hotwired/stimulus";
 import { readFrames } from "../../ai/ndjson.js";
 import { jsonCsrfHeaders } from "../../csrf.js";
+import { HISTORY_QUOTE } from '../../quote_markup.js';
 
 /**
  * "Help me write this" — the composer's end of it.
@@ -785,7 +786,7 @@ export default class extends Controller {
      * its two fallbacks for drafts written before the quote was marked — so
      * "what is quoted" means one thing in this window, not two.
      */
-    static QUOTE = '[data-quote-wrapped], [data-quoted], blockquote,'
+    static QUOTE = `[data-quote-wrapped], [data-quoted], ${HISTORY_QUOTE},`
         + ' div[style*="border-top"], div[style*="font-size:0.85em"]';
 
     /** Where the writer's part of the body ends: the signature or the quote. */

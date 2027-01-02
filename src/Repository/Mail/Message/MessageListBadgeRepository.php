@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Repository\Mail\Message;
 
 use App\Domain\Enum\Mail\LabelRole;
+use App\Domain\Enum\Mail\ListLevel;
 use App\Entity\Label\Label;
 use App\Entity\Mail\Account;
 use App\Entity\Mail\Message;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use App\Repository\Mail\MailCount\MailCountRepository;
 use App\Repository\Mail\MessageThread\MessageThreadListCriteria;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
@@ -26,15 +28,26 @@ use Symfony\Component\Security\Core\User\UserInterface;
  * everywhere else, mail held for the assistant is in no inbox yet — so
  * App\Service\Mail\SidebarCounts asks whichever one the person's view needs.
  *
+ * Read from the stored counters (#961), the email columns of the same rows
+ * the conversation badges read, except a collapsed label tree, which can be
+ * any set of labels and is still counted.
+ *
  * Not final, because tests double it.
  *
  * @extends ServiceEntityRepository<Message>
  */
 class MessageListBadgeRepository extends ServiceEntityRepository
 {
-    public function __construct(ManagerRegistry $registry)
-    {
+    public function __construct(
+        ManagerRegistry                      $registry,
+        private readonly MailCountRepository $mailCounts,
+    ) {
         parent::__construct($registry, Message::class);
+    }
+
+    private function counts(): MailCountRepository
+    {
+        return $this->mailCounts;
     }
 
     /**
@@ -45,29 +58,9 @@ class MessageListBadgeRepository extends ServiceEntityRepository
      */
     public function countUnreadInboxPerAccount(UserInterface $user): array
     {
-        $qb = $this->createQueryBuilder('m')
-            ->join('m.account', 'a')
-            ->leftJoin('m.thread', 't')
-            // The inbox's mailboxes, shared ones it lists included (#1000).
-            ->where(MessageThreadListCriteria::inboxReaders())
-            ->andWhere('m.seenAt IS NULL')
-            ->setParameter('user', $user)
-            ->select('a.id AS accountId', 'COUNT(m.id) AS unreadCount')
-            ->andWhere('EXISTS (SELECT inboxLabel.id FROM ' . Label::class . ' inboxLabel WHERE inboxLabel MEMBER OF m.labels AND inboxLabel.role = :inbox)')
-            // Held for the assistant: in no tab and in no inbox yet.
-            ->andWhere('t.category IS NOT NULL')
-            ->setParameter('inbox', LabelRole::Inbox)
-            ->groupBy('a.id');
+        $counts = $this->counts();
 
-        $this->notBinned($qb);
-
-        $counts = [];
-
-        foreach ($qb->getQuery()->getArrayResult() as $row) {
-            $counts[(int) $row['accountId']] = (int) $row['unreadCount'];
-        }
-
-        return $counts;
+        return $counts->unreadInboxPerAccount(ListLevel::Email, $counts->inboxAccountIds($user, null, null));
     }
 
     /**
@@ -78,30 +71,7 @@ class MessageListBadgeRepository extends ServiceEntityRepository
      */
     public function countUnreadPerRole(UserInterface $user, ?array $accountIds = null): array
     {
-        $qb = $this->unread($user, $accountIds)
-            ->select('l.role AS role', 'COUNT(DISTINCT m.id) AS unreadCount')
-            ->join('m.labels', 'l')
-            ->andWhere('l.role IS NOT NULL')
-            ->groupBy('l.role');
-
-        $qb->andWhere($qb->expr()->orX(
-            'l.role = :trashRole',
-            'NOT EXISTS (SELECT binLabel.id FROM ' . Label::class . ' binLabel WHERE binLabel MEMBER OF m.labels AND binLabel.role = :trashRole)',
-        ))->setParameter('trashRole', LabelRole::Trash);
-
-        // Held for the assistant: not in the Inbox count yet.
-        $qb->andWhere($qb->expr()->orX('l.role <> :heldRole', 't.category IS NOT NULL'))
-            ->setParameter('heldRole', LabelRole::Inbox);
-
-        $counts = [];
-
-        foreach ($qb->getQuery()->getArrayResult() as $row) {
-            $role = $row['role'];
-
-            $counts[$role instanceof LabelRole ? $role->value : (string) $role] = (int) $row['unreadCount'];
-        }
-
-        return $counts;
+        return $this->counts()->unreadPerRole(ListLevel::Email, $user, $accountIds);
     }
 
     /**
@@ -114,26 +84,7 @@ class MessageListBadgeRepository extends ServiceEntityRepository
      */
     public function countUnreadPerUserLabel(UserInterface $user, ?Account $account = null, ?array $accountIds = null): array
     {
-        $qb = $this->unread($user, null === $account ? $accountIds : null)
-            ->select('l.id AS labelId', 'COUNT(DISTINCT m.id) AS unreadCount')
-            ->join('m.labels', 'l')
-            ->andWhere('l.role IS NULL')
-            ->groupBy('l.id');
-
-        if (null !== $account) {
-            $qb->andWhere('m.account = :account')
-                ->setParameter('account', $account);
-        }
-
-        $this->notBinned($qb);
-
-        $counts = [];
-
-        foreach ($qb->getQuery()->getArrayResult() as $row) {
-            $counts[(int) $row['labelId']] = (int) $row['unreadCount'];
-        }
-
-        return $counts;
+        return $this->counts()->unreadPerUserLabel(ListLevel::Email, $user, $account, $accountIds);
     }
 
     /**
@@ -143,13 +94,7 @@ class MessageListBadgeRepository extends ServiceEntityRepository
      */
     public function countUnreadInUserLabels(UserInterface $user, ?array $accountIds = null): int
     {
-        $qb = $this->unread($user, $accountIds)
-            ->select('COUNT(m.id)')
-            ->andWhere('EXISTS (SELECT userLabel.id FROM ' . Label::class . ' userLabel WHERE userLabel MEMBER OF m.labels AND userLabel.role IS NULL)');
-
-        $this->notBinned($qb);
-
-        return (int) $qb->getQuery()->getSingleScalarResult();
+        return $this->counts()->unreadInUserLabels(ListLevel::Email, $user, $accountIds);
     }
 
     /**
@@ -175,11 +120,7 @@ class MessageListBadgeRepository extends ServiceEntityRepository
     /** Unread starred emails. */
     public function countUnreadForStarred(UserInterface $user, ?array $accountIds = null): int
     {
-        return (int) $this->unread($user, $accountIds)
-            ->select('COUNT(m.id)')
-            ->andWhere('m.starredAt IS NOT NULL')
-            ->getQuery()
-            ->getSingleScalarResult();
+        return $this->counts()->unreadStarred(ListLevel::Email, $user, $accountIds);
     }
 
     /**

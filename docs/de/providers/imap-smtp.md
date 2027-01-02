@@ -1,4 +1,4 @@
-<!-- translated-from: providers/imap-smtp.md sha1:b15e93cc008646708560333f3073e5c630ab91fc -->
+<!-- translated-from: providers/imap-smtp.md sha1:97ec6203b7d5c6fa536b939d1d4b48376f68642b -->
 
 # IMAP und SMTP
 
@@ -194,3 +194,16 @@ gespeichert wird. Mail, die vorher synchronisiert wurde, zeigt ihre Zeilen `Deli
 `Received:` über dem Inhalt; `app:backfill repeated-headers` repariert sie aus dem gespeicherten
 Original, ohne den Server zu fragen. Es liest dafür das Original jeder IMAP-Nachricht einmal, auf
 einem großen Postfach dauert das also eine Weile.
+
+**Mail ohne lesbaren `Date:`-Header wird nach ihrer Zustellung datiert.** Eine Kopie gesendeter
+Mail hat oft kein `Date:`, und ältere Mailprogramme schrieben Daten, die RFC 5322 nicht erlaubt:
+`Tue Dec  6 07:13:28 2011`, `… Pacific Daylight Time`, eine Zeitzone ohne Vorzeichen. plMail liest
+diese Formen, und für eine Nachricht, die dann immer noch kein Datum hergibt, nimmt es den obersten
+`Received:`-Header, dann den Zeitpunkt, zu dem die Nachricht laut Server im Ordner ankam (ihr
+INTERNALDATE), und erst danach den Zeitpunkt des Abholens. `Received:` kommt vor INTERNALDATE, weil
+bei einem von einem anderen Anbieter umgezogenen Postfach das INTERNALDATE jeder Nachricht oft auf
+den Tag des Umzugs gesetzt ist. Mail, die vorher synchronisiert wurde, ist auf den Tag des Abholens
+oder auf ein falsches Jahr datiert und stand nach einem Import oben in der Liste;
+`app:backfill message-dates` datiert sie neu. Es liest nur die Originale der Nachrichten, deren
+`Date:` fehlte oder ungewöhnlich war, und fragt den IMAP-Server nur nach denen, die das Original
+nicht datieren kann.

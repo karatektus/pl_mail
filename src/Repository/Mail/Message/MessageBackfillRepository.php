@@ -579,6 +579,56 @@ class MessageBackfillRepository extends ServiceEntityRepository
     }
 
     /**
+     * Messages whose original has a media query asking for a maximum width:
+     * the set the narrow-screen repair walks so desktop-first emails gain
+     * their mobile layout rules (#1325).
+     *
+     * The width has to be in the query itself, between `@media` and its `{`.
+     * Looking for `max-width` anywhere in a body that also says `@media`
+     * would take in nearly every newsletter, since `max-width:600px` is the
+     * usual inline style on a mail's outer table, and the repair would
+     * re-sanitize most of the mailbox for rules it does not have. A prelude
+     * that only mentions the width in a query that still stays out (print,
+     * mixed min and max) is in the set too, which only costs it a sanitizing
+     * that arrives at the same copy.
+     *
+     * Raw SQL because DQL has no `~*`; ids, and findByIds() for the entities.
+     *
+     * @return list<int>
+     */
+    public function findIdsWithMaxWidthMediaQuery(int $afterId, int $limit): array
+    {
+        return array_map('intval', $this->getEntityManager()->getConnection()->fetchFirstColumn(
+            'SELECT m.id ' . self::MAX_WIDTH_MEDIA_QUERY . ' AND m.id > :afterId ORDER BY m.id LIMIT :batch',
+            ['maxWidthQuery' => self::MAX_WIDTH_PRELUDE, 'afterId' => $afterId, 'batch' => $limit],
+            ['afterId' => Types::INTEGER, 'batch' => Types::INTEGER],
+        ));
+    }
+
+    /** Counted through the same condition, so the total and the walk agree. */
+    public function countWithMaxWidthMediaQuery(): int
+    {
+        return (int) $this->getEntityManager()->getConnection()->fetchOne(
+            'SELECT COUNT(m.id) ' . self::MAX_WIDTH_MEDIA_QUERY,
+            ['maxWidthQuery' => self::MAX_WIDTH_PRELUDE],
+        );
+    }
+
+    /**
+     * `@media`, then anything but the block's opening brace, then a maximum
+     * width in any of the spellings WideScreenRules reads: `max-width`,
+     * `max-device-width`, or a Level 4 range `width <` / `width <=`.
+     */
+    private const string MAX_WIDTH_PRELUDE = '@media[^{]*(max-(device-)?width|width\s*<)';
+
+    /** Shared so the count and the walk can never disagree about the set. */
+    private const string MAX_WIDTH_MEDIA_QUERY = <<<'SQL'
+        FROM message m
+        WHERE m.body_html IS NOT NULL
+          AND m.body_html ~* :maxWidthQuery
+        SQL;
+
+    /**
      * Messages whose sanitized body shows an Outlook conditional-comment
      * marker as text — the set the conditional-comment repair has to walk.
      *
@@ -1074,6 +1124,64 @@ class MessageBackfillRepository extends ServiceEntityRepository
             'katakana'    => "[\u{FF61}-\u{FF9F}]",
         ];
     }
+
+    /**
+     * Mail dated by its own headers whose Date header is absent or not in the
+     * plain RFC 5322 shape: what MessageDateBackfillTask reads again (#1320).
+     *
+     * Those are the rows a sync may have dated by the moment it fetched them,
+     * or — the asctime shape — by a year the parser made up. A Date in the
+     * plain shape was read right then and would be read the same now, so it
+     * is not worth opening the file for. The pattern is generous on purpose:
+     * a row it lets through for nothing costs one file read and no write.
+     *
+     * Only mail with its original, and only mail whose date came from the
+     * headers: Gmail and Microsoft 365 rows carry the provider's time, and a
+     * JMAP row its server's receivedAt (JmapEmailSyncer::describe()).
+     *
+     * Raw SQL because DQL has neither `->>` on a json column nor `~`; ids,
+     * and findByIds() for the entities.
+     *
+     * @return list<int>
+     */
+    public function findIdsWithUnusualDateHeader(int $afterId, int $limit): array
+    {
+        return array_map('intval', $this->getEntityManager()->getConnection()->fetchFirstColumn(
+            'SELECT m.id ' . self::UNUSUAL_DATE_HEADER . ' AND m.id > :afterId ORDER BY m.id LIMIT :batch',
+            ['plainDate' => self::PLAIN_DATE, 'afterId' => $afterId, 'batch' => $limit],
+            ['afterId' => Types::INTEGER, 'batch' => Types::INTEGER],
+        ));
+    }
+
+    public function countWithUnusualDateHeader(): int
+    {
+        return (int) $this->getEntityManager()->getConnection()->fetchOne(
+            'SELECT COUNT(m.id) ' . self::UNUSUAL_DATE_HEADER,
+            ['plainDate' => self::PLAIN_DATE],
+        );
+    }
+
+    /**
+     * A Date header in the shape RFC 5322 writes: an optional weekday, day,
+     * month, year, time, then a numeric offset or a zone abbreviation, and an
+     * optional comment such as `(CEST)`.
+     */
+    private const string PLAIN_DATE = '^\s*([A-Za-z]{3},\s*)?\d{1,2}\s+[A-Za-z]{3}\s+\d{2,4}\s+\d{1,2}:\d{2}(:\d{2})?\s+([+-]\d{4}|[A-Za-z]{1,5})(\s*\(.*\))?\s*$';
+
+    /**
+     * Shared so the count and the walk can never disagree about the set. The
+     * header map is HeaderNormalizer's, so the key is always `date`.
+     */
+    private const string UNUSUAL_DATE_HEADER = <<<'SQL'
+        FROM message m
+        WHERE m.raw_path IS NOT NULL
+          AND m.gmail_id IS NULL
+          AND m.graph_id IS NULL
+          AND m.jmap_id IS NULL
+          AND (m.headers IS NULL
+               OR m.headers->>'date' IS NULL
+               OR m.headers->>'date' !~ :plainDate)
+        SQL;
 
     /**
      * Microsoft 365 mail whose HTML embeds an image and that has no part at all,

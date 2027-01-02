@@ -9,6 +9,7 @@ use App\Entity\User\User;
 use App\Infrastructure\Event\Listener\ContactSyncTracker;
 use App\Repository\Contacts\Contact\ContactRepository;
 use App\Tests\Support\Contacts\ContactsKernelFixture;
+use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -93,6 +94,34 @@ final class ContactRepositoryTest extends KernelTestCase
         self::assertSame(1, $this->repository->countForUser($this->user, null, $book->id));
     }
 
+    /**
+     * The tag narrows the query, not the page after it was read (#1312): with
+     * the tagged contacts after a page of untagged ones, the first page used
+     * to come back empty, and the count counted every tag.
+     */
+    public function testATagNarrowsThePageAndTheCount(): void
+    {
+        foreach (['Aaron', 'Abby', 'Adam'] as $name) {
+            $this->fixture->contact($this->user, $name);
+        }
+
+        foreach (['Zelda', 'Zoe'] as $name) {
+            $tagged       = $this->fixture->contact($this->user, $name);
+            $tagged->tags = ['work', 'friends'];
+        }
+
+        $binned            = $this->fixture->contact($this->user, 'Zara');
+        $binned->tags      = ['work'];
+        $binned->trashedAt = new DateTimeImmutable();
+        $this->em->flush();
+
+        self::assertSame(['Zelda', 'Zoe'], $this->names($this->repository->findForUser($this->user, null, 'work', 'name', 2, 0)));
+        self::assertSame(2, $this->repository->countForUser($this->user, null, null, 'work'));
+        self::assertSame(1, $this->repository->countForUser($this->user, 'zoe', null, 'work'));
+        self::assertSame(0, $this->repository->countForUser($this->user, null, null, 'wor'));
+        self::assertSame(5, $this->repository->countForUser($this->user, null), 'the bin stays out without a tag too');
+    }
+
     public function testANameMatchOffersEveryAddressAndAnAddressMatchOnlyThatOne(): void
     {
         $this->fixture->contact($this->user, 'Grace Hopper', ['grace@navy.example', 'gh@home.example']);
@@ -104,7 +133,7 @@ final class ContactRepositoryTest extends KernelTestCase
     public function testAutocompleteLeavesOutTheBinAndOtherPeople(): void
     {
         $binned            = $this->fixture->contact($this->user, 'Binned Ada', ['binned@example.com']);
-        $binned->trashedAt = new \DateTimeImmutable();
+        $binned->trashedAt = new DateTimeImmutable();
         $this->em->flush();
 
         $this->fixture->contact($this->fixture->user(), 'Someone Else\'s Ada', ['other@example.com']);

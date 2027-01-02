@@ -42,6 +42,7 @@ final class WarningFlashToastTest extends WebTestCase
         self::assertCount(1, $toast);
         self::assertStringContainsString('Check that your mail arrives.', $toast->text());
         self::assertSame('0', $toast->attr('data-ui--toast-duration-value'), 'stays until it is closed');
-        self::assertStringContainsString('border-warning', (string) $toast->attr('class'));
+        self::assertCount(1, $toast->filter('.text-warning'), 'the icon and its ring carry the tone');
+        self::assertCount(0, $toast->filter('[data-ui--toast-target="left"]'), 'no time to show, so no ring that empties');
     }
 }

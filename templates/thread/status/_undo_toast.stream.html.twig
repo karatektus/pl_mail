@@ -11,6 +11,9 @@ that was on the other side of the screen. The token is single use and the
 session holds only the last few (StatusUndoService), so the button going away
 with the toast is the interface agreeing with what the server would say.
 
+Pausable, unlike the Undo of a send: the snapshot has no deadline, so the
+button is as good after a minute under the pointer as it was at first.
+
 Variables:
   message    already translated
   undoToken  from StatusUndoService::remember()
@@ -21,5 +24,6 @@ Variables:
         undo_url:        path('app_status_undo_run', { token: undoToken }),
         undo_controller: 'mail--status-undo',
         hide_after:      8000,
+        pausable:        true,
     },
 } only %}

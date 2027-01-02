@@ -142,18 +142,18 @@ rather than as a dozen data attributes.
 
     <div class="flex items-center gap-2 pane-header px-4 @2xl:px-6 border-b border-line shrink-0">
         <a href="{{ isNew ? path('app_contacts_list') : path('app_contacts_show', { id: c.id }) }}" class="{{ iconBtn }}" title="{{ 'contacts.cancel'|trans }}" aria-label="{{ 'contacts.cancel'|trans }}">
-            <i class="fa-solid fa-arrow-left text-sm" aria-hidden="true"></i>
+            <i class="sym sym-back text-sm" aria-hidden="true"></i>
         </a>
         <h1 class="text-base font-semibold text-ink flex-1 min-w-0 truncate">
             {{ (isNew ? 'contacts.new' : 'contacts.edit')|trans }}
         </h1>
         <button type="button" class="{{ btnGhost }}" data-action="contacts--editor#openPaste" data-contacts-paste-button>
-            <i class="fa-regular fa-clipboard text-xs" aria-hidden="true"></i><span class="hidden @md:inline">{{ 'contacts.editor.paste'|trans }}</span>
+            <i class="sym sym-paste text-xs" aria-hidden="true"></i><span class="hidden @md:inline">{{ 'contacts.editor.paste'|trans }}</span>
             <span class="@md:hidden sr-only">{{ 'contacts.editor.paste'|trans }}</span>
         </button>
         {% if aiOn %}
             <button type="button" class="{{ btnGhost }} text-accent" data-action="contacts--editor#improve" data-contacts-ai-button>
-                <i class="fa-solid fa-wand-magic-sparkles text-xs" aria-hidden="true"></i><span class="hidden @md:inline">{{ 'contacts.editor.improve'|trans }}</span>
+                <i class="sym sym-ai text-xs" aria-hidden="true"></i><span class="hidden @md:inline">{{ 'contacts.editor.improve'|trans }}</span>
                 <span class="@md:hidden sr-only">{{ 'contacts.editor.improve'|trans }}</span>
             </button>
         {% endif %}
@@ -169,7 +169,7 @@ rather than as a dozen data attributes.
                 <div class="flex items-center gap-2">
                     <h2 id="contact-panel-title" class="flex-1 text-sm font-semibold text-ink" data-contacts--editor-target="panelTitle"></h2>
                     <button type="button" class="{{ iconBtn }}" data-action="contacts--editor#closePanel" aria-label="{{ 'contacts.editor.close_panel'|trans }}">
-                        <i class="fa-solid fa-xmark text-xs" aria-hidden="true"></i>
+                        <i class="sym sym-close text-xs" aria-hidden="true"></i>
                     </button>
                 </div>
                 <textarea rows="5" class="{{ fieldCls }} h-auto py-2 leading-relaxed" data-contacts--editor-target="pasteText"
@@ -208,7 +208,7 @@ rather than as a dozen data attributes.
                         {{ cm.avatar(c, 'w-20 h-20 text-2xl') }}
                         <label for="f-photo" class="absolute -right-1 -bottom-1 w-8 h-8 rounded-full bg-surface border border-line inline-flex items-center justify-center cursor-pointer text-ink-muted hover:text-ink"
                                title="{{ 'contacts.photo_upload'|trans }} — {{ 'contacts.photo_hint'|trans }}">
-                            <i class="fa-solid fa-camera text-xs" aria-hidden="true"></i>
+                            <i class="sym sym-camera text-xs" aria-hidden="true"></i>
                             <span class="sr-only">{{ 'contacts.photo_upload'|trans }}</span>
                         </label>
                     {% endif %}
@@ -250,7 +250,7 @@ rather than as a dozen data attributes.
                 {% include 'contacts/_save_to.html.twig' with { books: books|default([]), book: book|default(''), fieldCls: fieldCls } only %}
             {% elseif c.addressBook %}
                 <p class="text-xs text-ink-muted flex items-center gap-1.5">
-                    <i class="fa-solid fa-cloud text-ink-faint" aria-hidden="true"></i>
+                    <i class="sym sym-cloud text-ink-faint" aria-hidden="true"></i>
                     {{ 'contacts.synced_with'|trans({'%book%': c.addressBook.name, '%server%': c.addressBook.holderName}) }}
                 </p>
             {% endif %}
@@ -390,7 +390,7 @@ rather than as a dozen data attributes.
                     {% for s in sections %}
                         <button type="button" class="inline-flex items-center gap-1.5 h-8 px-3 rounded-full border border-dashed border-line text-sm text-ink-muted hover:text-accent hover:border-accent transition-colors cursor-pointer"
                                 data-action="contacts--editor#addSection" data-contacts--editor-section-param="{{ s.key }}" data-chip="{{ s.key }}" {{ shown[s.key] ? 'hidden' : '' }}>
-                            <i class="fa-solid fa-plus text-[10px]" aria-hidden="true"></i>{{ s.label|trans }}
+                            <i class="sym sym-add text-[10px]" aria-hidden="true"></i>{{ s.label|trans }}
                         </button>
                     {% endfor %}
                 </div>
@@ -412,7 +412,7 @@ rather than as a dozen data attributes.
                     </button>
                 {% endif %}
                 <button type="submit" class="{{ btnPrimary }} disabled:opacity-50 disabled:cursor-not-allowed" data-contacts--editor-target="saveButton">
-                    <i class="fa-solid fa-check text-xs" aria-hidden="true"></i>{{ 'contacts.save'|trans }}
+                    <i class="sym sym-check text-xs" aria-hidden="true"></i>{{ 'contacts.save'|trans }}
                 </button>
             </div>
         </div>
@@ -434,7 +434,7 @@ rather than as a dozen data attributes.
             <form method="post" action="{{ path('app_contacts_photo_remove', { id: c.id }) }}">
                 <input type="hidden" name="_token" value="{{ csrf_token('contacts_photo_' ~ c.id) }}">
                 <button type="submit" class="{{ btnGhost }}">
-                    <i class="fa-solid fa-image text-xs" aria-hidden="true"></i>{{ 'contacts.photo_remove'|trans }}
+                    <i class="sym sym-image text-xs" aria-hidden="true"></i>{{ 'contacts.photo_remove'|trans }}
                 </button>
             </form>
         {% endif %}
@@ -442,7 +442,7 @@ rather than as a dozen data attributes.
               data-turbo-confirm="{{ 'contacts.delete_confirm'|trans({'%name%': c.displayName}) }}" class="ml-auto">
             <input type="hidden" name="_token" value="{{ csrf_token('contacts_delete_' ~ c.id) }}">
             <button type="submit" class="{{ btnDanger }}">
-                <i class="fa-solid fa-trash text-xs" aria-hidden="true"></i>{{ 'contacts.delete'|trans }}
+                <i class="sym sym-delete text-xs" aria-hidden="true"></i>{{ 'contacts.delete'|trans }}
             </button>
         </form>
     </div>
@@ -452,7 +452,7 @@ rather than as a dozen data attributes.
 {% macro addAnother(list, label) %}
     <button type="button" class="self-start inline-flex items-center gap-1.5 text-xs font-medium text-accent hover:underline cursor-pointer"
             data-action="contacts--editor#addRow" data-contacts--editor-list-param="{{ list }}">
-        <i class="fa-solid fa-plus text-[10px]" aria-hidden="true"></i>{{ label|trans }}
+        <i class="sym sym-add text-[10px]" aria-hidden="true"></i>{{ label|trans }}
     </button>
 {% endmacro %}
 

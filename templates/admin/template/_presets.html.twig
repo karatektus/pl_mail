@@ -34,14 +34,14 @@ person signs with, and every audience with its preset filled in for them.
     {% set html = filled[audience.key] ?? null %}
     <div class="px-4 py-3 border-b border-line last:border-b-0" data-preset-audience="{{ audience.key }}">
         <div class="flex items-center gap-3">
-            <i class="fa-solid {{ audience.group ? 'fa-user-group' : 'fa-building' }} w-4 text-center text-ink-faint" aria-hidden="true"></i>
+            <i class="sym {{ audience.group ? 'sym-team' : 'sym-organisation' }} w-4 text-center text-ink-faint" aria-hidden="true"></i>
             <span class="flex-1 min-w-0 text-sm font-medium text-ink truncate">
                 {{ audience.group ? audience.group.name : 'admin.templates.everyone'|trans }}
             </span>
             <a href="{{ path('app_admin_templates_preset_edit', { audience: audience.key }) }}"
                data-turbo-frame="signature-preset-editor"
                class="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-lg text-xs font-medium text-ink-soft bg-field border border-field-border hover:bg-hover transition-colors">
-                <i class="fa-solid {{ html is null ? 'fa-plus' : 'fa-pen' }} text-[10px]" aria-hidden="true"></i>
+                <i class="sym {{ html is null ? 'sym-add' : 'sym-edit' }} text-[10px]" aria-hidden="true"></i>
                 {{ (html is null ? 'admin.templates.presets.set' : 'admin.templates.presets.edit')|trans }}
             </a>
         </div>

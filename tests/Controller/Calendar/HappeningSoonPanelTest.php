@@ -126,9 +126,9 @@ final class HappeningSoonPanelTest extends WebTestCase
 
         $html = (string) $client->getResponse()->getContent();
 
-        self::assertStringContainsString('fa-solid fa-users', $html, 'the extracted copy draws the icon');
+        self::assertStringContainsString('sym sym-people', $html, 'the extracted copy draws the icon');
         self::assertStringContainsString('Einladung zum Weekly sync', $html);
-        self::assertStringNotContainsString('fa-regular fa-clock', $html, 'the kindless copy does not get a line of its own');
+        self::assertStringNotContainsString('sym sym-time', $html, 'the kindless copy does not get a line of its own');
     }
 
     public function testARenamedOccurrenceIsListedByItsOwnName(): void

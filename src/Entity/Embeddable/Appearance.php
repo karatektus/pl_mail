@@ -25,6 +25,15 @@ final class Appearance
     /** The logoMotif value that picks the uploaded logo (#48); see applyArray(). */
     public const string CUSTOM_LOGO = 'custom';
 
+    /** The fontFamily value that picks the uploaded font (#1378); see applyArray(). */
+    public const string CUSTOM_FONT = 'custom';
+
+    /**
+     * The family name the uploaded font is declared under, the same for every
+     * user and every file; see fontStack().
+     */
+    public const string CUSTOM_FONT_FAMILY = 'plMail own font';
+
     /**
      * The clamps the numeric setters below apply, named rather than inlined
      * because the JMAP session publishes them (`SessionBuilder`) so a client
@@ -206,6 +215,37 @@ final class Appearance
     public function customLogo(): ?string
     {
         return true === $this->logoCustomActive ? $this->logoCustom : null;
+    }
+
+    /**
+     * The uploaded font's stored name while it is the face worn, null otherwise.
+     *
+     * $fontFamily stays as it was underneath, which is what a client that
+     * knows nothing of an uploaded font (the phone apps, over JMAP) goes on
+     * showing, and what the interface falls back to for a character the
+     * uploaded font has no glyph for.
+     */
+    public function customFont(): ?string
+    {
+        return true === $this->fontCustomActive ? $this->fontCustom : null;
+    }
+
+    /**
+     * The interface's font stack: the face chosen, or the uploaded font in
+     * front of it.
+     *
+     * The uploaded font is named by one fixed family, not by its file, so a
+     * new upload changes only the @font-face the layout writes and never this
+     * stack. A page that has the stack but not the rule (the file was lost, or
+     * the page is one no user is signed in to) draws the face underneath.
+     */
+    public function fontStack(): string
+    {
+        if (null === $this->customFont()) {
+            return $this->fontFamily->stack();
+        }
+
+        return sprintf('"%s", %s', self::CUSTOM_FONT_FAMILY, $this->fontFamily->stack());
     }
 
     /** The icon the product wears — topbar, favicon and launcher alike. */
@@ -398,6 +438,30 @@ final class Appearance
     #[ORM\Column(type: 'string', length: 16, enumType: FontFamily::class, options: ['default' => 'system'])]
     public FontFamily $fontFamily = FontFamily::System;
 
+    /**
+     * The user's own font, a file they uploaded (#1378): the name it is stored
+     * under (CustomFontStorage, `<hash>.<ext>`), or null for none.
+     *
+     * Kept while another face is chosen, so going to Serif and back does not
+     * ask for the file again; $fontCustomActive says which is worn. Like the
+     * uploaded logo, none of these travels in toArray(): a theme export is a
+     * JSON file, and the font it would name is a file on this server.
+     */
+    #[ORM\Column(type: 'string', length: 24, nullable: true)]
+    public ?string $fontCustom = null;
+
+    /** The uploaded file's own name, without its extension, to say which font it is. */
+    #[ORM\Column(type: 'string', length: 64, nullable: true)]
+    public ?string $fontCustomName = null;
+
+    /** Whether the uploaded font has its weights inside; see FontFile. */
+    #[ORM\Column(type: 'boolean', options: ['default' => false])]
+    public bool $fontCustomVariable = false;
+
+    /** Whether the uploaded font is worn instead of $fontFamily. */
+    #[ORM\Column(type: 'boolean', options: ['default' => false])]
+    public bool $fontCustomActive = false;
+
     #[ORM\Column(type: 'float', options: ['default' => 1.0])]
     public float $fontScale = 1.0 {
         set {
@@ -432,6 +496,21 @@ final class Appearance
 
     #[ORM\Column(type: 'string', length: 16, nullable: true, enumType: Density::class)]
     public ?Density $readingDensity = null;
+
+    /**
+     * CSS of the person's own, loaded after plMail's (#1304). Null for none.
+     *
+     * Not in toArray(): a theme file somebody passes on should not carry CSS
+     * the person importing it has never read.
+     */
+    #[ORM\Column(type: 'text', nullable: true)]
+    public ?string $customCss = null;
+
+    /** Names the current CSS in its address, so a changed one is fetched again. */
+    public function customCssVersion(): ?string
+    {
+        return null === $this->customCss ? null : substr(hash('sha256', $this->customCss), 0, 12);
+    }
 
     /** The density a surface actually renders at: its own, or the global one. */
     public function densityFor(string $surface): Density
@@ -626,8 +705,18 @@ final class Appearance
             $this->actionButtons = ActionButtonStyle::tryFrom((string) $data['actionButtons']) ?? $this->actionButtons;
         }
 
+        // `custom` is the uploaded font (#1378), which is a choice and not a
+        // family, exactly as `custom` is for the logo: worn only while there
+        // is one, and picking any real family takes it off again.
         if (true === isset($data['fontFamily'])) {
-            $this->fontFamily = FontFamily::tryFrom((string) $data['fontFamily']) ?? $this->fontFamily;
+            $family = FontFamily::tryFrom((string) $data['fontFamily']);
+
+            if (null !== $family) {
+                $this->fontFamily       = $family;
+                $this->fontCustomActive = false;
+            } elseif (self::CUSTOM_FONT === $data['fontFamily']) {
+                $this->fontCustomActive = null !== $this->fontCustom;
+            }
         }
 
         if (true === isset($data['fontScale'])) {

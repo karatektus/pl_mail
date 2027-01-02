@@ -512,8 +512,9 @@ row is laid out depends on how wide the list is.
 | Control | What it does |
 |---|---|
 | **One-line rows** | When a row puts the sender, the subject and the preview on one line. **As soon as they fit** from a list of medium width, the way Gmail's list reads, with slightly tighter rows; **Only on wide lists** from a very wide one; **Never**. Narrower than that a row stacks: three lines on a phone, the sender and subject over the preview in between |
-| **Preview** | What a stacked row shows of the message: **None**, **After the subject** on the subject's own line, **One line** or **Two lines** under it. A one-line row always shows the preview after the subject |
-| **Attachments** | **Hidden**, a **Paperclip**, or **Chips**: up to three files named under the preview, then "+N". A chip opens the viewer for a PDF, picture or video and downloads anything else |
+| **Density** | How much room a row takes: **Follow** the density set under Appearance, or **Comfortable**, **Cosy**, **Compact** or **Dense** for the list alone. See [Density](appearance.md#density-and-giving-a-pane-its-own) |
+| **Preview** | What a row shows of the message: **None**, **After the subject** on the subject's own line, **One line** or **Two lines** under it. A one-line row shows the preview after the subject; with **Two lines** it wraps once, and the row is taller |
+| **Attachments** | **Hidden**, a **Paperclip**, or **Chips**: up to three files named under the preview, then "+N". A chip opens the viewer for a PDF, picture, video, document, spreadsheet, presentation, text file or archive and downloads anything else |
 | **Labels** | **Before the subject** as chips, as **Dots** in the label's colour (its name shows on hover), on their **Own line**, or **Hidden** |
 | **Sender** | **Everyone** who wrote in the conversation, or the **Latest** sender alone. In Sent and Drafts a row names the recipients either way. A conversation holding a draft you have not sent ends the names in a red **Draft**, and its preview is the draft's, as in Gmail |
 | **Date** | **Smart** — the time today, the day this year, the full date before that — or **Date and time** on every row |
@@ -529,7 +530,7 @@ bold sender and subject stay at every setting on purpose: bold is the signal tha
 colour-blind reader, a translucent pane over a photograph, and a printout. Subtle removes the tint
 entirely, Strong deepens it and adds a bar down the row's leading edge.
 
-Two preview lines is the ceiling because a stacked row has room for two. The archive, delete, spam,
+Two preview lines is the ceiling because a row has room for two. The archive, delete, spam,
 snooze and read buttons on a row appear when the pointer is over it; there is no setting to show
 them on every row, because on any list short of very wide they crowd out the subject.
 
@@ -543,8 +544,8 @@ corner, sender discs, unread emphasis and number of preview lines from here.
 
 **Sender discs cannot be switched off, only emptied.** That disc *is* the row's checkbox: the real
 input sits behind it and every bulk action in the toolbar reads it. Switching it off paints over the
-identity — the colour and the letter go — and leaves a plain outlined circle in the same place, so
-the selection target and the row's geometry are exactly where they were.
+identity — the colour and the letter go — and leaves a small square checkbox like the one in the
+toolbar. The area that takes the click stays as large as the disc, and the row keeps its height.
 
 **The account corner only ever appears in a list that mixes accounts.** On a single-account install
 it has never been drawn, and switching it on will not make it appear.
@@ -1001,7 +1002,8 @@ like **Label as**.
 Moving, labelling and archiving each show an **Undo** for a few seconds. It puts back exactly the
 labels each conversation had before, which for a mixed selection is not the same as reversing the
 action: an already-archived conversation that was ticked along with the rest stays archived. Undo
-is not offered when the action ran over a whole view in the background.
+is not offered when the action ran over a whole view in the background. The ring around the message's
+icon shows how long it stays; point at the message and it waits until you move away.
 
 Archiving, deleting, moving, restoring and snoozing take the conversation out of the list as soon as
 you choose them, without waiting for the server. If the server then refuses or cannot be reached,
@@ -1399,7 +1401,8 @@ domains is everyone.
 **Settings → Reading & writing → Reading** lists every sender you trusted, under **Senders whose
 images always show**, each with its own remove button and **Remove all** above them. The field
 above the list adds entries by hand, several at once if you separate them with commas or spaces.
-An entry can be:
+The list is folded behind its count until you open it, and stays the way you left it. An entry can
+be:
 
 - an address, `news@example.com`;
 - a whole domain, `*@example.com` (or just `example.com`), which is exactly that domain and not
@@ -1614,6 +1617,49 @@ given is not possible — the reader asks you to open the PDF first.
 [Files and integrations](integrations.md). This works for Gmail and Microsoft messages whose
 attachment has never touched plMail's disk; it is materialised on first access.
 
+### Documents, spreadsheets, presentations and archives
+
+**Word, Excel, OpenDocument, RTF, CSV and text files open in a viewer** too: `.docx`, `.xlsx`,
+`.odt`, `.ods`, `.rtf`, `.csv` and `.tsv`, and plain text of any kind — `.txt`, a log, Markdown,
+JSON, a calendar or contact file as its source. A document is drawn as a page, with its headings,
+bold and italic, colours, lists, tables, links and pictures; a spreadsheet as a grid with column
+letters and row numbers, its values shown the way the spreadsheet showed them — dates as dates,
+amounts with their currency, percentages — and a tab for each sheet at the foot. A formula shows
+its result, as it does in the spreadsheet itself. **Fill window** works as it does for a PDF, which
+helps with a wide sheet.
+
+The file is read by plMail on your server, not in your browser, and nothing is sent anywhere else.
+What reaches your browser is a page plMail wrote, with every word of the file in it as plain text,
+so nothing in a document — no macro, no script, no link that is not a web or mail address — can do
+anything. Fonts and type sizes are not carried over: the page is set in plMail's own type, so it
+reads the same whatever fonts the sender had. Headers, footers, footnotes, comments, charts and
+spreadsheet pictures are left out.
+
+**What the viewer cannot show it says so**, and the download button is still there. That is the case
+for the old Word and Excel formats (`.doc`, `.xls`), which stay downloads, for a file that turns out
+not to be what its name says, and for one over 32 MB. A long document shows its first 5,000
+paragraphs, and a sheet its first 1,000 rows and 100 columns, with a line above saying it is the
+beginning; download the file for the rest.
+
+**Presentations** (`.pptx`, `.odp`) open as the text of their slides, one card per slide: the title,
+the bullet points, text boxes, tables and pictures, and the speaker notes under each. It is what the
+slides say, not how they look — no layouts, backgrounds or animation. Hidden slides are left out and
+the others keep their numbers. Charts and SmartArt are not shown.
+
+**An archive shows what is inside it** — `.zip`, `.rar`, `.tar`, `.tar.gz` and `.tgz`: its folders
+and files as a tree, with each file's size and date, and how many files there are and how much they
+hold unpacked. Nothing is unpacked to do this — the list is read from the archive's table of contents
+or file headers — so even an archive with a password lists, with a padlock on the files it protects.
+Only a RAR archive made with "encrypt file names" shows nothing but that it is password-protected.
+A `.tar.gz` has no table of contents and has to be decompressed to be listed; a very large one is
+listed up to a point and says "at least" in front of its totals. The extra `__MACOSX` folder and
+`.DS_Store` files that a Mac adds are left out. Files cannot be opened one by one from the list;
+download the archive for that. `.7z`, `.tar.bz2` and `.tar.xz` archives and the old PowerPoint format
+(`.ppt`) stay downloads.
+
+A file name too long for its chip is cut short; hold the pointer over it to read the whole name.
+A chip uses the width the row has before it cuts anything.
+
 ## Composing
 
 **Compose** opens a window docked at the bottom right. Replying from inside a thread opens the
@@ -1738,6 +1784,14 @@ the body like any other image.
 
 **Paste as plain text** in the formatting bar pastes only the words, one line per line, in the
 formatting where the cursor is. On a keyboard, Ctrl+Shift+V (⌘⇧V on a Mac) does the same.
+
+### Quoting something yourself
+
+**Quote** in the formatting bar sets the chosen lines off with a bar at their left: somebody's words,
+or a text you are passing on. With nothing selected it takes the line the cursor is in. Press it
+again inside the quote to take the bar off, and press Enter on an empty last line to go on writing
+below it. On a keyboard it is Ctrl+Shift+9 (⌘⇧9 on a Mac). In the plain-text copy of the mail those
+lines start with `>`.
 
 ### Emoji
 
@@ -1905,6 +1959,21 @@ you see — so the rendered view cannot look better than what recipients get. A 
 names anything that was taken out: typically a `<style>` block and the `class` attributes that
 pointed into it, since most mail clients ignore both. Put the styling on the elements themselves
 (`style="…"`), which is kept. Saving from either view stores the same thing.
+
+**A picture of your own** — a logo, a photo — goes in with the picture button in the editor's bar,
+by dropping it onto the editor, or by pasting it. PNG, JPEG, GIF and WebP work. It starts 240 px
+wide (less if it is smaller). Click it for the same tools as in the compose window
+([Resizing, cropping and turning a picture](#resizing-cropping-and-turning-a-picture)): drag a corner to make it bigger or smaller, turn it
+a quarter either way, or **Crop** it. One thing is different from the compose window: there are no
+**Small … Full size** buttons, because in a signature the file follows the width you give the
+picture. It is stored at twice that width, for sharp screens, and never larger than it came. A
+signature goes out with every mail, so a logo you make small also weighs little. Every edit starts
+from the picture as you added it, so a crop can be widened again until you save; after saving, the
+saved picture is where the next edit starts. A GIF goes in as it is and cannot be edited.
+
+A picture is kept under 256 KB, at a lower quality and then a smaller size if it has to be, and
+all the pictures of one signature together under 768 KB. One that cannot be brought under that is
+not added, and a message says so.
 
 **Images in a signature are stored in the signature.** A picture referenced by address
 (`<img src="https://…">`) is fetched when you render or save and kept inside the signature
@@ -2150,7 +2219,8 @@ What the composer does meanwhile is yours to choose as well, under **Settings �
 Compose → When you press Send**:
 
 - **Close it**, the default. The composer closes as soon as the server has the message, and a
-  **Sending…** toast with an **Undo** button counts the cancel down. While the server is still
+  **Sending…** toast with an **Undo** button counts the cancel down, as a ring around its icon that
+  empties. It keeps running while you point at it, because the mail does too. While the server is still
   taking the message the Send button only says **Sending…**: it is busy, not a second way back, so
   a double click cannot call off the mail you just sent.
 - **Keep it open.** The composer stays exactly where it is, and the Send button becomes the way

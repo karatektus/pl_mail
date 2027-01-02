@@ -313,7 +313,7 @@ csrf token. Both measured: see App\Twig\ListFragmentGlobal.
                            refresh never replaces it. Its words are the visual states only: the sync
                            toast is what announces the run, so this stays out of the accessibility tree. #}
                         <div data-mail--pull-to-refresh-target="indicator" data-state="idle" aria-hidden="true" class="mail-pull-indicator">
-                            <i class="fa-solid fa-rotate" data-mail--pull-to-refresh-target="icon" aria-hidden="true"></i>
+                            <i class="sym sym-refresh" data-mail--pull-to-refresh-target="icon" aria-hidden="true"></i>
                             <span data-label-for="pulling">{{ 'pull_to_refresh.pull'|trans }}</span>
                             <span data-label-for="release">{{ 'pull_to_refresh.release'|trans }}</span>
                         </div>
@@ -346,7 +346,7 @@ csrf token. Both measured: see App\Twig\ListFragmentGlobal.
                                 {% include '_partials/_pane_controls.html.twig' only %}
                             </div>
                             <div class="flex flex-1 flex-col items-center justify-center gap-3" aria-hidden="true">
-                                <i class="fa-regular fa-envelope-open" aria-hidden="true"></i>
+                                <i class="sym sym-mail-open" aria-hidden="true"></i>
                                 <p>{{ 'reading_pane.placeholder'|trans }}</p>
                             </div>
                         </div>
@@ -748,7 +748,7 @@ it. layout--workspace moves the mark when the workspace changes.
 {% macro lazyFrame(id) %}
     <turbo-frame id="{{ id }}" loading="lazy" data-layout-lazy class="flex flex-col min-h-0 flex-1">
         <div class="flex items-center justify-center h-24 text-ink-faint" aria-live="polite">
-            <i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i>
+            <i class="sym sym-loading sym-spin" aria-hidden="true"></i>
         </div>
     </turbo-frame>
 {% endmacro %}

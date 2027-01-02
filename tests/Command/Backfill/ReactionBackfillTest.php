@@ -121,7 +121,13 @@ final class ReactionBackfillTest extends KernelTestCase
         [, $reaction] = $this->seedConversation(EmailReaction::json('👍'));
         $this->runTask();
 
+        // The database recomputes a count written over its messages (#1309),
+        // so the stale value the first version left is written with that
+        // trigger off, as it stood in a database of that time. Rolled back
+        // with the test.
+        $this->connection->executeStatement('ALTER TABLE message_thread DISABLE TRIGGER message_thread_derived_written');
         $this->connection->executeStatement('UPDATE message_thread SET attachment_count = 1 WHERE id = (SELECT thread_id FROM message WHERE id = ?)', [$reaction]);
+        $this->connection->executeStatement('ALTER TABLE message_thread ENABLE TRIGGER message_thread_derived_written');
         $this->em->clear();
 
         self::assertSame(1, $this->task->countCandidates(null));

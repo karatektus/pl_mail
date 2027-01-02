@@ -142,13 +142,13 @@ Variables:
                compare against, and a list of hours with no zone beside it is the
                single most reliable way to make somebody miss a meeting. #}
             <span class="inline-flex items-center gap-1.5 rounded-lg bg-sunken px-2.5 py-1 text-xs text-ink-muted">
-                <i class="fa-regular fa-clock text-[10px]" aria-hidden="true"></i>
+                <i class="sym sym-time text-[10px]" aria-hidden="true"></i>
                 {{ 'calendar.share.zone'|trans({ '%zone%': shared.zone }) }}
             </span>
 
             {% if shared.isBusyFreeOnly %}
                 <span class="inline-flex items-center gap-1.5 rounded-lg bg-sunken px-2.5 py-1 text-xs text-ink-muted">
-                    <i class="fa-solid fa-eye-slash text-[10px]" aria-hidden="true"></i>
+                    <i class="sym sym-hide text-[10px]" aria-hidden="true"></i>
                     {{ 'calendar.share.busy_free_only'|trans }}
                 </span>
             {% endif %}
@@ -342,7 +342,7 @@ Variables:
     <footer class="mt-8 flex items-center justify-between gap-3 text-xs text-ink-faint">
         <a href="{{ icsPath }}"
            class="inline-flex items-center gap-1.5 rounded-lg border border-field-border bg-field px-2.5 py-1.5 font-medium text-ink-soft hover:bg-hover transition-colors">
-            <i class="fa-regular fa-calendar-plus text-[10px]" aria-hidden="true"></i>
+            <i class="sym sym-add-event text-[10px]" aria-hidden="true"></i>
             {{ 'calendar.share.subscribe'|trans }}
         </a>
 

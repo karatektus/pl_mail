@@ -49,7 +49,7 @@ into a message they can act on.
                                Drivers phrase these for a person. #}
                             {% if not integration.isHealthy %}
                                 <span class="mt-0.5 block text-[11px] text-danger">
-                                    <i class="fa-solid fa-triangle-exclamation mr-1" aria-hidden="true"></i>{{ integration.lastError }}
+                                    <i class="sym sym-warning mr-1" aria-hidden="true"></i>{{ integration.lastError }}
                                 </span>
                             {% endif %}
                         </div>

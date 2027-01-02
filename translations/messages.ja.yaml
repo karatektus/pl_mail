@@ -138,6 +138,23 @@ account:
     updated: 'アカウントを更新しました'
 
 admin:
+    default_look:
+        heading: '既定の外観'
+        intro: '新しいアカウントの最初の外観です：テーマ、色、背景、メールリスト、CSS。あとから各自で変更できます。既存のアカウントの外観は変わりません。「設定 → 外観」で「デフォルトに戻す」を選ぶとこの外観になりますが、メールリストと CSS は含まれません。'
+        state:
+            set: '新しいアカウントは、ここに保存した外観で始まります。'
+            none: '新しいアカウントは、plMail 標準の外観で始まります。'
+        use_mine: '自分の外観を使う'
+        replace_confirm: '既定の外観を、CSS も含めて自分のものに置き換えますか？'
+        forget: 'plMail 標準に戻す'
+        forget_confirm: '既定の外観とその CSS を削除しますか？'
+        saved:
+            mine: '保存しました。新しいアカウントは自分の外観で始まります。'
+            forget: '新しいアカウントは、再び plMail 標準の外観で始まります。'
+            css: 'CSS を保存しました。新しいアカウントに適用されます。'
+        css:
+            heading: '新しいアカウントの CSS'
+            intro: '新しいアカウントの「設定 → カスタム CSS」にコピーされます。「自分の外観を使う」を押すと、自分の CSS がここに入ります。'
     mailboxes:
         key:
             heading: '暗号化キー'
@@ -606,6 +623,12 @@ admin:
             message_arrival:
                 explanation: '「管理 → パフォーマンス」には、プロバイダーが受け付けた時点から測ったメールの到着の遅れが表示されます。それが記録される前に保存されたメールにはその情報がありません。これは、パネルが対象とする期間である直近1週間のメールについて、ヘッダーから読み取ります。アップデート後には自動でも実行されます。'
                 summary: 'パフォーマンス用に直近1週間の到着時刻を算出'
+            message_dates:
+                explanation: >-
+                    一部の IMAP・POP3 メールが、plMail が取得した日付や誤った年で日付付けされていました。送信済みのコピーなど Date ヘッダーのないメッセージや、「Tue Dec  6 07:13:28 2011」「Pacific Daylight Time」のような珍しい形式の Date ヘッダーを持つメッセージです。古いメールボックスをインポートすると、こうしたメールが一覧の先頭に表示されていました。
+
+                    該当する各メッセージの保存済み原本を読み直し、Date ヘッダーまたは Received ヘッダーから日付を付け直します。どちらからも日付がわからない場合は、IMAP サーバーに到着日時を問い合わせます。通常の形式の Date ヘッダーを持つメッセージは読み直しません。
+                summary: 'Date ヘッダーがない、または珍しい形式のメールの日付を付け直す'
             misfiled_bodies_v2:
                 explanation: >-
                     一部のメールは、本文が「09704cea」のような名前の添付ファイルとして保存されていたため、チップが1つ付いた空白の状態で開いていました。
@@ -656,6 +679,10 @@ admin:
                 explanation: >-
                     画面サイズのルールを空白なしで書いたスタイルシート（圧縮されたニュースレターのテンプレートがそうです）を持つ HTML メールは、どの画面でもスマートフォン向けのレイアウトで表示されていました。スマートフォン専用のボタンが現れ、横に並ぶはずのカードが全幅で縦に積まれ、一部の見出しは 1 行に 1 文字で表示されていました。修正したルールで、これらのメッセージの表示用コピーをもう一度クリーンにします。
                 summary: 'スマートフォン向けレイアウトで表示された HTML メールのデスクトップ向けレイアウトを復元'
+            safe_html_narrow_screen_media:
+                explanation: >-
+                    デスクトップ画面向けに作られ、スマートフォンでは 1 列に切り替える独自のルールを持つ HTML メールは、表示用に整える際にそのルールを失い、スマートフォンや幅の狭い閲覧ペインでもデスクトップ幅のままでした。修正したルールでこれらのメッセージの表示用コピーを整え直し、スマートフォン向けレイアウトに切り替わるようにします。
+                summary: '幅の狭い画面で HTML メールをスマートフォン向けレイアウトに切り替える'
             safe_html_table_links:
                 explanation: '表全体がリンクになっているHTMLメールで、リンクが空になることがありました。修正したルールで、該当するメールの表示用コピーをもう一度クリーンアップします。'
                 summary: 'HTMLメールの表を囲むリンクを復元'
@@ -1167,6 +1194,7 @@ admin:
         page: 'ページ'
         refresh: '更新'
     nav:
+        default_look: '既定の外観'
         mailboxes: 'メールボックス'
         group:
             admin: '管理'
@@ -1439,6 +1467,7 @@ admin:
         label: '管理を検索'
         placeholder: 'ページを探す…'
         keywords:
+            default_look: 'テーマ 外観 css 新しいアカウント デザイン ブランド'
             mailboxes: '共有メールボックス チーム アクセス メンバー 権限 閲覧 整理 送信 代理 管理'
             groups: 'チーム 部署 メンバー ユーザー SSO クレーム'
             policies: 'ポリシー 制限 ロック 機能 権限 許可 禁止 oauth メールボックス 上限 policies'
@@ -1861,12 +1890,23 @@ attachment:
         text_label: '配置するテキスト（日付など）'
         today: '今日の日付'
     preview:
+        archive_empty: 'このアーカイブは空です。'
+        archive_encrypted: 'パスワード保護'
+        archive_modified: '更新日時'
+        archive_name: '名前'
+        archive_size: 'サイズ'
+        archive_summary: '%count% 個のファイル、%size%|%count% 個のファイル、%size%'
+        archive_summary_partial: '%count% 個以上のファイル、%size%|%count% 個以上のファイル、%size%'
+        document_empty: 'この文書は空です。'
+        document_failed: 'このファイルはここでは表示できません。ダウンロードは引き続きできます。'
+        document_truncated: '先頭部分のみ表示しています。すべて見るにはファイルをダウンロードしてください。'
         download: 'ダウンロード'
         download_unlocked: 'ロックを解除してダウンロード'
         failed: 'このPDFを開けませんでした。ダウンロードは引き続きできます。'
         fill_window: 'ウィンドウいっぱいに表示'
         loading: '開いています…'
         media_failed: 'このファイルは、ここでは表示できません。ダウンロードは引き続きできます。'
+        notes: 'ノート'
         password:
             cancel: "キャンセル"
             declined: "このPDFはパスワードで保護されています。ダウンロードは引き続きできます。"
@@ -1874,6 +1914,10 @@ attachment:
             open: "開く"
             prompt: "このPDFはパスワードで保護されています。ここで読むにはパスワードを入力してください。"
             wrong: "このパスワードでは開けませんでした。もう一度お試しください。"
+        sheet_empty: 'このシートは空です。'
+        sheets: 'シート'
+        slide: 'スライド %number%'
+        slide_empty: 'このスライドにはテキストがありません。'
         untitled: '添付ファイル'
         zoom_in: '拡大'
         zoom_out: '縮小'
@@ -2687,6 +2731,7 @@ compose:
         cancel: '編集を続ける'
         continue: 'このまま送信'
         title: 'このメールを送信しますか？'
+    quote_lines: '引用'
     read_receipt: '開封確認を要求'
     recipient_required: '送信する前に宛先を1件以上追加してください。'
     redo: 'やり直し'
@@ -3894,6 +3939,9 @@ message:
             original_from: '原文 · %source%'
             translation: '%language% · AI'
         tag: 'AI翻訳'
+    zoom:
+        actual: '実際のサイズ'
+        fit: '幅に合わせる'
 
 mercure:
     status:
@@ -4159,6 +4207,21 @@ session:
         reload: 'このページを再読み込み'
 
 settings:
+    custom_css:
+        heading: 'カスタム CSS'
+        subheading: 'plMail の CSS の後に追加される、自分専用の CSS です。自分にだけ適用されます。'
+        warning: '信頼できる CSS だけを貼り付けてください。plMail の一部を隠したり、偽装したりできます。このページは常にその CSS なしで開くので、ここ（/settings/custom-css）に戻って削除できます。'
+        save: '保存'
+        saved: '保存しました。ほかのページを開くと確認できます。'
+        copy_for_ai: 'AI 用にコピー'
+        copied: 'コピーしました。AI に貼り付けて、最後に変更したい内容を書いてください。'
+        ai_hint: '「AI 用にコピー」は、AI がこの CSS を書くのに必要なもの（ルール、色と設定、上の CSS、GitHub にある plMail のコードへのリンク）をコピーします。AI がリンクを開ける必要があります。メールやアカウントの内容は含まれません。'
+        insert_default: 'このサーバーの既定の CSS を挿入'
+        copy_by_hand: 'ブラウザーでコピーが許可されませんでした。ここからコピーしてください：'
+        error:
+            too_long: '長すぎます。上限は 64 KB です。'
+            not_text: 'プレーンテキストではありません。'
+            loads: 'ここでは CSS から何も読み込めません。@import と url() を削除してください（url(data:…) は使えます）。'
     synced_only:
         turn_on: "オンにする"
         turn_off: "オフにする"
@@ -4527,7 +4590,7 @@ settings:
             icon: 'クリップ'
             label: '添付ファイル'
         avatars:
-            hint: '差出人のイニシャルを載せた色付きの円です。オフにすると消えるのではなく無地の円になります。行のチェックボックスも兼ねています。'
+            hint: '差出人のイニシャルを載せた色付きの円です。オフにすると小さな四角いチェックボックスになります。'
             label: '差出人アイコン'
         content:
             heading: '内容'
@@ -4550,6 +4613,9 @@ settings:
             inline: '件名の前'
             label: 'ラベル'
             line: '独立した行'
+        density:
+            hint: '各行に確保する余白の大きさ。「全体に合わせる」では外観で設定した密度を使います。'
+            label: '表示密度'
         layout:
             fit: '収まり次第'
             heading: 'レイアウト'
@@ -4571,7 +4637,7 @@ settings:
                 phone: 'スマートフォン'
                 wide: '広い'
         preview_lines:
-            hint: '縦に積み重なった行で表示するメールの量。1行表示の行では、常に件名の後ろに表示されます。'
+            hint: '行に表示するメールの量。1行表示の行では件名の後ろに表示され、2行を選ぶと1回折り返します。'
             inline: '件名の後ろ'
             label: 'プレビュー'
             none: 'なし'
@@ -4661,8 +4727,10 @@ settings:
             comfortable: 'ゆったり'
             compact: 'コンパクト'
             cosy: '標準'
+            dense: '高密度'
             follow: '全体に合わせる'
             heading: '表示密度'
+            list_elsewhere: 'メールリストには専用の設定があります:'
             subheading: '各行に確保する余白の大きさ。全体で1つ設定することも、ペインごとに個別に設定することもできます。'
             surface:
                 list: 'メールリスト'
@@ -4783,8 +4851,18 @@ settings:
             subheading: 'インターフェース全体の配色。'
             system: 'システム'
         typography:
+            custom:
+                error_missing: 'ファイルが届きませんでした。フォントファイルを選んで、もう一度お試しください。'
+                error_size: 'このフォントは 10 MB を超えています。中国語・日本語・韓国語を含むフォントでも普通はもっと小さいので、WOFF2 版をお試しください。'
+                error_type: 'このファイルは plMail で使えるフォントではありません。コレクションではなく、WOFF2・WOFF・TTF・OTF のフォント 1 つである必要があります。'
+                help: '画面表示に使う自分のフォントファイル：WOFF2・WOFF・TTF・OTF、10 MB まで。このサーバーから、あなただけに配信されます。スマートフォンのアプリでは、それまでに選んでいた書体のままです。'
+                name: '自分のフォント'
+                remove: '自分のフォントを削除'
+                replace: '自分のフォントを置き換え'
+                upload: 'フォントをアップロード…'
             family: '書体'
             font:
+                google_sans: 'Google Sans'
                 grotesk: 'グロテスク'
                 monospace: '等幅'
                 serif: 'セリフ'
@@ -5463,6 +5541,7 @@ settings:
             add_label: '差出人を追加'
             clear: 'すべて削除'
             clear_confirm: '{1}この差出人の画像を常に表示する設定を解除しますか？|]1,Inf[%count%人の差出人すべてについて、画像を常に表示する設定を解除しますか？'
+            count: '{1}%count%人の差出人|]1,Inf[%count%人の差出人'
             domain: '%domain%の全員'
             empty: 'まだありません。メールの「…からの画像を常に表示」ボタンを押すと、その差出人がここに追加されます。'
             heading: '画像を常に表示する差出人'
@@ -5608,6 +5687,7 @@ settings:
         show_hint: 'オフ: アップデート後に何も開かず、トップバーの?にもドットが表示されません。リリースノートは、? →「新機能」から引き続き確認できます。'
         subheading: 'plMailがアップデートされた後に表示する内容。'
     nav:
+        custom_css: 'カスタム CSS'
         accounts: 'アカウント'
         ai: 'アシスタント'
         aliases: 'エイリアス'
@@ -5657,6 +5737,7 @@ settings:
         hint_open: 'で開く'
         keyword: 'キーワード'
         keywords:
+            custom_css: 'css スタイル スタイルシート テーマ デザイン カスタマイズ ai コード'
             accent: '色 カラー アクセント ハイライト colour color highlight'
             accounts: 'アカウント imap smtp pop3 jmap サーバー 追加 メールボックス ニックネーム 名前の変更 名前 nickname rename name'
             ai: 'ai 人工知能 アシスタント 要約 文章作成 モデル 翻訳 summary writing help model translation translate'
@@ -5681,7 +5762,7 @@ settings:
             integrations: '連携 nextcloud dropbox drive onedrive immich paperless クラウド webdav cloud'
             label_view: 'アカウント別 グループ 統合 フォルダー サイドバー by account grouped merged folders sidebar'
             labels: 'ラベル フォルダー タグ 未読 すべてのメール folders tags unread all mail'
-            language: '言語 ロケール 日本語 英語 ドイツ語 フランス語 中国語 韓国語 オランダ語 locale english german french chinese korean dutch'
+            language: '言語 ロケール 日本語 英語 ドイツ語 フランス語 中国語 韓国語 オランダ語 ポルトガル語 ロシア語 locale english german french chinese korean dutch portuguese russian'
             libravatar: 'libravatar アバター 画像 写真 共有 公開 プロフィール avatar picture photo share public profile'
             list_content: '添付ファイル チップ クリップ ファイル ラベル 差出人 日付 時刻 件数 返信済み attachments chips paperclip files labels sender date time count replied answered'
             list_layout: '行 1行 コンパクト 密度 プレビュー スニペット 縦 幅 rows one line compact dense preview snippet stacked lines width'
@@ -5888,6 +5969,12 @@ settings:
         for_alias: '%alias%の署名'
         heading: '署名'
         hint: '新規メールの末尾、引用した返信の上に追加されます。'
+        image:
+            failed: '画像を追加できませんでした。'
+            insert: '画像を追加'
+            too_large: 'この画像は縮小しても署名には大きすぎます。GIF は 256 KB までです。'
+            too_much: '署名の画像は合計 768 KB までです。先にどれかを削除するか小さくしてください。'
+            unsupported: '署名に使える画像は PNG、JPEG、GIF、WebP だけです。'
         label: '署名'
         overriding: 'このアドレスには専用の署名が設定されました。下で編集してください。'
         per_address:

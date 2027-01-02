@@ -31,7 +31,7 @@ Accepts:
         <div class="flex-1 min-h-0 overflow-y-auto px-6 pb-4 space-y-4 max-md:px-4">
             {% if error %}
                 <div role="alert" class="flex items-start gap-2.5 rounded-lg alert-danger px-3.5 py-3 text-sm text-danger">
-                    <i class="fa-solid fa-circle-exclamation mt-0.5 shrink-0" aria-hidden="true"></i>
+                    <i class="sym sym-error mt-0.5 shrink-0" aria-hidden="true"></i>
                     <p>{{ error }}</p>
                 </div>
             {% endif %}
@@ -76,7 +76,7 @@ Accepts:
 
             {% if list and list.lastSyncError %}
                 <div role="status" class="flex items-start gap-2.5 rounded-lg alert-danger px-3.5 py-3 text-sm text-danger">
-                    <i class="fa-solid fa-triangle-exclamation mt-0.5 shrink-0" aria-hidden="true"></i>
+                    <i class="sym sym-warning mt-0.5 shrink-0" aria-hidden="true"></i>
                     <p class="leading-snug">{{ 'tasks.lists.sync_failed'|trans }} {{ list.lastSyncError }}</p>
                 </div>
             {% endif %}

@@ -147,7 +147,7 @@ Variables:
 
             {# ── Header ─────────────────────────────────────────────────── #}
             <div class="flex items-center gap-2 px-4 h-11 border-b border-line bg-sunken">
-                <i class="fa-solid fa-filter text-xs text-ink-faint" aria-hidden="true"></i>
+                <i class="sym sym-filter text-xs text-ink-faint" aria-hidden="true"></i>
                 <h3 class="text-sm font-semibold text-ink">
                     {{ rule.id ? 'settings.filters.edit_title'|trans : 'settings.filters.new_title'|trans }}
                 </h3>
@@ -155,7 +155,7 @@ Variables:
 
             {% if errors|length %}
                 <div role="alert" class="flex items-start gap-2.5 px-4 py-3 border-b border-line alert-danger text-sm text-danger">
-                    <i class="fa-solid fa-circle-exclamation mt-0.5 shrink-0" aria-hidden="true"></i>
+                    <i class="sym sym-error mt-0.5 shrink-0" aria-hidden="true"></i>
                     <div class="space-y-0.5">
                         {% for error in errors %}<p class="leading-snug">{{ error|trans }}</p>{% endfor %}
                     </div>
@@ -213,7 +213,7 @@ Variables:
                         <p class="text-[13px] font-medium text-ink-soft">{{ 'settings.filters.then'|trans }}</p>
                         <button type="button" data-action="rules--rule-builder#addAction"
                                 class="inline-flex items-center gap-1.5 px-2 h-7 rounded-lg text-xs font-medium btn-quiet hover:bg-hover transition-colors cursor-pointer">
-                            <i class="fa-solid fa-plus text-[10px]" aria-hidden="true"></i>
+                            <i class="sym sym-add text-[10px]" aria-hidden="true"></i>
                             {{ 'settings.filters.add_action'|trans }}
                         </button>
                     </div>

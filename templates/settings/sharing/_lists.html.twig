@@ -70,7 +70,7 @@ Variables:
         data-ui--modal-src-value="{{ path('app_settings_sharing_link_new') }}"
         class="inline-flex items-center gap-1.5 px-2.5 h-8 rounded-lg text-xs font-medium bg-accent hover:bg-accent-strong text-accent-ink transition-colors cursor-pointer"
     >
-        <i class="fa-solid fa-plus text-[10px]" aria-hidden="true"></i>
+        <i class="sym sym-add text-[10px]" aria-hidden="true"></i>
         {{ 'calendar.share.form.add'|trans }}
     </button>
 </div>
@@ -115,14 +115,14 @@ Variables:
                             data-ui--modal-src-value="{{ path('app_settings_sharing_link_edit', { id: link.id }) }}"
                             aria-label="{{ 'calendar.share.action.edit'|trans({ '%name%': link.name }) }}"
                             class="inline-flex h-7 w-7 items-center justify-center rounded-lg text-ink-faint hover:bg-hover hover:text-ink transition-colors cursor-pointer"
-                        ><i class="fa-solid fa-pen text-[11px]" aria-hidden="true"></i></button>
+                        ><i class="sym sym-edit text-[11px]" aria-hidden="true"></i></button>
 
                         <form method="post" action="{{ path('app_settings_sharing_link_regenerate', { id: link.id }) }}">
                             <input type="hidden" name="_token" value="{{ csrf_token('calendar-sharing') }}">
                             <button type="submit"
                                     aria-label="{{ 'calendar.share.action.regenerate'|trans({ '%name%': link.name }) }}"
                                     class="inline-flex h-7 w-7 items-center justify-center rounded-lg text-ink-faint hover:bg-hover hover:text-ink transition-colors cursor-pointer"
-                            ><i class="fa-solid fa-rotate text-[11px]" aria-hidden="true"></i></button>
+                            ><i class="sym sym-refresh text-[11px]" aria-hidden="true"></i></button>
                         </form>
 
                         {% if link.isLive %}
@@ -131,7 +131,7 @@ Variables:
                                 <button type="submit"
                                         aria-label="{{ 'calendar.share.action.revoke'|trans({ '%name%': link.name }) }}"
                                         class="inline-flex h-7 w-7 items-center justify-center rounded-lg text-ink-faint hover:bg-hover hover:text-danger transition-colors cursor-pointer"
-                                ><i class="fa-solid fa-ban text-[11px]" aria-hidden="true"></i></button>
+                                ><i class="sym sym-block text-[11px]" aria-hidden="true"></i></button>
                             </form>
                         {% endif %}
 
@@ -142,7 +142,7 @@ Variables:
                             <button type="submit"
                                     aria-label="{{ 'calendar.share.action.delete'|trans({ '%name%': link.name }) }}"
                                     class="inline-flex h-7 w-7 items-center justify-center rounded-lg text-ink-faint hover:bg-hover hover:text-danger transition-colors cursor-pointer"
-                            ><i class="fa-solid fa-trash text-[11px]" aria-hidden="true"></i></button>
+                            ><i class="sym sym-delete text-[11px]" aria-hidden="true"></i></button>
                         </form>
                     </div>
                 </div>
@@ -163,7 +163,7 @@ Variables:
         data-ui--modal-src-value="{{ path('app_settings_sharing_booking_new') }}"
         class="inline-flex items-center gap-1.5 px-2.5 h-8 rounded-lg text-xs font-medium bg-accent hover:bg-accent-strong text-accent-ink transition-colors cursor-pointer"
     >
-        <i class="fa-solid fa-plus text-[10px]" aria-hidden="true"></i>
+        <i class="sym sym-add text-[10px]" aria-hidden="true"></i>
         {{ 'calendar.booking.form.add'|trans }}
     </button>
 </div>
@@ -200,14 +200,14 @@ Variables:
                             data-ui--modal-src-value="{{ path('app_settings_sharing_booking_edit', { id: bookingPage.id }) }}"
                             aria-label="{{ 'calendar.booking.action.edit'|trans({ '%name%': bookingPage.name }) }}"
                             class="inline-flex h-7 w-7 items-center justify-center rounded-lg text-ink-faint hover:bg-hover hover:text-ink transition-colors cursor-pointer"
-                        ><i class="fa-solid fa-pen text-[11px]" aria-hidden="true"></i></button>
+                        ><i class="sym sym-edit text-[11px]" aria-hidden="true"></i></button>
 
                         <form method="post" action="{{ path('app_settings_sharing_booking_regenerate', { id: bookingPage.id }) }}">
                             <input type="hidden" name="_token" value="{{ csrf_token('calendar-sharing') }}">
                             <button type="submit"
                                     aria-label="{{ 'calendar.booking.action.regenerate'|trans({ '%name%': bookingPage.name }) }}"
                                     class="inline-flex h-7 w-7 items-center justify-center rounded-lg text-ink-faint hover:bg-hover hover:text-ink transition-colors cursor-pointer"
-                            ><i class="fa-solid fa-rotate text-[11px]" aria-hidden="true"></i></button>
+                            ><i class="sym sym-refresh text-[11px]" aria-hidden="true"></i></button>
                         </form>
 
                         <form method="post" action="{{ path('app_settings_sharing_booking_toggle', { id: bookingPage.id }) }}">
@@ -215,7 +215,7 @@ Variables:
                             <button type="submit"
                                     aria-label="{{ (bookingPage.isEnabled ? 'calendar.booking.action.disable' : 'calendar.booking.action.enable')|trans({ '%name%': bookingPage.name }) }}"
                                     class="inline-flex h-7 w-7 items-center justify-center rounded-lg text-ink-faint hover:bg-hover hover:text-ink transition-colors cursor-pointer"
-                            ><i class="fa-solid {{ bookingPage.isEnabled ? 'fa-toggle-on' : 'fa-toggle-off' }} text-[11px]" aria-hidden="true"></i></button>
+                            ><i class="sym {{ bookingPage.isEnabled ? 'sym-toggle-on' : 'sym-toggle-off' }} text-[11px]" aria-hidden="true"></i></button>
                         </form>
 
                         <form method="post"
@@ -225,7 +225,7 @@ Variables:
                             <button type="submit"
                                     aria-label="{{ 'calendar.booking.action.delete'|trans({ '%name%': bookingPage.name }) }}"
                                     class="inline-flex h-7 w-7 items-center justify-center rounded-lg text-ink-faint hover:bg-hover hover:text-danger transition-colors cursor-pointer"
-                            ><i class="fa-solid fa-trash text-[11px]" aria-hidden="true"></i></button>
+                            ><i class="sym sym-delete text-[11px]" aria-hidden="true"></i></button>
                         </form>
                     </div>
                 </div>

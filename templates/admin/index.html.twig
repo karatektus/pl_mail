@@ -32,7 +32,7 @@
 
                         {# Pane header #}
                         <div class="pane-header flex items-center gap-3 px-6 border-b border-line shrink-0">
-                            <i class="fa-solid fa-gauge-high text-ink-faint" aria-hidden="true"></i>
+                            <i class="sym sym-performance text-ink-faint" aria-hidden="true"></i>
                             <h1 class="text-base font-semibold text-ink">{{ 'admin.title'|trans }}</h1>
 
                             {# In the header rather than in a panel, so it is on
@@ -69,7 +69,7 @@
                                             <span class="text-ink-faint">{{ app_version.commit }}</span>
                                         {% endif %}
                                     </span>
-                                    <i data-ui--clipboard-target="icon" class="fa-solid fa-copy text-[9px] leading-none text-ink-faint" aria-hidden="true"></i>
+                                    <i data-ui--clipboard-target="icon" class="sym sym-copy text-[9px] leading-none text-ink-faint" aria-hidden="true"></i>
                                 </button>
                             {% endif %}
 
@@ -87,7 +87,7 @@
                                 <a href="{{ path('app_admin_dashboard', { section: 'updates' }) }}"
                                    aria-label="{{ 'admin.updates.header'|trans({ '%version%': _newer }) }}"
                                    class="inline-flex items-center gap-1.5 rounded-full bg-accent px-2 py-0.5 text-[11px] font-medium text-accent-ink hover:bg-accent-strong transition-colors whitespace-nowrap">
-                                    <i class="fa-solid fa-arrow-up text-[9px]" aria-hidden="true"></i>
+                                    <i class="sym sym-move-up text-[9px]" aria-hidden="true"></i>
                                     <span class="sm:hidden">{{ _newer }}</span>
                                     <span class="hidden sm:inline">{{ 'admin.updates.header'|trans({ '%version%': _newer }) }}</span>
                                 </a>
@@ -144,7 +144,7 @@
                                                      data-action="admin--admin-panel:persisting->mail--auto-refresh#hold admin--admin-panel:persisted->mail--auto-refresh#release"
                                                      data-mail--auto-refresh-interval-value="20000">
                                             <div class="py-10 text-center text-sm text-ink-faint">
-                                                <i class="fa-solid fa-circle-notch fa-spin mr-2" aria-hidden="true"></i>{{ 'admin.loading'|trans }}
+                                                <i class="sym sym-loading sym-spin mr-2" aria-hidden="true"></i>{{ 'admin.loading'|trans }}
                                             </div>
                                         </turbo-frame>
 
@@ -159,7 +159,7 @@
                                                      src="{{ path('app_admin_backfills_panel') }}"
                                                      loading="lazy">
                                             <div class="py-10 text-center text-sm text-ink-faint">
-                                                <i class="fa-solid fa-circle-notch fa-spin mr-2" aria-hidden="true"></i>{{ 'admin.loading'|trans }}
+                                                <i class="sym sym-loading sym-spin mr-2" aria-hidden="true"></i>{{ 'admin.loading'|trans }}
                                             </div>
                                         </turbo-frame>
 
@@ -175,7 +175,7 @@
                                                      src="{{ path('app_admin_performance') }}"
                                                      loading="lazy">
                                             <div class="py-10 text-center text-sm text-ink-faint">
-                                                <i class="fa-solid fa-circle-notch fa-spin mr-2" aria-hidden="true"></i>{{ 'admin.loading'|trans }}
+                                                <i class="sym sym-loading sym-spin mr-2" aria-hidden="true"></i>{{ 'admin.loading'|trans }}
                                             </div>
                                         </turbo-frame>
 
@@ -190,7 +190,7 @@
                                                      src="{{ path('app_admin_insight_reports_panel') }}"
                                                      loading="lazy">
                                             <div class="py-10 text-center text-sm text-ink-faint">
-                                                <i class="fa-solid fa-circle-notch fa-spin mr-2" aria-hidden="true"></i>{{ 'admin.loading'|trans }}
+                                                <i class="sym sym-loading sym-spin mr-2" aria-hidden="true"></i>{{ 'admin.loading'|trans }}
                                             </div>
                                         </turbo-frame>
 
@@ -204,7 +204,7 @@
                                                      src="{{ path('app_admin_address_settings') }}"
                                                      loading="lazy">
                                             <div class="py-10 text-center text-sm text-ink-faint">
-                                                <i class="fa-solid fa-circle-notch fa-spin mr-2" aria-hidden="true"></i>{{ 'admin.loading'|trans }}
+                                                <i class="sym sym-loading sym-spin mr-2" aria-hidden="true"></i>{{ 'admin.loading'|trans }}
                                             </div>
                                         </turbo-frame>
 
@@ -216,7 +216,7 @@
                                                      src="{{ path('app_admin_system_mail_settings') }}"
                                                      loading="lazy">
                                             <div class="py-10 text-center text-sm text-ink-faint">
-                                                <i class="fa-solid fa-circle-notch fa-spin mr-2" aria-hidden="true"></i>{{ 'admin.loading'|trans }}
+                                                <i class="sym sym-loading sym-spin mr-2" aria-hidden="true"></i>{{ 'admin.loading'|trans }}
                                             </div>
                                         </turbo-frame>
 
@@ -229,7 +229,7 @@
                                                      src="{{ path('app_admin_integrations_list') }}"
                                                      loading="lazy">
                                             <div class="py-10 text-center text-sm text-ink-faint">
-                                                <i class="fa-solid fa-circle-notch fa-spin mr-2" aria-hidden="true"></i>{{ 'admin.loading'|trans }}
+                                                <i class="sym sym-loading sym-spin mr-2" aria-hidden="true"></i>{{ 'admin.loading'|trans }}
                                             </div>
                                         </turbo-frame>
 
@@ -245,7 +245,20 @@
                                                      src="{{ path('app_admin_ai_settings') }}"
                                                      loading="lazy">
                                             <div class="py-10 text-center text-sm text-ink-faint">
-                                                <i class="fa-solid fa-circle-notch fa-spin mr-2" aria-hidden="true"></i>{{ 'admin.loading'|trans }}
+                                                <i class="sym sym-loading sym-spin mr-2" aria-hidden="true"></i>{{ 'admin.loading'|trans }}
+                                            </div>
+                                        </turbo-frame>
+
+                                    {% elseif section == 'default-look' %}
+
+                                        {# No auto-refresh: a poll would empty
+                                           the CSS field mid-word. #}
+                                        <turbo-frame id="admin-default-look"
+                                                     class="block space-y-3"
+                                                     src="{{ path('app_admin_default_look_settings') }}"
+                                                     loading="lazy">
+                                            <div class="py-10 text-center text-sm text-ink-faint">
+                                                <i class="sym sym-loading sym-spin mr-2" aria-hidden="true"></i>{{ 'admin.loading'|trans }}
                                             </div>
                                         </turbo-frame>
 
@@ -258,7 +271,7 @@
                                                      src="{{ path('app_admin_sender_pictures_settings') }}"
                                                      loading="lazy">
                                             <div class="py-10 text-center text-sm text-ink-faint">
-                                                <i class="fa-solid fa-circle-notch fa-spin mr-2" aria-hidden="true"></i>{{ 'admin.loading'|trans }}
+                                                <i class="sym sym-loading sym-spin mr-2" aria-hidden="true"></i>{{ 'admin.loading'|trans }}
                                             </div>
                                         </turbo-frame>
 
@@ -273,7 +286,7 @@
                                                      src="{{ path('app_admin_push_settings') }}"
                                                      loading="lazy">
                                             <div class="py-10 text-center text-sm text-ink-faint">
-                                                <i class="fa-solid fa-circle-notch fa-spin mr-2" aria-hidden="true"></i>{{ 'admin.loading'|trans }}
+                                                <i class="sym sym-loading sym-spin mr-2" aria-hidden="true"></i>{{ 'admin.loading'|trans }}
                                             </div>
                                         </turbo-frame>
 
@@ -289,7 +302,7 @@
                                                      class="block mt-3"
                                                      loading="lazy">
                                             <div class="py-10 text-center text-sm text-ink-faint">
-                                                <i class="fa-solid fa-circle-notch fa-spin mr-2" aria-hidden="true"></i>{{ 'admin.loading'|trans }}
+                                                <i class="sym sym-loading sym-spin mr-2" aria-hidden="true"></i>{{ 'admin.loading'|trans }}
                                             </div>
                                         </turbo-frame>
 
@@ -303,7 +316,7 @@
                                                      src="{{ path('app_admin_sso_settings') }}"
                                                      loading="lazy">
                                             <div class="py-10 text-center text-sm text-ink-faint">
-                                                <i class="fa-solid fa-circle-notch fa-spin mr-2" aria-hidden="true"></i>{{ 'admin.loading'|trans }}
+                                                <i class="sym sym-loading sym-spin mr-2" aria-hidden="true"></i>{{ 'admin.loading'|trans }}
                                             </div>
                                         </turbo-frame>
 
@@ -317,7 +330,7 @@
                                                      src="{{ path('app_admin_user_default_index') }}"
                                                      loading="lazy">
                                             <div class="py-10 text-center text-sm text-ink-faint">
-                                                <i class="fa-solid fa-circle-notch fa-spin mr-2" aria-hidden="true"></i>{{ 'admin.loading'|trans }}
+                                                <i class="sym sym-loading sym-spin mr-2" aria-hidden="true"></i>{{ 'admin.loading'|trans }}
                                             </div>
                                         </turbo-frame>
 
@@ -330,7 +343,7 @@
                                                      src="{{ path('app_admin_group_index') }}"
                                                      loading="lazy">
                                             <div class="py-10 text-center text-sm text-ink-faint">
-                                                <i class="fa-solid fa-circle-notch fa-spin mr-2" aria-hidden="true"></i>{{ 'admin.loading'|trans }}
+                                                <i class="sym sym-loading sym-spin mr-2" aria-hidden="true"></i>{{ 'admin.loading'|trans }}
                                             </div>
                                         </turbo-frame>
 
@@ -343,7 +356,7 @@
                                                      src="{{ path('app_admin_sign_in_index') }}"
                                                      loading="lazy">
                                             <div class="py-10 text-center text-sm text-ink-faint">
-                                                <i class="fa-solid fa-circle-notch fa-spin mr-2" aria-hidden="true"></i>{{ 'admin.loading'|trans }}
+                                                <i class="sym sym-loading sym-spin mr-2" aria-hidden="true"></i>{{ 'admin.loading'|trans }}
                                             </div>
                                         </turbo-frame>
 
@@ -356,7 +369,7 @@
                                                      src="{{ path('app_admin_policy_index') }}"
                                                      loading="lazy">
                                             <div class="py-10 text-center text-sm text-ink-faint">
-                                                <i class="fa-solid fa-circle-notch fa-spin mr-2" aria-hidden="true"></i>{{ 'admin.loading'|trans }}
+                                                <i class="sym sym-loading sym-spin mr-2" aria-hidden="true"></i>{{ 'admin.loading'|trans }}
                                             </div>
                                         </turbo-frame>
 
@@ -369,7 +382,7 @@
                                                      src="{{ path('app_admin_mailbox_index') }}"
                                                      loading="lazy">
                                             <div class="py-10 text-center text-sm text-ink-faint">
-                                                <i class="fa-solid fa-circle-notch fa-spin mr-2" aria-hidden="true"></i>{{ 'admin.loading'|trans }}
+                                                <i class="sym sym-loading sym-spin mr-2" aria-hidden="true"></i>{{ 'admin.loading'|trans }}
                                             </div>
                                         </turbo-frame>
 
@@ -382,7 +395,7 @@
                                                      src="{{ path('app_admin_templates_index') }}"
                                                      loading="lazy">
                                             <div class="py-10 text-center text-sm text-ink-faint">
-                                                <i class="fa-solid fa-circle-notch fa-spin mr-2" aria-hidden="true"></i>{{ 'admin.loading'|trans }}
+                                                <i class="sym sym-loading sym-spin mr-2" aria-hidden="true"></i>{{ 'admin.loading'|trans }}
                                             </div>
                                         </turbo-frame>
 
@@ -402,7 +415,7 @@
                                                      src="{{ path('app_admin_config_backup_panel', app.request.query.get('error') ? { error: app.request.query.get('error') } : {}) }}"
                                                      loading="lazy">
                                             <div class="py-10 text-center text-sm text-ink-faint">
-                                                <i class="fa-solid fa-circle-notch fa-spin mr-2" aria-hidden="true"></i>{{ 'admin.loading'|trans }}
+                                                <i class="sym sym-loading sym-spin mr-2" aria-hidden="true"></i>{{ 'admin.loading'|trans }}
                                             </div>
                                         </turbo-frame>
 
@@ -416,7 +429,7 @@
                                                      src="{{ path('app_admin_updates_panel') }}"
                                                      loading="lazy">
                                             <div class="py-10 text-center text-sm text-ink-faint">
-                                                <i class="fa-solid fa-circle-notch fa-spin mr-2" aria-hidden="true"></i>{{ 'admin.loading'|trans }}
+                                                <i class="sym sym-loading sym-spin mr-2" aria-hidden="true"></i>{{ 'admin.loading'|trans }}
                                             </div>
                                         </turbo-frame>
 
@@ -429,7 +442,7 @@
                                                      src="{{ path('app_admin_demo_stats_panel') }}"
                                                      loading="lazy">
                                             <div class="py-10 text-center text-sm text-ink-faint">
-                                                <i class="fa-solid fa-circle-notch fa-spin mr-2" aria-hidden="true"></i>{{ 'admin.loading'|trans }}
+                                                <i class="sym sym-loading sym-spin mr-2" aria-hidden="true"></i>{{ 'admin.loading'|trans }}
                                             </div>
                                         </turbo-frame>
 
@@ -447,7 +460,7 @@
                                                      src="{{ path('app_admin_reset_panel', app.request.query.get('error') ? { error: app.request.query.get('error') } : {}) }}"
                                                      loading="lazy">
                                             <div class="py-10 text-center text-sm text-ink-faint">
-                                                <i class="fa-solid fa-circle-notch fa-spin mr-2" aria-hidden="true"></i>{{ 'admin.loading'|trans }}
+                                                <i class="sym sym-loading sym-spin mr-2" aria-hidden="true"></i>{{ 'admin.loading'|trans }}
                                             </div>
                                         </turbo-frame>
 
@@ -458,7 +471,7 @@
                                                      src="{{ path('app_admin_logs') }}"
                                                      loading="lazy">
                                             <div class="py-10 text-center text-sm text-ink-faint">
-                                                <i class="fa-solid fa-circle-notch fa-spin mr-2" aria-hidden="true"></i>{{ 'admin.loading'|trans }}
+                                                <i class="sym sym-loading sym-spin mr-2" aria-hidden="true"></i>{{ 'admin.loading'|trans }}
                                             </div>
                                         </turbo-frame>
 
@@ -476,7 +489,7 @@
                                                      data-action="admin--admin-panel:persisting->mail--auto-refresh#hold admin--admin-panel:persisted->mail--auto-refresh#release admin--queue-browser:holding->mail--auto-refresh#hold admin--queue-browser:released->mail--auto-refresh#release"
                                                      data-mail--auto-refresh-interval-value="10000">
                                             <div class="py-10 text-center text-sm text-ink-faint">
-                                                <i class="fa-solid fa-circle-notch fa-spin mr-2" aria-hidden="true"></i>{{ 'admin.loading'|trans }}
+                                                <i class="sym sym-loading sym-spin mr-2" aria-hidden="true"></i>{{ 'admin.loading'|trans }}
                                             </div>
                                         </turbo-frame>
 

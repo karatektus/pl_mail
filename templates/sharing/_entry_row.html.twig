@@ -55,13 +55,13 @@ Variables:
 
             {% if entry.location is not null %}
                 <span class="block truncate text-xs text-ink-muted">
-                    <i class="fa-solid fa-location-dot text-[10px] mr-1" aria-hidden="true"></i>{{ entry.location }}
+                    <i class="sym sym-location text-[10px] mr-1" aria-hidden="true"></i>{{ entry.location }}
                 </span>
             {% endif %}
 
             {% if entry.participants is not empty %}
                 <span class="block truncate text-xs text-ink-muted">
-                    <i class="fa-solid fa-users text-[10px] mr-1" aria-hidden="true"></i>{{ entry.participants|join(', ') }}
+                    <i class="sym sym-people text-[10px] mr-1" aria-hidden="true"></i>{{ entry.participants|join(', ') }}
                 </span>
             {% endif %}
 

@@ -13,14 +13,14 @@ account in the list instead of moving on. Next is still the way forward.
         {% for account in accounts %}
             <li id="onboarding-account-{{ account.id }}"
                 class="flex items-center gap-3 rounded-pane border border-line px-4 py-3">
-                <i class="fa-solid fa-envelope w-5 text-center text-ink-muted" aria-hidden="true"></i>
+                <i class="sym sym-mail w-5 text-center text-ink-muted" aria-hidden="true"></i>
 
                 <span class="flex-1 min-w-0">
                     <span class="block truncate text-sm font-medium text-ink">{{ account.email ?? account.username }}</span>
                     <span class="block truncate text-xs text-ink-faint">{{ account.imapHost }}</span>
                 </span>
 
-                <i class="fa-solid fa-check text-success text-xs" aria-hidden="true"></i>
+                <i class="sym sym-check text-success text-xs" aria-hidden="true"></i>
             </li>
         {% endfor %}
     </ul>
@@ -85,7 +85,7 @@ account in the list instead of moving on. Next is still the way forward.
        id="onboarding-account-open"
        class="inline-flex items-center gap-2 h-9 px-4 rounded-lg text-sm font-medium
               text-ink-soft bg-field border border-field-border hover:bg-hover transition-colors">
-        <i class="fa-solid fa-plus text-xs" aria-hidden="true"></i>
+        <i class="sym sym-add text-xs" aria-hidden="true"></i>
         {{ 'onboarding.account.add_another'|trans }}
     </a>
 {% endif %}

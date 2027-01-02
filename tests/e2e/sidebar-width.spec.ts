@@ -493,4 +493,71 @@ test.describe("the peek", () => {
             seed(`seed-share-event --title='${title}' --clear`);
         }
     });
+
+    /**
+     * A row clipped by a single pixel used to make the sidebar flicker on
+     * hover: on the first frame of the width transition the aside widened by
+     * 1px while still below `box + 1`, bypassing the mid-animation guard,
+     * measuring zero overflow, and dropping data-sidebar-truncated so the
+     * opaque hover background and width snapped back and restarted the loop.
+     */
+    test("does not flicker when a row is clipped by a single pixel", async ({ page }) => {
+        await setState(page, { key: "peek", enabled: "1" });
+        await page.goto("/mail/inbox");
+        await expect(aside(page)).toHaveAttribute("data-sidebar-truncated", "");
+
+        const overflow = await longRow(page).evaluate((el) => el.scrollWidth - el.clientWidth);
+        const narrowByOne = 224 + overflow - 1;
+        expect(narrowByOne).toBeGreaterThanOrEqual(180);
+        expect(narrowByOne).toBeLessThan(480);
+
+        await setState(page, { width: String(narrowByOne) });
+        await page.goto("/mail/inbox");
+        await expect(aside(page)).toHaveAttribute("data-sidebar-truncated", "");
+        expect(await longRow(page).evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(1);
+
+        await page.evaluate(() => {
+            const el = document.querySelector("#sidebar")!;
+            (window as unknown as { __truncDropped: number }).__truncDropped = 0;
+            new MutationObserver(() => {
+                if (!el.hasAttribute("data-sidebar-truncated")) {
+                    (window as unknown as { __truncDropped: number }).__truncDropped++;
+                }
+            }).observe(el, { attributes: true, attributeFilter: ["data-sidebar-truncated"] });
+        });
+
+        // Hover empty space in the sidebar, not a button.
+        const box = (await aside(page).boundingBox())!;
+        await page.mouse.move(box.x + 20, box.y + box.height - 40);
+
+        await expect.poll(() => width(page, "#sidebar")).toBeGreaterThan(narrowByOne);
+        await page.waitForTimeout(400);
+
+        const dropped = await page.evaluate(() => (window as unknown as { __truncDropped: number }).__truncDropped);
+        expect(dropped).toBe(0);
+        expect(await width(page, "#sidebar")).toBeGreaterThan(narrowByOne);
+    });
+
+    /**
+     * At the 480px ceiling the sidebar cannot widen any further, so even a
+     * row still clipped there must not arm the peek's opaque hover surface.
+     */
+    test("does not arm the peek at the maximum width even when a row is still clipped", async ({ page }) => {
+        const veryLong = "Northwind Traders International Accounts Receivable Archive Department Overview";
+        seed(`seed-label --name='${veryLong}'`);
+
+        try {
+            await setState(page, { key: "peek", enabled: "1" });
+            await setState(page, { width: "480" });
+            await page.goto("/mail/inbox");
+
+            const row = aside(page).getByText(veryLong, { exact: true });
+            await expect(row).toBeVisible();
+            expect(await row.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeGreaterThan(0);
+
+            await expect.poll(async () => aside(page).getAttribute("data-sidebar-truncated")).toBeNull();
+        } finally {
+            seed(`seed-label --name='${veryLong}' --remove`);
+        }
+    });
 });

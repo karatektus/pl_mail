@@ -23,7 +23,7 @@ use App\Service\Mail\UnifiedInboxes;
  *   name        what the reader called it, or null for the client's own word —
  *               "Inbox", or for Other a word like "Other"; the web shows the
  *               reader's language in the same place
- *   icon        a name from the capability's `icons` list (Font Awesome's)
+ *   icon        a name from the capability's `icons` list (UnifiedInboxIcon)
  *   sortOrder   0, 1, 2 … in the reader's order
  *   isOther     the catch-all: accounts the reader took out of their own
  *               inboxes. The web leaves it out of the sidebar while none of

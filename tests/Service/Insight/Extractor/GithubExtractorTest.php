@@ -239,7 +239,7 @@ final class GithubExtractorTest extends TestCase
     public function testItsRegistryIdentity(): void
     {
         self::assertSame('github', GithubExtractor::key());
-        self::assertSame('fa-brands fa-github', $this->extractor->icon());
+        self::assertSame('sym sym-github', $this->extractor->icon());
         self::assertSame(120, $this->extractor->priority());
     }
 

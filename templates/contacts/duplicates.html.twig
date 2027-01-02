@@ -23,10 +23,10 @@ Variables: pairs (DuplicatePair[]), merges (ContactMergeRecord[]), now.
         </div>
         <dl class="text-xs text-ink-muted flex flex-col gap-1">
             {% for e in contact.emails|slice(0, 3) %}
-                <div class="truncate"><i class="fa-solid fa-envelope w-3.5 text-ink-faint" aria-hidden="true"></i> {{ e.email }}</div>
+                <div class="truncate"><i class="sym sym-mail w-3.5 text-ink-faint" aria-hidden="true"></i> {{ e.email }}</div>
             {% endfor %}
             {% for p in contact.phones|slice(0, 3) %}
-                <div class="truncate"><i class="fa-solid fa-phone w-3.5 text-ink-faint" aria-hidden="true"></i> {{ p.phone }}</div>
+                <div class="truncate"><i class="sym sym-phone w-3.5 text-ink-faint" aria-hidden="true"></i> {{ p.phone }}</div>
             {% endfor %}
             {% if contact.notes %}<div class="truncate italic">{{ contact.notes|slice(0, 60) }}</div>{% endif %}
         </dl>
@@ -40,7 +40,7 @@ Variables: pairs (DuplicatePair[]), merges (ContactMergeRecord[]), now.
 {% block contacts_content %}
     <div class="flex items-center gap-2 pane-header px-4 @2xl:px-6 border-b border-line shrink-0">
         <a href="{{ path('app_contacts_list') }}" class="{{ iconBtn }}" title="{{ 'contacts.back'|trans }}">
-            <i class="fa-solid fa-arrow-left text-sm" aria-hidden="true"></i>
+            <i class="sym sym-back text-sm" aria-hidden="true"></i>
         </a>
         <h1 class="text-base font-semibold text-ink flex-1 min-w-0 truncate">{{ 'contacts.duplicates'|trans }}</h1>
         {% if pairs is not empty %}
@@ -54,7 +54,7 @@ Variables: pairs (DuplicatePair[]), merges (ContactMergeRecord[]), now.
 
             {% if pairs is empty %}
                 <div class="flex flex-col items-center justify-center gap-3 text-center py-16">
-                    <i class="fa-solid fa-clone text-4xl text-ink-faint" aria-hidden="true"></i>
+                    <i class="sym sym-duplicate text-4xl text-ink-faint" aria-hidden="true"></i>
                     <p class="text-sm text-ink-muted max-w-sm">{{ 'contacts.duplicates_none'|trans }}</p>
                 </div>
             {% else %}
@@ -74,7 +74,7 @@ Variables: pairs (DuplicatePair[]), merges (ContactMergeRecord[]), now.
                             {% endfor %}
                             {% if not pair.autoMergeable %}
                                 <span class="h-6 px-2 inline-flex items-center gap-1 rounded-full text-xs font-medium bg-sunken text-warning">
-                                    <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>{{ 'contacts.check_carefully'|trans }}
+                                    <i class="sym sym-warning" aria-hidden="true"></i>{{ 'contacts.check_carefully'|trans }}
                                 </span>
                             {% endif %}
                         </div>
@@ -86,7 +86,7 @@ Variables: pairs (DuplicatePair[]), merges (ContactMergeRecord[]), now.
 
                         <div class="flex justify-end mt-3">
                             <button type="submit" class="{{ btnPrimary }}">
-                                <i class="fa-solid fa-code-merge text-xs" aria-hidden="true"></i>{{ 'contacts.merge'|trans }}
+                                <i class="sym sym-merge text-xs" aria-hidden="true"></i>{{ 'contacts.merge'|trans }}
                             </button>
                         </div>
                     </form>
@@ -99,7 +99,7 @@ Variables: pairs (DuplicatePair[]), merges (ContactMergeRecord[]), now.
                     <ul class="flex flex-col divide-y divide-line">
                         {% for record in merges %}
                             <li class="flex items-center gap-3 py-2 min-w-0">
-                                <i class="fa-solid fa-code-merge text-ink-faint text-xs shrink-0" aria-hidden="true"></i>
+                                <i class="sym sym-merge text-ink-faint text-xs shrink-0" aria-hidden="true"></i>
                                 <span class="flex-1 min-w-0 text-sm text-ink-muted truncate">
                                     {{ 'contacts.merged_into'|trans({'%name%': record.keptContact ? record.keptContact.displayName : 'contacts.deleted_contact'|trans, '%count%': record.mergedIds|length}) }}
                                     <span class="text-xs text-ink-faint">· {{ record.mergedAt|date('M j, Y') }}</span>
@@ -108,7 +108,7 @@ Variables: pairs (DuplicatePair[]), merges (ContactMergeRecord[]), now.
                                     <form method="post" action="{{ path('app_contacts_merge_undo', { recordId: record.id }) }}">
                                         <input type="hidden" name="_token" value="{{ csrf_token('contacts_merge_undo_' ~ record.id) }}">
                                         <button type="submit" class="{{ btnGhost }}">
-                                            <i class="fa-solid fa-rotate-left text-xs" aria-hidden="true"></i>{{ 'contacts.merge_undo'|trans }}
+                                            <i class="sym sym-undo text-xs" aria-hidden="true"></i>{{ 'contacts.merge_undo'|trans }}
                                         </button>
                                     </form>
                                 {% else %}

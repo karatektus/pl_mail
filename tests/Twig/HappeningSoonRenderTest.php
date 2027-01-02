@@ -95,8 +95,8 @@ final class HappeningSoonRenderTest extends KernelTestCase
             $this->row('Parcel from Ada', ExtractionKind::Delivery),
         ]);
 
-        self::assertStringContainsString('fa-plane', $html, 'the icon comes off the enum');
-        self::assertStringContainsString('fa-box', $html);
+        self::assertStringContainsString('sym-flight', $html, 'the icon comes off the enum');
+        self::assertStringContainsString('sym-parcel', $html);
     }
 
     /**
@@ -111,7 +111,7 @@ final class HappeningSoonRenderTest extends KernelTestCase
         self::assertStringContainsString('Dentist', $html);
         // A clock, not a calendar: this icon is also the topbar trigger's, and
         // the trigger sits next to the calendar switch — see the constant.
-        self::assertStringContainsString('fa-regular fa-clock', $html);
+        self::assertStringContainsString('sym sym-time', $html);
     }
 
     public function testARowSaysWhatIsHappeningAndWhen(): void

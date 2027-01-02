@@ -60,7 +60,7 @@ date, with the links alone.
                     data-testid="show-images"
                     {% if not render.inSpam %}data-keep-url="{{ path('app_mail_images_keep', {'id': message.id}) }}"{% endif %}
                     class="flex w-fit items-center gap-1.5 font-medium text-ink-muted hover:text-ink cursor-pointer">
-                <i class="fa-regular fa-image text-[11px]" aria-hidden="true"></i>
+                <i class="sym sym-image text-[11px]" aria-hidden="true"></i>
                 <span data-mail--message-frame-target="imagesLabel">{{ (blocking ? 'message.images.block' : 'message.images.show_once')|trans }}</span>
             </button>
             <form hidden method="post" action="{{ path('app_mail_images_unkeep', {'id': message.id}) }}" data-turbo="true"
@@ -75,7 +75,7 @@ date, with the links alone.
                         aria-label="{{ 'message.images.more'|trans }}"
                         title="{{ 'message.images.more'|trans }}"
                         class="px-1.5 text-ink-faint hover:text-ink cursor-pointer">
-                    <i class="fa-solid fa-chevron-down text-[9px]" aria-hidden="true"></i>
+                    <i class="sym sym-chevron-down text-[9px]" aria-hidden="true"></i>
                 </button>
                 <div data-ui--dropdown-target="menu" hidden
                      role="menu"
@@ -105,7 +105,7 @@ date, with the links alone.
                 data-testid="dark-reading-toggle"
                 {% if message.id|default(null) and not decryptedHere|default(false) %}data-keep-url="{{ path('app_mail_as_sent_message', {'id': message.id}) }}"{% endif %}
                 class="flex w-fit items-center gap-1.5 font-medium text-ink-muted hover:text-ink cursor-pointer">
-            <i class="fa-solid fa-circle-half-stroke text-[11px]" aria-hidden="true"></i>
+            <i class="sym sym-contrast text-[11px]" aria-hidden="true"></i>
             <span data-mail--message-frame-target="originalLabel">{{ 'message.dark_reading.show_as_sent'|trans }}</span>
         </button>
         {% if listed or (not render.inSpam and message.fromAddress) %}
@@ -116,7 +116,7 @@ date, with the links alone.
                     aria-label="{{ 'message.dark_reading.more'|trans }}"
                     title="{{ 'message.dark_reading.more'|trans }}"
                     class="px-1.5 text-ink-faint hover:text-ink cursor-pointer">
-                <i class="fa-solid fa-chevron-down text-[9px]" aria-hidden="true"></i>
+                <i class="sym sym-chevron-down text-[9px]" aria-hidden="true"></i>
             </button>
             <div data-ui--dropdown-target="menu" hidden
                  role="menu"
@@ -135,4 +135,16 @@ date, with the links alone.
             </div>
         {% endif %}
     </div>
+    <button type="button"
+            hidden
+            data-mail--message-frame-target="zoom"
+            data-action="mail--message-frame#toggleZoom"
+            data-testid="zoom-toggle"
+            data-label-fit="{{ 'message.zoom.fit'|trans }}"
+            data-label-actual="{{ 'message.zoom.actual'|trans }}"
+            aria-pressed="false"
+            class="flex w-fit items-center gap-1.5 font-medium text-ink-muted hover:text-ink cursor-pointer">
+        <i data-mail--message-frame-target="zoomIcon" class="sym sym-exit-full-view text-[11px]" aria-hidden="true"></i>
+        <span data-mail--message-frame-target="zoomLabel">{{ 'message.zoom.fit'|trans }}</span>
+    </button>
 </div>

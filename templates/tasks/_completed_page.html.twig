@@ -27,7 +27,7 @@ offset int, this page's
             <a href="{{ path('app_tasks_completed', params|merge({ offset: next })) }}"
                data-turbo-frame="tasks-completed-{{ next }}"
                class="mt-1 inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs text-ink-muted hover:bg-hover transition-colors">
-                <i class="fa-solid fa-chevron-down text-[0.625rem]" aria-hidden="true"></i>{{ 'tasks.section.more'|trans }}
+                <i class="sym sym-chevron-down text-[0.625rem]" aria-hidden="true"></i>{{ 'tasks.section.more'|trans }}
             </a>
         </turbo-frame>
     {% endif %}

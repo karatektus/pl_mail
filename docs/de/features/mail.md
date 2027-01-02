@@ -1,4 +1,4 @@
-<!-- translated-from: features/mail.md sha1:aaace3dd212a7f75bfe654b4ed7fd56e0b4c898f -->
+<!-- translated-from: features/mail.md sha1:72ff8815c5b4af7ab3fc191e7c53173cdff12df6 -->
 
 # Mail
 
@@ -570,8 +570,9 @@ der Breite der Liste ab.
 | Bedienelement | Was es tut |
 |---|---|
 | **Einzeilige Darstellung** | Wann eine Zeile Absender, Betreff und Vorschau in eine Zeile setzt. **Sobald sie passt** ab mittlerer Listenbreite, wie bei Gmail, mit etwas engeren Zeilen; **Nur bei breiten Listen** ab einer sehr breiten; **Nie**. Schmaler wird die Zeile gestapelt: drei Zeilen auf dem Handy, dazwischen Absender und Betreff über der Vorschau |
-| **Vorschau** | Was eine gestapelte Zeile von der Nachricht zeigt: **Keine**, **Hinter dem Betreff** in dessen eigener Zeile, **Eine Zeile** oder **Zwei Zeilen** darunter. Eine einzeilige Zeile zeigt die Vorschau immer hinter dem Betreff |
-| **Anhänge** | **Ausgeblendet**, eine **Büroklammer** oder **Chips**: bis zu drei Dateien mit Namen unter der Vorschau, dann „+N“. Ein Chip öffnet den Betrachter für PDF, Bild oder Video und lädt alles andere herunter |
+| **Dichte** | Wie viel Platz eine Zeile bekommt: die Dichte aus der Darstellung **übernehmen**, oder **Komfortabel**, **Gemütlich**, **Kompakt** oder **Dicht** nur für die Liste. Siehe [Dichte](appearance.md#dichte-und-wie-ein-bereich-seine-eigene-bekommt) |
+| **Vorschau** | Was eine Zeile von der Nachricht zeigt: **Keine**, **Hinter dem Betreff** in dessen eigener Zeile, **Eine Zeile** oder **Zwei Zeilen** darunter. Eine einzeilige Zeile zeigt die Vorschau hinter dem Betreff; bei **Zwei Zeilen** bricht sie einmal um, und die Zeile wird höher |
+| **Anhänge** | **Ausgeblendet**, eine **Büroklammer** oder **Chips**: bis zu drei Dateien mit Namen unter der Vorschau, dann „+N“. Ein Chip öffnet den Betrachter für PDF, Bild, Video, Dokument, Tabelle, Präsentation, Textdatei oder Archiv und lädt alles andere herunter |
 | **Labels** | **Vor dem Betreff** als Chips, als **Punkte** in der Farbe des Labels (der Name erscheint beim Überfahren), in einer **Eigenen Zeile** oder **Ausgeblendet** |
 | **Absender** | **Alle**, die in der Unterhaltung geschrieben haben, oder nur der **Zuletzt** schreibende. In Gesendet und Entwürfe nennt eine Zeile so oder so die Empfänger. Liegt in einer Unterhaltung ein Entwurf, den du noch nicht gesendet hast, enden die Namen mit einem roten **Entwurf**, und die Vorschau ist die des Entwurfs, wie bei Gmail |
 | **Datum** | **Intelligent** — heute die Uhrzeit, in diesem Jahr der Tag, davor das ganze Datum — oder **Datum und Uhrzeit** in jeder Zeile |
@@ -588,7 +589,7 @@ Fettschrift ist das Signal, das eine farbenblinde Leserin, eine lichtdurchlässi
 Foto und einen Ausdruck übersteht. Dezent nimmt den Farbton ganz weg, Stark vertieft ihn und setzt
 einen Balken an die vordere Kante der Zeile.
 
-Zwei Vorschauzeilen sind die Obergrenze, weil eine gestapelte Zeile für zwei Platz hat. Die Knöpfe
+Zwei Vorschauzeilen sind die Obergrenze, weil eine Zeile für zwei Platz hat. Die Knöpfe
 zum Archivieren, Löschen, als Spam Melden, Zurückstellen und Gelesen-Markieren erscheinen, wenn der
 Mauszeiger über einer Zeile steht; eine Einstellung, sie in jeder Zeile zu zeigen, gibt es nicht,
 denn in jeder Liste, die nicht sehr breit ist, verdrängen sie den Betreff.
@@ -604,9 +605,9 @@ ungelesener Zeilen und die Zahl der Vorschauzeilen.
 
 **Absenderkreise lassen sich nicht abschalten, nur leeren.** Dieser Kreis *ist* das Auswahlkästchen
 der Zeile: Das eigentliche Eingabefeld sitzt dahinter, und jede Sammelaktion in der Werkzeugleiste
-liest es. Ihn auszuschalten übermalt die Identität — Farbe und Buchstabe gehen — und lässt einen
-schlichten umrandeten Kreis an derselben Stelle stehen, sodass Auswahlfläche und Geometrie der Zeile
-genau dort bleiben, wo sie waren.
+liest es. Ihn auszuschalten übermalt die Identität — Farbe und Buchstabe gehen — und lässt ein
+kleines quadratisches Kästchen stehen, wie das in der Werkzeugleiste. Die Fläche, die den Klick
+annimmt, bleibt so groß wie der Kreis, und die Zeile behält ihre Höhe.
 
 **Die Konto-Ecke taucht nur in einer Liste auf, die Konten mischt.** Auf einer Installation mit einem
 einzigen Konto wurde sie nie gezeichnet, und sie einzuschalten lässt sie nicht erscheinen.
@@ -1094,7 +1095,8 @@ Verschieben, Labeln und Archivieren zeigen für ein paar Sekunden **Rückgängig
 die Labels wieder her, die jede Konversation vorher hatte — bei einer gemischten Auswahl ist das
 nicht dasselbe wie die Aktion umzukehren: Eine schon archivierte Konversation, die mit angehakt
 war, bleibt archiviert. Für eine Aktion, die im Hintergrund über eine ganze Ansicht lief, gibt es
-kein Rückgängig.
+kein Rückgängig. Der Ring um das Symbol der Meldung zeigt, wie lange sie noch bleibt; zeigst du mit
+der Maus auf die Meldung, wartet sie, bis du sie wieder verlässt.
 
 Archivieren, Löschen, Verschieben, Wiederherstellen und Zurückstellen nehmen die Konversation aus der
 Liste, sobald du sie wählst, ohne auf den Server zu warten. Lehnt der Server ab oder ist er nicht
@@ -1533,7 +1535,8 @@ diesen Domains sind alle.
 **Einstellungen → Lesen & Schreiben → Lesen** listet unter **Absender, deren Bilder immer angezeigt
 werden** jeden Absender auf, dem du vertraut hast, jeden mit eigenem Entfernen-Knopf und **Alle
 entfernen** darüber. Das Feld über der Liste trägt Einträge von Hand ein, auch mehrere auf einmal,
-getrennt durch Kommas oder Leerzeichen. Ein Eintrag kann sein:
+getrennt durch Kommas oder Leerzeichen. Die Liste ist hinter ihrer Anzahl eingeklappt, bis du sie
+öffnest, und bleibt so, wie du sie verlässt. Ein Eintrag kann sein:
 
 - eine Adresse, `news@example.com`;
 - eine ganze Domain, `*@example.com` (oder einfach `example.com`), und zwar genau diese Domain,
@@ -1770,6 +1773,51 @@ Leser bittet dich, das PDF zuerst zu öffnen.
 Microsoft-Nachrichten, deren Anhang nie plMails Platte berührt hat; er wird beim ersten Zugriff
 materialisiert.
 
+### Dokumente, Tabellen, Präsentationen und Archive
+
+**Word-, Excel-, OpenDocument-, RTF-, CSV- und Textdateien öffnen sich ebenfalls in einem
+Betrachter**: `.docx`, `.xlsx`, `.odt`, `.ods`, `.rtf`, `.csv` und `.tsv`, dazu reiner Text jeder Art
+— `.txt`, ein Protokoll, Markdown, JSON, eine Kalender- oder Kontaktdatei als Quelltext. Ein Dokument
+erscheint als Seite, mit Überschriften, Fett und Kursiv, Farben, Listen, Tabellen, Links und
+Bildern; eine Tabelle als Raster mit Spaltenbuchstaben und Zeilennummern, die Werte so, wie die
+Tabelle sie zeigte — Daten als Daten, Beträge mit Währung, Prozente — und unten ein Reiter für jedes
+Blatt. Eine Formel zeigt ihr Ergebnis, wie in der Tabelle selbst. **Fenster füllen** funktioniert wie
+beim PDF, was bei einem breiten Blatt hilft.
+
+Gelesen wird die Datei von plMail auf deinem Server, nicht in deinem Browser, und sie wird nirgends
+sonst hingeschickt. In deinem Browser kommt eine Seite an, die plMail geschrieben hat, mit jedem
+Wort der Datei als reinem Text — nichts in einem Dokument, kein Makro, kein Skript, kein Link, der
+keine Web- oder Mailadresse ist, kann etwas tun. Schriften und Schriftgrößen werden nicht
+übernommen: die Seite steht in plMails eigener Schrift und liest sich gleich, egal welche Schriften
+der Absender hatte. Kopf- und Fußzeilen, Fußnoten, Kommentare, Diagramme und Bilder in Tabellen
+fehlen.
+
+**Was der Betrachter nicht zeigen kann, sagt er**, und der Download-Knopf bleibt da. So ist es bei
+den alten Word- und Excel-Formaten (`.doc`, `.xls`), die Downloads bleiben, bei einer Datei, die
+nicht ist, was ihr Name sagt, und bei einer über 32 MB. Ein langes Dokument zeigt seine ersten
+5.000 Absätze, ein Blatt seine ersten 1.000 Zeilen und 100 Spalten, mit einer Zeile darüber, dass
+es der Anfang ist; den Rest hat der Download.
+
+**Präsentationen** (`.pptx`, `.odp`) öffnen sich als Text ihrer Folien, eine Karte je Folie: Titel,
+Aufzählungspunkte, Textfelder, Tabellen und Bilder, darunter die Notizen. Gezeigt wird, was auf den
+Folien steht, nicht wie sie aussehen — keine Layouts, Hintergründe oder Animationen. Ausgeblendete
+Folien fehlen, die anderen behalten ihre Nummern. Diagramme und SmartArt werden nicht angezeigt.
+
+**Ein Archiv zeigt, was drin ist** — `.zip`, `.rar`, `.tar`, `.tar.gz` und `.tgz`: seine Ordner und
+Dateien als Baum, mit Größe und Datum jeder Datei, dazu wie viele Dateien es sind und wie viel sie
+entpackt fassen. Entpackt wird dafür nichts — die Liste stammt aus dem Inhaltsverzeichnis oder den
+Dateiköpfen des Archivs —, deshalb lässt sich auch ein Archiv mit Passwort auflisten, mit einem
+Schloss an den geschützten Dateien. Nur ein RAR-Archiv mit „Dateinamen verschlüsseln“ zeigt nichts
+außer dem Hinweis, dass es passwortgeschützt ist. Ein `.tar.gz` hat kein Inhaltsverzeichnis und muss
+zum Auflisten entpackt werden; ein sehr großes wird bis zu einer Grenze gelistet und schreibt
+„mindestens“ vor seine Summen. Den zusätzlichen Ordner `__MACOSX` und die `.DS_Store`-Dateien, die
+ein Mac anlegt, blendet die Liste aus. Einzelne Dateien lassen sich aus der Liste nicht öffnen; dafür
+lädst du das Archiv herunter. `.7z`-, `.tar.bz2`- und `.tar.xz`-Archive und das alte PowerPoint-Format
+(`.ppt`) bleiben Downloads.
+
+Ein Dateiname, der zu lang für seinen Chip ist, wird gekürzt; halte den Zeiger darüber, um ihn ganz
+zu lesen. Ein Chip nutzt die Breite, die die Zeile hat, bevor er etwas kürzt.
+
 ## Verfassen
 
 **Schreiben** öffnet ein Fenster, das unten rechts angedockt ist. Antwortest du aus einer
@@ -1908,6 +1956,14 @@ dann wie jedes andere Bild in der Nachricht.
 **Als reinen Text einfügen** in der Formatierungsleiste fügt nur die Wörter ein, Zeile für Zeile, in
 der Formatierung an der Cursorposition. Auf einer Tastatur macht Strg+Umschalt+V (⌘⇧V auf dem Mac)
 dasselbe.
+
+### Selbst etwas zitieren
+
+**Als Zitat absetzen** in der Formatierungsleiste setzt die gewählten Zeilen mit einem Balken links
+ab: fremde Worte oder einen Text, den du weitergibst. Ohne Auswahl gilt es für die Zeile, in der der
+Cursor steht. Ein zweiter Klick im Zitat nimmt den Balken weg, und Enter in einer leeren letzten
+Zeile führt darunter weiter. Auf einer Tastatur ist es Strg+Umschalt+9 (⌘⇧9 auf dem Mac). In der
+Nur-Text-Fassung der Mail beginnen diese Zeilen mit `>`.
 
 ### Emoji
 
@@ -2089,6 +2145,24 @@ bekommen. Eine Zeile unter dem Editor nennt alles, was entfernt wurde: typischer
 `<style>`-Block und die `class`-Attribute, die darauf verwiesen, denn die meisten Mailprogramme
 ignorieren beides. Schreib die Gestaltung an die Elemente selbst (`style="…"`), das bleibt
 erhalten. Speichern aus beiden Ansichten legt dasselbe ab.
+
+**Ein eigenes Bild** — ein Logo, ein Foto — kommt über die Bild-Schaltfläche in der Leiste des
+Editors hinein, durch Ziehen auf den Editor oder durch Einfügen. PNG, JPEG, GIF und WebP gehen. Es
+ist anfangs 240 px breit (schmaler, wenn es kleiner ist). Klick es an, dann hast du dieselben
+Werkzeuge wie im Verfassen-Fenster
+([Bilder verkleinern, zuschneiden und drehen](#bilder-verkleinern-zuschneiden-und-drehen)): zieh an
+einer Ecke, um es größer oder kleiner zu machen, dreh es um eine Vierteldrehung in jede Richtung
+oder **Zuschneiden**. Eines ist anders als im Verfassen-Fenster: Es gibt keine Schaltflächen
+**Klein … Originalgröße**, denn in einer Signatur richtet sich die Datei nach der Breite, die du dem
+Bild gibst. Gespeichert wird es in doppelter Breite, für scharfe Bildschirme, und nie größer, als es
+kam. Eine Signatur geht mit jeder Mail hinaus, also wiegt ein Logo, das du klein machst, auch wenig.
+Jede Änderung geht vom Bild aus, wie du es eingefügt hast, also lässt sich ein Zuschnitt bis zum
+Speichern wieder erweitern; nach dem Speichern ist das gespeicherte Bild der Ausgangspunkt. Ein GIF
+kommt unverändert hinein und lässt sich nicht bearbeiten.
+
+Ein Bild wird unter 256 KB gehalten, erst mit geringerer Qualität und dann kleiner, wenn es sein
+muss, und alle Bilder einer Signatur zusammen unter 768 KB. Eines, das sich nicht darunter bringen
+lässt, wird nicht eingefügt, und eine Meldung sagt das.
 
 **Bilder in einer Signatur werden in der Signatur gespeichert.** Ein Bild, auf das per Adresse
 verwiesen wird (`<img src="https://…">`), wird geholt, wenn du darstellst oder speicherst, und in
@@ -2361,7 +2435,9 @@ Was das Fenster währenddessen tut, wählst du ebenfalls, unter **Einstellungen 
 Verfassen → Beim Senden**:
 
 - **Schließen**, die Vorgabe. Das Fenster schließt sich, sobald der Server die Nachricht hat, und
-  eine Einblendung **Wird gesendet…** mit einem Knopf **Rückgängig** zählt den Abbruch herunter.
+  eine Einblendung **Wird gesendet…** mit einem Knopf **Rückgängig** zählt den Abbruch herunter, als
+  Ring um ihr Symbol, der sich leert. Sie läuft auch weiter, wenn du mit der Maus darauf zeigst, denn
+  die Mail wartet auch nicht.
   Solange der Server die Nachricht noch entgegennimmt, sagt der Senden-Knopf nur **Wird
   gesendet…**: Er ist beschäftigt, kein zweiter Weg zurück, und ein Doppelklick kann die Mail, die
   du gerade gesendet hast, nicht absagen.

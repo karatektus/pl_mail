@@ -27,7 +27,7 @@ use Symfony\Component\Yaml\Yaml;
 final class SwipeActionTest extends KernelTestCase
 {
     /** The locales the shipped catalogue carries; a key missing from one is a gap a user would see. */
-    private const array LOCALES = ['de', 'en', 'en_PI', 'fr', 'ja', 'ko', 'nl', 'zh_CN'];
+    private const array LOCALES = ['de', 'en', 'en_PI', 'fr', 'ja', 'ko', 'nl', 'pt_PT', 'ru', 'zh_CN'];
 
     public function testTheCaseSetIsExactlyTheSixTheDesignAllows(): void
     {
@@ -137,19 +137,19 @@ final class SwipeActionTest extends KernelTestCase
         self::assertTrue(SwipeAction::Pin->toggles());
         self::assertSame('thread_row.pin', SwipeAction::Pin->labelKey(false, false, false));
         self::assertSame('thread_row.unpin', SwipeAction::Pin->labelKey(false, false, true));
-        self::assertSame('fa-solid fa-thumbtack', SwipeAction::Pin->icon(false, false, true));
+        self::assertSame('sym sym-pin sym-fill', SwipeAction::Pin->icon(false, false, true));
         self::assertTrue(SwipeAction::Pin->needsNotADraft(), 'a draft is not pinned');
         self::assertTrue(SwipeAction::Pin->needsOrdinaryPlacement(), 'the bin and spam take pins off');
     }
 
     public function testEveryDoingActionHasAnIcon(): void
     {
-        self::assertSame('fa-solid fa-box-archive', SwipeAction::Archive->icon(false, false));
-        self::assertSame('fa-solid fa-envelope-open', SwipeAction::ReadUnread->icon(true, false));
-        self::assertSame('fa-solid fa-envelope', SwipeAction::ReadUnread->icon(false, false));
-        self::assertSame('fa-solid fa-star', SwipeAction::Star->icon(false, true));
-        self::assertSame('fa-regular fa-star', SwipeAction::Star->icon(false, false));
-        self::assertSame('fa-solid fa-trash', SwipeAction::Trash->icon(false, false));
+        self::assertSame('sym sym-archive', SwipeAction::Archive->icon(false, false));
+        self::assertSame('sym sym-mark-read', SwipeAction::ReadUnread->icon(true, false));
+        self::assertSame('sym sym-mark-unread', SwipeAction::ReadUnread->icon(false, false));
+        self::assertSame('sym sym-star sym-fill', SwipeAction::Star->icon(false, true));
+        self::assertSame('sym sym-star', SwipeAction::Star->icon(false, false));
+        self::assertSame('sym sym-delete', SwipeAction::Trash->icon(false, false));
         self::assertNull(SwipeAction::None->icon(false, false));
     }
 

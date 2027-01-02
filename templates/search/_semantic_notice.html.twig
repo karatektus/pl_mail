@@ -29,7 +29,7 @@
     data-semantic-notice="{{ state }}"
     {% if semantic.skipped %}data-semantic-reason="{{ semantic.skipped.value }}"{% endif %}>
     <p class="text-xs text-ink-faint">
-        <i class="fa-solid fa-circle-info mr-1" aria-hidden="true"></i>
+        <i class="sym sym-info mr-1" aria-hidden="true"></i>
 
         {% if semantic.skipped %}
             {{ semantic.skipped.messageKey|trans }}

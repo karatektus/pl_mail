@@ -30,21 +30,21 @@ enum MailboxActivityAction: string
         return 'mailbox_activity.action.' . $this->value;
     }
 
-    /** Font Awesome icon for the log's row. */
+    /** Icon classes for the log's row. */
     public function icon(): string
     {
         return match ($this) {
-            self::Sent                                                  => 'fa-paper-plane',
-            self::SendRefused                                           => 'fa-ban',
-            self::Archived                                              => 'fa-box-archive',
-            self::Trashed                                               => 'fa-trash-can',
-            self::Restored                                              => 'fa-inbox',
-            self::Moved                                                 => 'fa-folder-open',
-            self::Deleted                                               => 'fa-eraser',
-            self::Labelled, self::Unlabelled                            => 'fa-tag',
-            self::AccessGiven, self::AccessChanged, self::AccessRemoved => 'fa-user-shield',
-            self::Assigned                                              => 'fa-user-check',
-            self::Unassigned                                            => 'fa-user-xmark',
+            self::Sent                                                  => 'sym-send',
+            self::SendRefused                                           => 'sym-block',
+            self::Archived                                              => 'sym-archive',
+            self::Trashed                                               => 'sym-delete',
+            self::Restored                                              => 'sym-inbox',
+            self::Moved                                                 => 'sym-folder-open',
+            self::Deleted                                               => 'sym-reset',
+            self::Labelled, self::Unlabelled                            => 'sym-label',
+            self::AccessGiven, self::AccessChanged, self::AccessRemoved => 'sym-admin',
+            self::Assigned                                              => 'sym-person-check',
+            self::Unassigned                                            => 'sym-remove-person',
         };
     }
 }

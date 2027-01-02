@@ -16,10 +16,12 @@ export default class extends Controller {
         logoUploadUrl: String,
         logoRemoveUrl: String,
         logoDefault: String,
+        fontUploadUrl: String,
+        fontRemoveUrl: String,
     };
 
     static targets = ['paneAlpha', 'paneBlur', 'radius', 'scrimAlpha', 'accent', 'theme',
-        'logoMotif', 'logoOriginal', 'logoOriginalOption', 'logoStyle', 'logoLinked', 'logoGrid', 'logoPaintStep', 'logoUploadInput', 'importInput', 'uploadInput',
+        'logoMotif', 'logoOriginal', 'logoOriginalOption', 'logoStyle', 'logoLinked', 'logoGrid', 'logoPaintStep', 'logoUploadInput', 'fontUploadInput', 'importInput', 'uploadInput',
         'inkColor', 'inkColorField', 'inkDefault', 'inkCustom', 'inkDerived', 'inkMuted', 'inkMutedField', 'inkFaint', 'inkFaintField',
         'mainTint', 'mainTintField', 'mainTintDefault', 'mainTintCustom', 'mainAlpha', 'mainAlphaField', 'mainAlphaMatch', 'mainAlphaCustom',
         'backgroundSolid', 'backgroundSolidSwatch',
@@ -133,9 +135,15 @@ export default class extends Controller {
                 `[data-surface-density="${surface}"]:checked`,
             );
 
-            const source = chosen && chosen.value !== ''
+            // The list's own density is set on Settings → Inbox → Message list,
+            // so this page has no radio for it, only what is stored.
+            const own = surface === 'list'
+                ? this.element.querySelector('[data-list-density-stored]')?.dataset.listDensityStored
+                : chosen?.value;
+
+            const source = own
                 ? this.element.querySelector(
-                    `[data-settings--appearance-field="density"][value="${chosen.value}"]`,
+                    `[data-settings--appearance-field="density"][value="${own}"]`,
                 )
                 : global;
 
@@ -146,6 +154,12 @@ export default class extends Controller {
             Object.entries(variables).forEach(([suffix, key]) => {
                 this.root.style.setProperty(`--surface-${surface}-${suffix}`, source.dataset[key]);
             });
+
+            // Dense is a shape as well as a padding, and app.css reads a shape
+            // from an attribute (see MessageListExtension::attributes()).
+            if (surface === 'list') {
+                this.root.dataset.listDensity = source.value;
+            }
         });
     }
 
@@ -1077,6 +1091,76 @@ export default class extends Controller {
         this.reloadPane();
     }
 
+    /**
+     * Upload a font of the user's own (#1378), which wears it.
+     *
+     * The answer carries the new font stack: it lives on <html>, which the
+     * Turbo visit that follows does not rewrite, so it is set here. The visit
+     * brings the head's new @font-face and the pane's sixth option.
+     */
+    async uploadFont() {
+        const file = this.fontUploadInputTarget.files[0];
+
+        if (!file) {
+            return;
+        }
+
+        const data = new FormData();
+        data.append('font', file);
+
+        await this.flushSave();
+
+        let response;
+
+        try {
+            response = await fetch(this.fontUploadUrlValue, {
+                method: 'POST',
+                headers: { 'X-CSRF-Token': csrfToken() },
+                body: data,
+            });
+        } catch {
+            requestFailed(null);
+            return;
+        } finally {
+            this.fontUploadInputTarget.value = '';
+        }
+
+        if (response.status === 400 || response.status === 413 || response.status === 422) {
+            const result = await response.json().catch(() => ({}));
+            showToast(result.message ?? '', { type: 'error' });
+            return;
+        }
+
+        if (requestFailed(response)) {
+            return;
+        }
+
+        this.#wearFontStack(response);
+    }
+
+    /** Forget the uploaded font and go back to the face kept underneath it. */
+    async removeFont() {
+        await this.flushSave();
+
+        let response;
+
+        try {
+            response = await fetch(this.fontRemoveUrlValue, {
+                method: 'POST',
+                headers: { 'X-CSRF-Token': csrfToken() },
+            });
+        } catch {
+            requestFailed(null);
+            return;
+        }
+
+        if (requestFailed(response)) {
+            return;
+        }
+
+        this.#wearFontStack(response);
+    }
+
     /** Send a queued save now rather than after its delay. */
     async flushSave() {
         if (this.pending) {
@@ -1344,5 +1428,18 @@ export default class extends Controller {
 
     rgbToHex(triplet) {
         return '#' + triplet.split(' ').map((n) => parseInt(n, 10).toString(16).padStart(2, '0')).join('');
+    }
+
+    // ── Private ──────────────────────────────────────────────────────────
+
+    /** Set the stack an upload or a removal answered with, then reload the pane. */
+    async #wearFontStack(response) {
+        const result = await response.json().catch(() => ({}));
+
+        if (typeof result.stack === 'string') {
+            this.root.style.setProperty('--app-font-family', result.stack);
+        }
+
+        this.reloadPane();
     }
 }

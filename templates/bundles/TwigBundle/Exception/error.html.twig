@@ -36,7 +36,6 @@
        nonced: both for the enforced Content-Security-Policy — see the note at
        the top of assets/app.js and _layout/app.html.twig. #}
     <link rel="stylesheet" href="{{ asset('styles/app.css') }}">
-    <link rel="stylesheet" href="{{ asset('vendor/@fortawesome/fontawesome-free/css/all.css') }}">
     <meta name="csp-nonce" content="{{ csp_nonce() }}">
     {{ importmap('app', { nonce: csp_nonce() }) }}
 </head>
@@ -49,7 +48,7 @@
         <div class="w-full max-w-md text-center">
 
             <div class="flex items-center justify-center gap-2 mb-8">
-                <i class="fa-solid fa-envelope text-accent text-2xl" aria-hidden="true"></i>
+                <i class="sym sym-mail text-accent text-2xl" aria-hidden="true"></i>
                 <span class="text-xl font-semibold text-ink">{{ 'app.name'|trans }}</span>
             </div>
 
@@ -70,7 +69,7 @@
 
             <a href="{{ path('app_mail_inbox') }}"
                class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-accent text-accent-ink text-sm font-medium hover:bg-accent-strong transition-colors">
-                <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+                <i class="sym sym-back" aria-hidden="true"></i>
                 {{ 'errors.page.back'|trans }}
             </a>
         </div>

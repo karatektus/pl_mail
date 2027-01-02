@@ -138,6 +138,23 @@ account:
     updated: Ship's papers amended
 
 admin:
+    default_look:
+        heading: 'Default look'
+        intro: 'What new hands start with: theme, colours, background, message list an'' CSS. Every one can change theirs after. Them already aboard keep their look; "Reset to defaults" under Settings → Appearance gives ''em this one, without the message list an'' the CSS.'
+        state:
+            set: 'New hands start with the look stowed here.'
+            none: 'New hands start with plMail''s own look.'
+        use_mine: 'Use me own look'
+        replace_confirm: 'Replace the default look, CSS an'' all, with yers?'
+        forget: 'Back to plMail''s own'
+        forget_confirm: 'Heave the default look an'' its CSS overboard?'
+        saved:
+            mine: 'Stowed. New hands start with yer look.'
+            forget: 'New hands start with plMail''s own look again.'
+            css: 'CSS stowed. New hands start with it.'
+        css:
+            heading: 'CSS fer new hands'
+            intro: 'Copied into Settings → Custom CSS o'' each new account. "Use me own look" puts yer own CSS here.'
     mailboxes:
         key:
             heading: 'Cipher key'
@@ -628,6 +645,12 @@ admin:
                 explanation: >-
                     Admin → Speed shows how late post arrives, measured from when the provider took it. Post stored afore that moment was logged has none. This reads it from the headers fer the last week’s post, which be as far back as the panel looks. It also sails by itself after an update.
                 summary: 'Work out arrival times fer the last week, fer Speed'
+            message_dates:
+                explanation: >-
+                    Some IMAP an' POP3 letters were dated the day plMail hauled 'em aboard, or in the wrong year: a letter with no Date header, like a copy ye sent, or one in a strange shape like "Tue Dec  6 07:13:28 2011" or "Pacific Daylight Time". After bringin' in an old chest o' mail, those letters sat atop the pile.
+
+                    This reads the stored original o' each such letter again an' dates it from its Date or Received header. Where neither says, the IMAP server be asked when the letter came in. Letters with a proper Date header be left alone.
+                summary: 'Date letters again whose Date header was missin'' or strange'
             misfiled_bodies_v2:
                 explanation: >-
                     Some messages were stowed with their body as an attachment named like "09704cea", so they open empty with one chip.
@@ -685,6 +708,10 @@ admin:
                 explanation: >-
                     HTML post whose stylesheet wrote a screen-size rule without a space, as squeezed newsletter templates do, showed its spyglass-sized layout on every screen: phone-only buttons appeared, cards meant to sit side by side stacked full width, an' some headings ran one letter a line. This scrubs them messages' display copy again with the mended rules.
                 summary: 'Bring back the full-deck layout o'' HTML post shown in its phone layout'
+            safe_html_narrow_screen_media:
+                explanation: >-
+                    HTML post written for a full-deck screen, with its own rules for squeezin' into one column on a spyglass, lost them rules when it were scrubbed for showin', and stayed full-deck wide on a phone or in a narrow readin' pane. This scrubs them messages' showin' copy again with the mended rules, so they switch to their phone layout.
+                summary: 'Let HTML post switch to its phone layout on narrow screens'
             safe_html_table_links:
                 explanation: >-
                     In HTML post where a whole table was a link, the link could come out empty. This scrubs those messages’ display copy again with the mended rules.
@@ -1218,6 +1245,7 @@ admin:
         page: 'Page'
         refresh: 'Refresh'
     nav:
+        default_look: 'Default look'
         mailboxes: 'Bottle chests'
         group:
             admin: 'The ship'
@@ -1498,6 +1526,7 @@ admin:
         label: 'Search the cap''n''s quarters'
         placeholder: 'Find a page…'
         keywords:
+            default_look: 'theme appearance css new accounts design branding'
             mailboxes: 'shared bottle chests crew access hands rights read stow send as on behalf manage'
             groups: 'crews teams departments hands people sso claim'
             policies: 'policies articles lock restrict features permissions allow deny oauth mailboxes limit'
@@ -1930,12 +1959,23 @@ attachment:
         text_label: 'Words to set down, like a date'
         today: 'This day''s date'
     preview:
+        archive_empty: 'This chest be empty.'
+        archive_encrypted: 'Locked with a secret word'
+        archive_modified: 'Last touched'
+        archive_name: 'Name'
+        archive_size: 'Heft'
+        archive_summary: '%count% piece o'' cargo, %size%|%count% pieces o'' cargo, %size%'
+        archive_summary_partial: 'At least %count% piece o'' cargo, %size%|At least %count% pieces o'' cargo, %size%'
+        document_empty: 'Not a scratch o'' ink on this parchment.'
+        document_failed: 'This parchment won''t show itself here. Ye can still haul it aboard.'
+        document_truncated: 'Only the first leagues be shown. Haul the file aboard to see the whole voyage.'
         download: Haul aboard
         download_unlocked: 'Haul it aboard unsealed'
         failed: This scroll would not unroll. Ye can still haul it aboard.
         fill_window: 'Fill the spyglass'
         loading: Unrollin'…
         media_failed: This cargo won't show itself here. Ye can still haul it aboard.
+        notes: 'Captain''s notes'
         password:
             cancel: "Belay that"
             declined: "This scroll be sealed with a password. Ye can still haul it aboard."
@@ -1943,6 +1983,10 @@ attachment:
             open: "Unseal"
             prompt: "This scroll be sealed with a password — speak it to read it here."
             wrong: "That password didn't break the seal. Try again, matey."
+        sheet_empty: 'This ledger page be bare.'
+        sheets: 'Ledger pages'
+        slide: 'Chart %number%'
+        slide_empty: 'Not a word on this chart.'
         untitled: Cargo
         zoom_in: Closer
         zoom_out: Further off
@@ -2837,6 +2881,7 @@ compose:
         cancel: "Belay, keep writin'"
         continue: "Cast off regardless"
         title: "Cast this scroll off?"
+    quote_lines: Quote another soul's words
     read_receipt: "Beg word it were read"
     recipient_required: Name at least one soul afore ye cast off.
     redo: Do it over again
@@ -4080,6 +4125,9 @@ message:
             original_from: "Th' original · %source%"
             translation: "%language% · th' oracle"
         tag: "Th' oracle's translation"
+    zoom:
+        actual: 'True size'
+        fit: 'Fit to deck'
 
 mercure:
     status:
@@ -4374,6 +4422,21 @@ session:
         reload: "Reload this page"
 
 settings:
+    custom_css:
+        heading: 'Yer own CSS'
+        subheading: 'Yer own CSS, nailed on after plMail''s. Only ye see it.'
+        warning: 'Only paste CSS ye trust: it can hide or disguise parts o'' the ship. This page always opens without it, so ye can sail back here (/settings/custom-css) an'' heave it overboard.'
+        save: 'Stow it'
+        saved: 'Stowed. Open any other page to see it.'
+        copy_for_ai: 'Copy fer the AI'
+        copied: 'Copied. Paste it to an AI an'' write what ye want changed at the end.'
+        ai_hint: '"Copy fer the AI" copies what an AI needs to write this CSS: the rules, yer colours an'' settings, the CSS above, an'' links to plMail''s code on GitHub. The AI must be able to open links. Nothin'' from yer mail or accounts be in it.'
+        insert_default: 'Insert this ship''s default'
+        copy_by_hand: 'Yer browser forbade the copyin''. Copy the text from here:'
+        error:
+            too_long: 'Too long, matey. The limit be 64 KB.'
+            not_text: 'This be no plain text.'
+            loads: 'CSS can''t load anythin'' here. Heave out @import an'' url(), save fer url(data:…).'
     synced_only:
         turn_on: "Hoist it"
         turn_off: "Strike it"
@@ -4769,7 +4832,7 @@ settings:
             icon: 'Paperclip'
             label: 'Cargo'
         avatars:
-            hint: The coloured coin bearin' the sender's initial. Struck off it turns a plain ring rather than vanishin' — 'tis also the row's tick-box.
+            hint: The coloured coin bearin' the sender's initial. Struck off it turns into a wee square tick-box.
             label: Sender medallions
         content:
             heading: 'What she carries'
@@ -4792,6 +4855,9 @@ settings:
             inline: 'Afore the subject'
             label: 'Flags'
             line: 'Own line'
+        density:
+            hint: 'How much deck each row be given. Follow the fleet takes the quarters set fer the whole ship.'
+            label: 'Quarters'
         layout:
             fit: 'Soon as she fits'
             heading: 'Riggin'''
@@ -4813,7 +4879,7 @@ settings:
                 phone: 'Phone'
                 wide: 'Wide'
         preview_lines:
-            hint: 'How much o'' the message a stacked row shows. A one-line row always shows it after the subject.'
+            hint: 'How much o'' the message a row shows. A one-line row shows it after the subject, wrapped once fer two lines.'
             inline: 'After the subject'
             label: 'Peek'
             none: 'None'
@@ -4910,8 +4976,10 @@ settings:
             comfortable: Roomy
             compact: Cramped
             cosy: Snug
+            dense: Packed to the gunwales
             follow: Follow the fleet
             heading: Quarters
+            list_elsewhere: 'The manifest has its own settin'':'
             subheading: How much deck each row be given. Set it once fer the whole ship, or give a deck quarters o' its own.
             surface:
                 list: Manifest
@@ -5032,8 +5100,18 @@ settings:
             subheading: Colour scheme for the whole ship.
             system: Ship's own
         typography:
+            custom:
+                error_missing: 'No file came aboard. Pick a font file an'' try again.'
+                error_size: 'That font be heavier than 10 MB. Even one for Chinese, Japanese an'' Korean be lighter as a rule; try the WOFF2 one.'
+                error_type: 'That file be no font plMail can use. It must be one WOFF2, WOFF, TTF or OTF font, not a chest o'' them.'
+                help: 'A letterin'' file o'' yer own, for the ship''s interface: WOFF2, WOFF, TTF or OTF, up to 10 MB. Only ye get it, from this server. The phone apps keep the letterin'' ye chose afore.'
+                name: 'Yer own'
+                remove: 'Throw yer font overboard'
+                replace: 'Swap yer font'
+                upload: 'Hoist a font…'
             family: Letterin'
             font:
+                google_sans: 'Google Sans'
                 grotesk: Grotesque
                 monospace: Ledger hand
                 serif: Serif
@@ -5921,6 +5999,7 @@ settings:
             add_label: 'Add senders'
             clear: 'Toss them all overboard'
             clear_confirm: '{1}Stop always showin'' pictures from this sender?|]1,Inf[Stop always showin'' pictures from all %count% senders?'
+            count: '{1}%count% sender|]1,Inf[%count% senders'
             domain: 'The whole crew at %domain%'
             empty: 'Nobody yet. The "Always show the pictures from …" button on a bottle adds its sender here.'
             heading: 'Senders whose pictures always show'
@@ -6070,6 +6149,7 @@ settings:
         show_hint: 'Off: nothin'' opens after a refit, an'' the ? up top shows no dot. The log be still under ? → What''s new aboard.'
         subheading: 'What plMail shows ye after she''s been refitted.'
     nav:
+        custom_css: 'Custom CSS'
         accounts: "Th' crew"
         ai: "Ship's Oracle"
         aliases: Aliases
@@ -6119,6 +6199,7 @@ settings:
         hint_open: "to board"
         keyword: "Keyword"
         keywords:
+            custom_css: 'css style stylesheet theme design customise ai code'
             accent: "colour color highlight"
             accounts: "imap smtp pop3 jmap server add mailbox nickname rename name"
             ai: "ai artificial intelligence summary writing help model translation translate"
@@ -6143,7 +6224,7 @@ settings:
             integrations: "nextcloud dropbox drive onedrive immich paperless cloud webdav"
             label_view: "by account grouped merged folders sidebar"
             labels: "folders tags unread all mail"
-            language: "locale english german french chinese japanese korean dutch"
+            language: "locale english german french chinese japanese korean dutch portuguese russian"
             libravatar: 'libravatar avatar portrait likeness share public profile'
             list_content: 'cargo attachments chips paperclip files flags labels sender date hour tally answered'
             list_layout: 'rows one line compact dense peek preview stacked width'
@@ -6379,6 +6460,12 @@ settings:
         for_alias: 'Yer mark fer %alias%'
         heading: Yer marks
         hint: 'Set at the foot o'' every new scroll, above the quoted words.'
+        image:
+            failed: 'The picture couldn''t be brought aboard.'
+            insert: 'Hoist a picture aboard'
+            too_large: 'This picture be too heavy fer a signature, even shrunk. A GIF must weigh 256 KB at most.'
+            too_much: 'The pictures in a signature can weigh 768 KB in all. Throw one overboard or shrink it first.'
+            unsupported: 'Only PNG, JPEG, GIF an'' WebP pictures may sail in a signature.'
         label: 'Yer mark'
         overriding: 'That name carries a mark o'' its own now — carve it below.'
         per_address:

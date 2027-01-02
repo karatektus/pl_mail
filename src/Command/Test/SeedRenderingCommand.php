@@ -22,6 +22,7 @@ use App\Repository\Mail\Message\MessageRepository;
 use App\Repository\Mail\SenderException\SenderExceptionRepository;
 use App\Repository\User\User\UserRepository;
 use App\Service\Label\LabelResolver;
+use App\Service\Mail\MailBodySanitizer;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -76,8 +77,10 @@ final class SeedRenderingCommand extends Command
     public const string SUBJECT_FETCHABLE = 'E2E Fetchable Image';
     public const string SUBJECT_QUOTED    = 'E2E Quoted Reply';
     public const string SUBJECT_TABLE     = 'E2E Commit Table';
-    public const string SUBJECT_FORWARD   = 'E2E Outlook Forward';
-    public const string SUBJECT_DESIGNED  = 'E2E Designed Newsletter';
+    public const string SUBJECT_FORWARD    = 'E2E Outlook Forward';
+    public const string SUBJECT_DESIGNED   = 'E2E Designed Newsletter';
+    public const string SUBJECT_FIXED_WIDE = 'E2E Fixed 600px Mail';
+    public const string SUBJECT_RESPONSIVE = 'E2E Responsive Desktop-First Mail';
 
     /**
      * Markers the collapse-quoted-text spec keys off: the sender's new line must
@@ -117,6 +120,18 @@ final class SeedRenderingCommand extends Command
     public const string FAILED_DECLARED_ALT = 'E2E Failed Declared Banner';
 
     /**
+     * Pictures that arrive, each in a size its own ratio does not give: 1x1
+     * spacers sized in pixels and by a full-width column, a photograph wider
+     * than a phone, one whose sender asked for its own ratio, and a logo in
+     * twice the resolution it is shown in, given a height alone.
+     */
+    public const string SPACER_ALT = 'E2E Spacer';
+    public const string SPACER_WIDE_ALT = 'E2E Full Width Spacer';
+    public const string PHOTO_ALT = 'E2E Declared Photo';
+    public const string NATURAL_ALT = 'E2E Natural Photo';
+    public const string LOGO_ALT = 'E2E Logo';
+
+    /**
      * The host every remote reference in the fixtures points at.
      *
      * `.invalid` is reserved by RFC 2606 and can never be registered or
@@ -149,6 +164,7 @@ final class SeedRenderingCommand extends Command
         #[Autowire('%kernel.environment%')]
         private readonly string                  $environment,
         private readonly SenderExceptionRepository $senderExceptions,
+        private readonly MailBodySanitizer         $bodySanitizer,
     ) {
         parent::__construct();
     }
@@ -178,7 +194,18 @@ final class SeedRenderingCommand extends Command
 
         $account = $this->account($user);
 
-        foreach ([self::SUBJECT_REMOTE, self::SUBJECT_PHISH, self::SUBJECT_LONG, self::SUBJECT_FETCHABLE, self::SUBJECT_QUOTED, self::SUBJECT_TABLE, self::SUBJECT_FORWARD, self::SUBJECT_DESIGNED] as $subject) {
+        foreach ([
+            self::SUBJECT_REMOTE,
+            self::SUBJECT_PHISH,
+            self::SUBJECT_LONG,
+            self::SUBJECT_FETCHABLE,
+            self::SUBJECT_QUOTED,
+            self::SUBJECT_TABLE,
+            self::SUBJECT_FORWARD,
+            self::SUBJECT_DESIGNED,
+            self::SUBJECT_FIXED_WIDE,
+            self::SUBJECT_RESPONSIVE,
+        ] as $subject) {
             $this->removePreviousSeed($account, $subject);
         }
 
@@ -282,6 +309,30 @@ final class SeedRenderingCommand extends Command
             when:     $now->modify('-6 minutes'),
         );
 
+        $fixedWide = $this->seedMessage(
+            account:  $account,
+            user:     $user,
+            label:    $inbox,
+            subject:  self::SUBJECT_FIXED_WIDE,
+            fromName: 'E2E Fixed Layout',
+            fromAddr: 'fixed@e2e.test',
+            html:     $this->fixedWideBody(),
+            when:     $now->modify('-7 minutes'),
+        );
+
+        $responsive = $this->seedMessage(
+            account:  $account,
+            user:     $user,
+            label:    $inbox,
+            subject:  self::SUBJECT_RESPONSIVE,
+            fromName: 'E2E Responsive Layout',
+            fromAddr: 'responsive@e2e.test',
+            html:     '',
+            raw:      $this->responsiveDesktopFirstBody(),
+            when:     $now->modify('-8 minutes'),
+        );
+        $this->bodySanitizer->sanitize($responsive);
+
         $this->entityManager->flush();
 
         $this->attach($long);
@@ -289,7 +340,7 @@ final class SeedRenderingCommand extends Command
         $accountId = (int) $account->id;
         $threadIds = [];
 
-        foreach ([$remote, $phish, $long, $fetchable, $quoted, $forward, $table, $designed] as $message) {
+        foreach ([$remote, $phish, $long, $fetchable, $quoted, $forward, $table, $designed, $fixedWide, $responsive] as $message) {
             $this->stateManager->recordCreated($accountId, JmapObjectType::Email, (string) $message->id);
 
             if (null !== $message->thread) {
@@ -357,7 +408,7 @@ final class SeedRenderingCommand extends Command
             . '<p><picture><source srcset="%s 1x">'
             . '<img src="https://%s/picture-fallback.jpg" width="550" height="368" alt="%s"></picture></p>'
             . '<p><img src="https://%s/banner.png" width="600" style="width:100%%;max-width:600px" alt="%s"></p>'
-            . '<p><img src="https://%s/declared.png" width="600" height="80" alt="%s"></p></div>',
+            . '<p><img src="https://%s/declared.png" width="600" height="80" alt="%s"></p>%s</div>',
             self::FETCHABLE_URL,
             self::FETCHABLE_ALT,
             self::FETCHABLE_URL,
@@ -367,6 +418,33 @@ final class SeedRenderingCommand extends Command
             self::FAILED_ALT,
             self::REMOTE_HOST,
             self::FAILED_DECLARED_ALT,
+            $this->sizedImages(),
+        );
+    }
+
+    /** Inline pictures, so they load without the network. */
+    private function sizedImages(): string
+    {
+        $svg = static fn (int $width, int $height): string => 'data:image/svg+xml;base64,' . base64_encode(sprintf(
+            '<svg xmlns="http://www.w3.org/2000/svg" width="%1$d" height="%2$d" viewBox="0 0 %1$d %2$d"><rect width="%1$d" height="%2$d" fill="#888"/></svg>',
+            $width,
+            $height,
+        ));
+
+        return sprintf(
+            '<img src="%1$s" width="600" height="20" style="display:block" alt="%3$s">'
+            . '<img src="%1$s" width="100%%" height="24" style="display:block" alt="%4$s">'
+            . '<img src="%2$s" width="600" height="300" style="display:block" alt="%5$s">'
+            . '<img src="%2$s" width="600" height="100" style="display:block;height:auto" alt="%6$s">'
+            . '<img src="%7$s" height="40" style="display:block" alt="%8$s">',
+            $svg(1, 1),
+            $svg(1200, 600),
+            self::SPACER_ALT,
+            self::SPACER_WIDE_ALT,
+            self::PHOTO_ALT,
+            self::NATURAL_ALT,
+            $svg(400, 80),
+            self::LOGO_ALT,
         );
     }
 
@@ -495,6 +573,33 @@ final class SeedRenderingCommand extends Command
             . '<p style="background-color:#222222;color:#eeeeee;padding:14px">Dark footer</p>'
             . '</div></div>'
             . '<div style="display:none">' . str_repeat('&#847;&zwnj;&nbsp;', 200) . '</div>';
+    }
+
+    /** A non-responsive 600px table email, for fit-to-width scaling on narrow frames (#1325). */
+    private function fixedWideBody(): string
+    {
+        return '<table width="600" style="width: 600px; border-collapse: collapse;">'
+            . '<tbody><tr>'
+            . '<td style="width: 300px; padding: 16px; border: 1px solid #ccc;">Left fixed column</td>'
+            . '<td style="width: 300px; padding: 16px; border: 1px solid #ccc;">Right fixed column</td>'
+            . '</tr></tbody></table>';
+    }
+
+    /** A desktop-first email whose mobile layout lives in `@media (max-width: 600px)` (#1325). */
+    private function responsiveDesktopFirstBody(): string
+    {
+        return '<html><head><style>'
+            . '.shell{width:600px}'
+            . '.col{display:table-cell;width:300px;padding:12px}'
+            . '@media only screen and (max-width:600px){'
+            . '.shell{width:100% !important}'
+            . '.col{display:block !important;width:100% !important;box-sizing:border-box}'
+            . '}'
+            . '</style></head><body>'
+            . '<div class="shell" style="width:600px">'
+            . '<div class="col">First responsive column</div>'
+            . '<div class="col">Second responsive column</div>'
+            . '</div></body></html>';
     }
 
     private function seedMessage(

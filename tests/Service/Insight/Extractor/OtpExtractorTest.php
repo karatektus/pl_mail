@@ -41,7 +41,7 @@ final class OtpExtractorTest extends TestCase
     public function testItsRegistryIdentity(): void
     {
         self::assertSame('otp', OtpExtractor::key());
-        self::assertSame('fa-solid fa-key', $this->extractor->icon());
+        self::assertSame('sym sym-key', $this->extractor->icon());
         self::assertSame(130, $this->extractor->priority());
     }
 

@@ -82,6 +82,36 @@ test.describe("send closes the composer and puts the undo in a toast", () => {
     });
 
     /**
+     * Other toasts wait while the pointer is on them. This one must not: the
+     * send leaves the queue all the same, and an Undo still standing after
+     * that is one that silently fails.
+     */
+    test("hovering the sending toast does not keep its undo", async ({ page }) => {
+        await page.goto("/mail/inbox");
+        await page.getByRole("link", { name: "Compose" }).first().click();
+
+        const window_ = page.locator(`${DOCK} .compose-window`);
+        await expect(window_).toBeVisible();
+
+        await window_.locator("[data-compose--compose-target='toField']").locator('input[type="text"], input[type="email"]').first()
+            .fill("optimistic@example.test");
+        await window_.locator('input[name*="[subject]"]').first().fill("E2E Hovered Undo");
+        await window_.locator('[data-compose--compose-toolbar-target="editor"]').first()
+            .fill("Body");
+
+        await window_.getByRole("button", { name: /^Send/ }).first().click();
+
+        const undo = page.locator(TOAST).getByRole("button", { name: "Undo" });
+        await expect(undo).toBeVisible();
+        await page.locator(`${TOAST} [data-toast-message]`).hover();
+        await page.mouse.move(120, page.viewportSize()!.height - 40, { steps: 5 });
+
+        // Eight seconds of cancel window, and a margin for a slow runner that
+        // is still shorter than the ten seconds after which the mail is gone.
+        await expect(undo).toHaveCount(0, { timeout: 9_500 });
+    });
+
+    /**
      * And the undo actually undoes.
      *
      * A cancel that only dismissed the toast would look identical for the first

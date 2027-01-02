@@ -46,8 +46,11 @@ use App\Entity\Mail\Message;
  */
 final readonly class MessageSnippet
 {
-    /** Enough for the widest row; the template truncates for narrower ones. */
-    private const int LENGTH = 200;
+    /**
+     * Enough for two lines of the widest row; the stylesheet truncates for narrower ones.
+     * It was 200, which a one-line row on a 2560px screen outran (#1291).
+     */
+    private const int LENGTH = 600;
 
     /**
      * How long a block has to be before the preview of BULK mail is willing to
@@ -97,7 +100,7 @@ final readonly class MessageSnippet
      * every stored preview is made again the next time its row is listed,
      * instead of the list showing old lines beside new ones.
      */
-    public const int VERSION = 1;
+    public const int VERSION = 2;
 
     public function __construct(private QuoteCollapser $quotes)
     {

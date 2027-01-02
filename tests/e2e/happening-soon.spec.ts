@@ -70,7 +70,7 @@ test.describe("happening soon", () => {
         const row = page.locator("#modal-backdrop li").filter({ hasText: TITLE });
 
         await expect(row).toBeVisible();
-        await expect(row.locator("i.fa-plane")).toBeVisible();
+        await expect(row.locator("i.sym-flight")).toBeVisible();
     });
 
     test("the panel names the booking and the mail it was read out of", async ({ page }) => {

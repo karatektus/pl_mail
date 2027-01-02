@@ -13,6 +13,7 @@ use App\Entity\Label\Label;
 use App\Entity\Mail\Account;
 use App\Entity\Mail\Message;
 use App\Entity\User\User;
+use App\Repository\Mail\MailCount\MailCountRepository;
 use App\Repository\Mail\MessageThread\MailListQuery;
 use App\Repository\Mail\MessageThread\MessageThreadPinRepository;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
@@ -45,8 +46,9 @@ class MessageListRepository extends ServiceEntityRepository
     private ?array $scope = null;
 
     public function __construct(
-        ManagerRegistry $registry,
+        ManagerRegistry                             $registry,
         private readonly MessageThreadPinRepository $pins,
+        private readonly MailCountRepository        $mailCounts,
     ) {
         parent::__construct($registry, Message::class);
     }
@@ -66,9 +68,7 @@ class MessageListRepository extends ServiceEntityRepository
     /** @param list<int>|null $accountIds */
     public function countForUnifiedInbox(UserInterface $user, MessageCategory|InboxTab|null $category, bool $unreadOnly = false, ?array $accountIds = null): int
     {
-        $lists = $this->lists();
-
-        return $lists->count($lists->inbox(ListLevel::Email, $user, $category, $unreadOnly, $accountIds), ListLevel::Email);
+        return $this->counts()->inbox(ListLevel::Email, $user, $category, $unreadOnly, $accountIds, $this->scope);
     }
 
     /**
@@ -81,9 +81,7 @@ class MessageListRepository extends ServiceEntityRepository
      */
     public function countTabsForUnifiedInbox(UserInterface $user, ?array $accountIds = null): array
     {
-        $lists = $this->lists();
-
-        return $lists->countEmailTabs($lists->inbox(ListLevel::Email, $user, null, false, $accountIds), $user);
+        return $this->counts()->inboxTabs(ListLevel::Email, $user, $accountIds, $this->scope);
     }
 
     /**
@@ -107,9 +105,7 @@ class MessageListRepository extends ServiceEntityRepository
 
     public function countForRole(UserInterface $user, LabelRole $role, bool $unreadOnly = false): int
     {
-        $lists = $this->lists();
-
-        return $lists->count($lists->role(ListLevel::Email, $user, $role, $unreadOnly), ListLevel::Email);
+        return $this->counts()->role(ListLevel::Email, $user, $role, $unreadOnly, $this->scope);
     }
 
     /** @return list<Message> */
@@ -120,9 +116,7 @@ class MessageListRepository extends ServiceEntityRepository
 
     public function countForLabel(Label $label, ?Account $account = null, bool $unreadOnly = false): int
     {
-        $lists = $this->lists();
-
-        return $lists->count($lists->label(ListLevel::Email, $label, $account, $unreadOnly), ListLevel::Email);
+        return $this->counts()->label(ListLevel::Email, $label, $account, $unreadOnly, $this->scope);
     }
 
     /** @return list<Message> */
@@ -133,9 +127,7 @@ class MessageListRepository extends ServiceEntityRepository
 
     public function countForAccountInbox(Account $account, MessageCategory|InboxTab|null $category = null, bool $unreadOnly = false): int
     {
-        $lists = $this->lists();
-
-        return $lists->count($lists->accountInbox(ListLevel::Email, $account, $category, $unreadOnly), ListLevel::Email);
+        return $this->counts()->accountInbox(ListLevel::Email, $account, $category, $unreadOnly);
     }
 
     /**
@@ -157,10 +149,7 @@ class MessageListRepository extends ServiceEntityRepository
      */
     public function countTabsForAccountInbox(Account $account): array
     {
-        $lists = $this->lists();
-        $user  = $account->usr ?? throw new \LogicException('An account has an owner.');
-
-        return $lists->countEmailTabs($lists->accountInbox(ListLevel::Email, $account), $user);
+        return $this->counts()->accountInboxTabs(ListLevel::Email, $account);
     }
 
     /** @return list<Message> */
@@ -171,9 +160,7 @@ class MessageListRepository extends ServiceEntityRepository
 
     public function countForAccountAllMail(Account $account, bool $unreadOnly = false): int
     {
-        $lists = $this->lists();
-
-        return $lists->count($lists->allMail(ListLevel::Email, $account, $unreadOnly), ListLevel::Email);
+        return $this->counts()->allMail(ListLevel::Email, $account, $unreadOnly, $this->scope);
     }
 
     /** @return list<Message> */
@@ -184,9 +171,7 @@ class MessageListRepository extends ServiceEntityRepository
 
     public function countForUnifiedAllMail(User $user, bool $unreadOnly = false): int
     {
-        $lists = $this->lists();
-
-        return $lists->count($lists->allMail(ListLevel::Email, $user, $unreadOnly), ListLevel::Email);
+        return $this->counts()->allMail(ListLevel::Email, $user, $unreadOnly, $this->scope);
     }
 
     /** @return list<Message> */
@@ -197,9 +182,7 @@ class MessageListRepository extends ServiceEntityRepository
 
     public function countForStarred(UserInterface $user, bool $unreadOnly = false): int
     {
-        $lists = $this->lists();
-
-        return $lists->count($lists->starred(ListLevel::Email, $user, $unreadOnly), ListLevel::Email);
+        return $this->counts()->starred(ListLevel::Email, $user, $unreadOnly, $this->scope);
     }
 
     /** @return list<Message> */
@@ -210,9 +193,7 @@ class MessageListRepository extends ServiceEntityRepository
 
     public function countForUnread(UserInterface $user): int
     {
-        $lists = $this->lists();
-
-        return $lists->count($lists->unread(ListLevel::Email, $user), ListLevel::Email);
+        return $this->counts()->unreadView(ListLevel::Email, $user, $this->scope);
     }
 
     /**
@@ -239,6 +220,12 @@ class MessageListRepository extends ServiceEntityRepository
             ->setParameter('messages', $messages)
             ->getQuery()
             ->getResult();
+    }
+
+    /** The lists' totals, from the stored counters (#961). */
+    private function counts(): MailCountRepository
+    {
+        return $this->mailCounts;
     }
 
     private function lists(): MailListQuery

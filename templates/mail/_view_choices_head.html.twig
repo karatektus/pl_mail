@@ -11,7 +11,7 @@ gives each the label of the link it stands in for. In a narrow pane only the
 icons are drawn, and the label is the accessible name.
 #}
 <span hidden data-view-choices-head class="view-choices-head flex shrink-0 items-center gap-3 mr-2 text-xs font-medium whitespace-nowrap">
-    {% for name, icon in {images: 'fa-regular fa-image', original: 'fa-solid fa-circle-half-stroke'} %}
+    {% for name, icon in {images: 'sym sym-image', original: 'sym sym-contrast', zoom: 'sym sym-exit-full-view'} %}
         <button type="button"
                 hidden
                 data-head-choice="{{ name }}"

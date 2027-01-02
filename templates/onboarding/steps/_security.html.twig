@@ -20,7 +20,7 @@ full navigation to a step URL renders it unstyled.
     <div id="onboarding-2fa-codes" class="mb-5 rounded-pane border border-line overflow-hidden">
         <div class="px-4 py-3 border-b border-line bg-accent-soft/40">
             <p class="text-sm font-semibold text-ink mb-0.5">
-                <i class="fa-solid fa-life-ring text-xs mr-1" aria-hidden="true"></i>
+                <i class="sym sym-support text-xs mr-1" aria-hidden="true"></i>
                 {{ 'settings.security.codes.copy_now'|trans }}
             </p>
             <p class="text-xs text-ink-muted">{{ 'settings.security.codes.copy_now_hint'|trans }}</p>
@@ -41,7 +41,7 @@ full navigation to a step URL renders it unstyled.
                     data-action="click->ui--clipboard#copy"
                     class="mt-2 inline-flex items-center gap-1.5 px-3 h-9 rounded-lg text-xs font-medium
                            bg-accent hover:bg-accent-strong text-accent-ink transition-colors cursor-pointer">
-                <i class="fa-solid fa-copy text-[11px]" aria-hidden="true"></i>
+                <i class="sym sym-copy text-[11px]" aria-hidden="true"></i>
                 <span data-ui--clipboard-target="label">{{ 'settings.security.codes.copy'|trans }}</span>
             </button>
         </div>
@@ -51,7 +51,7 @@ full navigation to a step URL renders it unstyled.
 {% if twoFactorEnabled %}
 
     <div class="flex items-start gap-3 rounded-pane border border-line px-4 py-4">
-        <i class="fa-solid fa-circle-check text-emerald-500 text-base mt-0.5 shrink-0" aria-hidden="true"></i>
+        <i class="sym sym-success text-emerald-500 text-base mt-0.5 shrink-0" aria-hidden="true"></i>
         <div class="min-w-0">
             <p class="text-sm font-medium text-ink">{{ 'onboarding.security.done_heading'|trans }}</p>
             <p class="text-xs text-ink-muted leading-relaxed mt-1">
@@ -139,7 +139,7 @@ full navigation to a step URL renders it unstyled.
        id="onboarding-2fa-open"
        class="inline-flex items-center gap-2 mt-4 px-3 h-9 rounded-lg text-sm font-medium
               bg-accent hover:bg-accent-strong text-accent-ink transition-colors">
-        <i class="fa-solid fa-shield-halved text-xs" aria-hidden="true"></i>
+        <i class="sym sym-security text-xs" aria-hidden="true"></i>
         {{ 'settings.security.enable'|trans }}
     </a>
 

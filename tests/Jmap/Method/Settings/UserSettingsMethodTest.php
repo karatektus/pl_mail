@@ -9,10 +9,18 @@ use App\Jmap\Method\Settings\UserSettingsGetMethod;
 use App\Jmap\Method\Settings\UserSettingsSetMethod;
 use App\Jmap\Protocol\Capability;
 use App\Jmap\Session\SessionBuilder;
+use App\Service\Crypto\KeyFetcher;
+use App\Service\Crypto\KeyServerLookup;
+use App\Service\Crypto\PublicKeyReader;
 use App\Service\Settings\Catalogue\SettingsCatalogue;
 use App\Service\Settings\Catalogue\SettingType;
 use App\Service\Settings\SettingsNavigation;
 use App\Tests\Jmap\JmapTestCase;
+use Psr\Log\NullLogger;
+use Symfony\Component\Cache\Adapter\ArrayAdapter;
+use Symfony\Component\HttpClient\MockHttpClient;
+use Symfony\Component\RateLimiter\RateLimiterFactory;
+use Symfony\Component\RateLimiter\Storage\InMemoryStorage;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -50,7 +58,7 @@ final class UserSettingsMethodTest extends JmapTestCase
         $translator = self::getContainer()->get(TranslatorInterface::class);
         self::assertInstanceOf(\Symfony\Component\Translation\TranslatorBagInterface::class, $translator);
 
-        foreach (['en', 'de', 'fr', 'ja', 'ko', 'nl', 'zh_CN', 'en_PI'] as $locale) {
+        foreach (['en', 'de', 'fr', 'ja', 'ko', 'nl', 'pt_PT', 'ru', 'zh_CN', 'en_PI'] as $locale) {
             $messages = $translator->getCatalogue($locale);
 
             foreach (self::getContainer()->get(SettingsCatalogue::class)->settings() as $setting) {
@@ -66,6 +74,51 @@ final class UserSettingsMethodTest extends JmapTestCase
                 }
             }
         }
+    }
+
+    /**
+     * A text with a placeholder needs its value from the catalogue, as the
+     * web's card gives it one: the apps were sent "plMail also asks %servers%"
+     * and "The language of plMail (%language%)" (#1282).
+     */
+    public function testNoTextReachesTheAppsWithAnUnfilledPlaceholder(): void
+    {
+        foreach (['en', 'de', 'fr', 'ja', 'ko', 'nl', 'pt_PT', 'ru', 'zh_CN', 'en_PI'] as $locale) {
+            $this->user->locale = $locale;
+
+            foreach ($this->get()['list'] as $setting) {
+                foreach ([$setting, ...($setting['options'] ?? [])] as $described) {
+                    foreach (['label', 'hint', 'nullLabel', 'disabledReason', 'unit'] as $field) {
+                        self::assertDoesNotMatchRegularExpression('/%\w+%/', (string) ($described[$field] ?? ''), sprintf('%s: %s of %s', $locale, $field, $setting['id']));
+                    }
+                }
+            }
+        }
+    }
+
+    public function testTheKeyServersHintNamesTheServers(): void
+    {
+        $setting = $this->get(['lookUpKeyServers'])['list'][0];
+
+        self::assertTrue($setting['visible']);
+        self::assertStringContainsString('keys.openpgp.org', $setting['hint']);
+    }
+
+    /** With no key servers the web has no switch; the apps draw none either. */
+    public function testTheKeyServersSwitchIsHiddenWithoutKeyServers(): void
+    {
+        self::getContainer()->set(KeyServerLookup::class, new KeyServerLookup(
+            new KeyFetcher(new MockHttpClient(), new ArrayAdapter(), new RateLimiterFactory(['id' => 'wkd_lookup', 'policy' => 'no_limit'], new InMemoryStorage()), new NullLogger()),
+            new PublicKeyReader(),
+            [],
+            '',
+            new NullLogger(),
+        ));
+
+        $setting = $this->get(['lookUpKeyServers'])['list'][0];
+
+        self::assertFalse($setting['visible']);
+        self::assertNull($setting['hint'], 'no server to name');
     }
 
     public function testASettingIsDescribedForDrawing(): void
@@ -125,7 +178,7 @@ final class UserSettingsMethodTest extends JmapTestCase
         $allowed = [
             'card-profile', 'card-handwriting', 'card-password', 'card-two-factor', 'card-app-passwords', 'card-app-setup',
             'card-encryption-status', 'card-encryption-keys', 'card-smime', 'card-contact-keys', 'card-decrypted-mail', 'card-wkd',
-            'card-logo', 'card-shortcuts', 'card-notifications', 'card-notification-rules', 'card-tab-icon', 'card-whats-new',
+            'card-logo', 'card-custom-css', 'card-shortcuts', 'card-notifications', 'card-notification-rules', 'card-tab-icon', 'card-whats-new',
             'card-accounts', 'card-shared-mailboxes', 'card-aliases', 'card-health', 'card-unified-inboxes', 'card-list-preview',
             'card-inbox-tabs', 'card-labels', 'card-filters', 'card-search-scope', 'card-images', 'card-as-sent', 'card-read-receipts',
             'card-signature', 'card-templates', 'card-calendars', 'card-sharing', 'card-contacts', 'card-insights', 'card-integrations',

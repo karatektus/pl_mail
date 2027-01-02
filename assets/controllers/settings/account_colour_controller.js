@@ -168,12 +168,12 @@ export default class extends Controller {
         // and its tick said so.
         if (custom && null !== hex) {
             this.customSwatchTarget.style.background = hex;
-            this.customIconTarget.classList.replace("fa-plus", "fa-check");
+            this.customIconTarget.classList.replace("sym-add", "sym-check");
             this.customIconTarget.classList.remove("text-white");
             this.customIconTarget.style.color = 0.4 < this._luminance(this._channels(hex)) ? "#18181b" : "#ffffff";
         } else if (false === custom) {
             this.customSwatchTarget.style.background = WHEEL;
-            this.customIconTarget.classList.replace("fa-check", "fa-plus");
+            this.customIconTarget.classList.replace("sym-check", "sym-add");
             this.customIconTarget.classList.add("text-white");
             this.customIconTarget.style.color = "";
         }

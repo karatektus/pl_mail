@@ -36,7 +36,7 @@ Accepts:
         <div class="flex-1 min-h-0 overflow-y-auto px-6 pb-4 space-y-4 max-md:px-4">
             {% if failure %}
                 <div role="alert" class="flex items-start gap-2.5 rounded-lg alert-danger px-3.5 py-3 text-sm text-danger" data-task-transfer-failure>
-                    <i class="fa-solid fa-circle-exclamation mt-0.5 shrink-0" aria-hidden="true"></i>
+                    <i class="sym sym-error mt-0.5 shrink-0" aria-hidden="true"></i>
                     <div class="space-y-1 leading-snug">
                         <p>{{ 'tasks.transfer.pull_failed'|trans }} {{ failure }}</p>
                         <p>{{ (list.lastSyncedAt ? 'tasks.transfer.stale_since' : 'tasks.transfer.stale')|trans({ '%date%': list.lastSyncedAt ? list.lastSyncedAt|date('Y-m-d H:i', zone) : '' }) }}</p>
@@ -62,10 +62,10 @@ Accepts:
             </div>
 
             <ul class="space-y-1.5 text-xs text-ink-muted">
-                <li class="flex gap-2"><i class="fa-solid fa-check mt-0.5 text-ink-faint" aria-hidden="true"></i><span>{{ 'tasks.transfer.moves'|trans }}</span></li>
-                <li class="flex gap-2"><i class="fa-solid fa-server mt-0.5 text-ink-faint" aria-hidden="true"></i><span>{{ 'tasks.transfer.remote_kept'|trans }}</span></li>
-                <li class="flex gap-2"><i class="fa-solid fa-link-slash mt-0.5 text-ink-faint" aria-hidden="true"></i><span>{{ 'tasks.transfer.unsubscribes'|trans({ '%name%': list.name }) }}</span></li>
-                <li class="flex gap-2"><i class="fa-solid fa-circle-info mt-0.5 text-ink-faint" aria-hidden="true"></i><span>{{ 'tasks.transfer.foreign'|trans }}</span></li>
+                <li class="flex gap-2"><i class="sym sym-check mt-0.5 text-ink-faint" aria-hidden="true"></i><span>{{ 'tasks.transfer.moves'|trans }}</span></li>
+                <li class="flex gap-2"><i class="sym sym-server mt-0.5 text-ink-faint" aria-hidden="true"></i><span>{{ 'tasks.transfer.remote_kept'|trans }}</span></li>
+                <li class="flex gap-2"><i class="sym sym-unlink mt-0.5 text-ink-faint" aria-hidden="true"></i><span>{{ 'tasks.transfer.unsubscribes'|trans({ '%name%': list.name }) }}</span></li>
+                <li class="flex gap-2"><i class="sym sym-info mt-0.5 text-ink-faint" aria-hidden="true"></i><span>{{ 'tasks.transfer.foreign'|trans }}</span></li>
             </ul>
         </div>
 

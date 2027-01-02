@@ -59,7 +59,7 @@ Variables:
 
             <details class="group/account relative" data-compose-defaults-account="{{ account.id }}" {{ isOpen ? 'open' : '' }}>
                 <summary class="flex items-center gap-3 px-4 py-3 cursor-pointer list-none hover:bg-hover transition-colors">
-                    <i class="fa-solid fa-chevron-right w-3 text-[11px] text-ink-faint transition-transform group-open/account:rotate-90" aria-hidden="true"></i>
+                    <i class="sym sym-chevron-right w-3 text-[11px] text-ink-faint transition-transform group-open/account:rotate-90" aria-hidden="true"></i>
                     <span class="shrink-0 text-sm font-medium text-ink">{{ account.displayAddress }}</span>
                     <span id="compose-defaults-summary-{{ account.id }}"
                           class="min-w-0 flex-1 truncate text-right text-xs text-ink-faint">{{ summaries.account_summary(account) }}</span>

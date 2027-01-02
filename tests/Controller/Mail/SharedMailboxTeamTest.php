@@ -14,6 +14,8 @@ use App\Entity\Mail\MailboxActivity;
 use App\Entity\Mail\Message;
 use App\Entity\Mail\MessageThread;
 use App\Entity\User\User;
+use App\Jmap\State\JmapObjectType;
+use App\Jmap\State\StateManager;
 use App\Service\System\InstanceSwitches;
 use App\Tests\Support\Mail\SeedsMarkerFixtures;
 use DateTimeImmutable;
@@ -187,9 +189,11 @@ final class SharedMailboxTeamTest extends WebTestCase
         self::assertCount(1, $menu->filter(sprintf('[data-assign-to="%d"]', $this->member->id)), 'the member who may send');
 
         $token = (string) $menu->filter('input[name="_token"]')->attr('value');
+        $state = $this->threadState();
         $this->client->request('POST', sprintf('/mail/thread/%d/assign', $thread->id), ['_token' => $token, 'assignee' => (string) $this->member->id], server: ['HTTP_ACCEPT' => 'text/vnd.turbo-stream.html, text/html']);
 
         self::assertResponseIsSuccessful();
+        self::assertSame([(string) $thread->id], $this->threadsChangedSince($state), 'the others\' apps are told (#1281)');
         $stream = (string) $this->client->getResponse()->getContent();
         self::assertStringContainsString('target="thread_assignee_' . $thread->id . '"', $stream);
         self::assertStringContainsString('data-row-assignee="' . $this->member->id . '"', $stream);
@@ -205,8 +209,10 @@ final class SharedMailboxTeamTest extends WebTestCase
         self::assertCount(1, $list->filter(sprintf('[data-row-assignee="%d"]', $this->member->id)));
 
         // Nobody, logged as taken from the member.
+        $state = $this->threadState();
         $this->client->request('POST', sprintf('/mail/thread/%d/assign', $thread->id), ['_token' => $token, 'assignee' => '']);
         self::assertResponseRedirects('/mail/thread/' . $thread->id);
+        self::assertSame([(string) $thread->id], $this->threadsChangedSince($state));
         $this->em->clear();
         self::assertNull($this->em->find(MessageThread::class, $thread->id)?->assignee);
         self::assertNotNull($this->em->getRepository(MailboxActivity::class)->findOneBy(['account' => $this->account->id, 'action' => MailboxActivityAction::Unassigned]));
@@ -301,12 +307,25 @@ final class SharedMailboxTeamTest extends WebTestCase
         $stack->push($carrier);
         $token = (string) static::getContainer()->get('security.csrf.token_manager')->getToken('admin-user-delete-' . $this->member->id);
         $stack->pop();
+        $state = $this->threadState();
 
         $this->client->request('POST', sprintf('/admin/users/%d/delete', $this->member->id), ['_token' => $token]);
         self::assertResponseIsSuccessful();
+        self::assertSame([(string) $thread->id], $this->threadsChangedSince($state), 'the others\' apps are told (#1281)');
 
         $this->em->clear();
         self::assertNull($this->em->find(MessageThread::class, $thread->id)?->assignee);
+    }
+
+    private function threadState(): string
+    {
+        return static::getContainer()->get(StateManager::class)->stateFor((int) $this->account->id, JmapObjectType::Thread);
+    }
+
+    /** @return list<string> */
+    private function threadsChangedSince(string $state): array
+    {
+        return static::getContainer()->get(StateManager::class)->changesSince((int) $this->account->id, JmapObjectType::Thread, $state)->updated;
     }
 
     private function reply(MessageThread $thread, User $writer, bool $onBehalf = false, bool $draft = false): Message

@@ -28,8 +28,8 @@ Variables:
         <summary class="group/row flex items-center gap-2 min-h-8 pl-2 pr-1 rounded-lg list-none cursor-pointer
                         text-sm text-ink-soft hover:bg-hover transition-colors"
                  data-template-folder="{{ key }}">
-            <i class="fa-solid fa-chevron-right w-3 text-[10px] text-ink-faint transition-transform group-open/folder:rotate-90" aria-hidden="true"></i>
-            <i class="{{ node.account ? 'fa-solid fa-at' : 'fa-regular fa-folder' }} w-4 text-center text-ink-faint shrink-0" aria-hidden="true"></i>
+            <i class="sym sym-chevron-right w-3 text-[10px] text-ink-faint transition-transform group-open/folder:rotate-90" aria-hidden="true"></i>
+            <i class="{{ node.account ? 'sym sym-email-address' : 'sym sym-folder' }} w-4 text-center text-ink-faint shrink-0" aria-hidden="true"></i>
             <span class="truncate flex-1 min-w-0">{{ node.name }}</span>
 
             <span class="flex items-center shrink-0 md:hidden md:group-hover/row:flex md:group-focus-within/row:flex">
@@ -37,19 +37,19 @@ Variables:
                    data-turbo-frame="template-editor"
                    title="{{ 'settings.templates.tree.add_here'|trans({ '%folder%': node.name }) }}"
                    aria-label="{{ 'settings.templates.tree.add_here'|trans({ '%folder%': node.name }) }}"
-                   class="{{ tool }}"><i class="fa-solid fa-plus" aria-hidden="true"></i></a>
+                   class="{{ tool }}"><i class="sym sym-add" aria-hidden="true"></i></a>
                 <a href="{{ path('app_settings_templates_folder_new', { in: key }) }}"
                    data-turbo-frame="template-editor"
                    title="{{ 'settings.templates.tree.add_folder_here'|trans({ '%folder%': node.name }) }}"
                    aria-label="{{ 'settings.templates.tree.add_folder_here'|trans({ '%folder%': node.name }) }}"
-                   class="{{ tool }}"><i class="fa-solid fa-folder-plus" aria-hidden="true"></i></a>
+                   class="{{ tool }}"><i class="sym sym-new-folder" aria-hidden="true"></i></a>
 
                 {% if not node.account %}
                     <a href="{{ path('app_settings_templates_folder_edit', { id: node.location.folder.id }) }}"
                        data-turbo-frame="template-editor"
                        title="{{ 'settings.templates.tree.rename'|trans({ '%folder%': node.name }) }}"
                        aria-label="{{ 'settings.templates.tree.rename'|trans({ '%folder%': node.name }) }}"
-                       class="{{ tool }}"><i class="fa-solid fa-pen" aria-hidden="true"></i></a>
+                       class="{{ tool }}"><i class="sym sym-edit" aria-hidden="true"></i></a>
                     <form method="post"
                           action="{{ path('app_settings_templates_folder_delete', { id: node.location.folder.id }) }}"
                           data-turbo-stream
@@ -59,7 +59,7 @@ Variables:
                         <button type="submit"
                                 title="{{ 'settings.templates.tree.delete_folder'|trans({ '%folder%': node.name }) }}"
                                 aria-label="{{ 'settings.templates.tree.delete_folder'|trans({ '%folder%': node.name }) }}"
-                                class="{{ tool }} hover:text-danger"><i class="fa-regular fa-trash-can" aria-hidden="true"></i></button>
+                                class="{{ tool }} hover:text-danger"><i class="sym sym-delete" aria-hidden="true"></i></button>
                     </form>
                 {% endif %}
             </span>

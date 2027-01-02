@@ -74,6 +74,7 @@ final class SharedMailboxLabelsTest extends WebTestCase
         $thread   = $this->thread('Project kickoff');
         $projects = $this->bound($this->seedLabel('Projects'), $this->account);
         $thread->addLabel($projects);
+        $thread->messages->first()?->addLabel($projects);
         $this->em->flush();
 
         $this->adopt();
@@ -101,6 +102,7 @@ final class SharedMailboxLabelsTest extends WebTestCase
         $this->bound($receipts, $this->account);
         $this->bound($receipts, $other);
         $thread->addLabel($receipts);
+        $thread->messages->first()?->addLabel($receipts);
 
         $rule          = new MailRule();
         $rule->usr     = $this->user;
@@ -209,6 +211,7 @@ final class SharedMailboxLabelsTest extends WebTestCase
         $thread   = $this->thread('Project kickoff');
         $projects = $this->bound($this->seedLabel('Projects'), $this->account);
         $thread->addLabel($projects);
+        $thread->messages->first()?->addLabel($projects);
         $this->em->flush();
         $this->adopt();
 

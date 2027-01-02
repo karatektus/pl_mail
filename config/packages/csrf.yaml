@@ -71,10 +71,13 @@ framework:
             # the sessions left one "Invalid CSRF token" error per open page.
             - layout_workspaces
             # Every other token the page's own JavaScript posts with, read from a
-            # data-…-token-value attribute: the same stale-page case as the two
-            # above, met the first time somebody clicks after a restart.
+            # data-…-token-value or data-…-csrf-value attribute (#1376): the same
+            # stale-page case as the two above, met the first time somebody
+            # clicks after a restart.
             # PageTokensAreStatelessTest fails on one added to a template and not
             # here. Per-object ids (`reply_signed` ~ part id) cannot be listed.
+            - account_reorder
+            - admin-ai-warmup
             - ai_preferences_toggle
             - category_report
             - contacts_ai
@@ -83,10 +86,18 @@ framework:
             - insight-pane-dismiss
             - insight-report
             - insights_toggle
+            - integration-browser-login
             - integration-picker
+            - keyring
             - labels_view_toggle
+            - mail_rule_preview
+            - mail_rule_reorder
             - message_translation
+            - settings-categories
+            - settings-inboxes
+            - settings-sender-list
             - sidebar_state
+            - tasks_list_order
             - tasks_toggle
             - thread_summary
             - web-push

@@ -16,7 +16,6 @@ because of its draft, so it opens that draft even when the thread also holds
 the conversation it answers.
 #}
 {% import '_partials/_sender_picture.html.twig' as pictures %}
-{% import '_partials/_row_icon.html.twig' as row_icons %}
 {% set draft_scope = draft_scope|default(false) %}
 {# The Sent list, where the who column has the same problem the Drafts list had:
    every row is from you, so naming the sender fills the column with your own
@@ -148,7 +147,7 @@ conversation, and the email list shows the conversation's arrival on its emails.
        some it is HTML itself, which arrived in the list as visible `<p
        style=…>`. The preview is made from the rendered body instead, which is
        what the reader would actually see. See App\Service\Mail\MessageSnippet. #}
-    {% set snippet = row.snippet|slice(0, 100) %}
+    {% set snippet = row.snippet %}
     {# The newest message's, like the snippet beside it. #}
     {% set encrypted = row.encrypted %}
 
@@ -278,7 +277,7 @@ conversation, and the email list shows the conversation's arrival on its emails.
     {% set pictureAddress = item.fromAddress %}
     {% set pictureVerified = item.senderVerified ?? false %}
     {# Same source as the thread branch above, so the two cannot drift. #}
-    {% set snippet = mail_snippet(item)|slice(0, 100) %}
+    {% set snippet = mail_snippet(item) %}
     {% set encrypted = item.crypto is not null and item.crypto.encrypted %}
 
     {% set hasAttachment = item.hasAttachments %}
@@ -328,10 +327,11 @@ be a worse regression than the one this feature fixes.
 #}
 {% set highlight = highlight|default(null) %}
 {% set subjectLine = highlight.subject|default(subject) %}
-{# No |slice on this one, unlike the plain preview above: the fragment is HTML
-   now, and cutting it at a hundred characters can land inside a tag. Its length
-   is bounded by MaxWords in SearchHighlighter::HEADLINE_OPTIONS instead, and
-   the row goes on truncating with CSS the way it always has. #}
+{# No |slice, here or on the plain preview above. That one was cut at a hundred
+   characters, which left a wide one-line row half empty (#1291);
+   MessageSnippet::LENGTH bounds it now. This fragment is HTML, where a cut can
+   land inside a tag, and MaxWords in SearchHighlighter::HEADLINE_OPTIONS bounds
+   it. The row truncates both with CSS. #}
 {% set snippet = highlight.snippet|default(snippet) %}
 
 {# `data-enter-NEW`, not `data-enter`, and the difference is the whole reason
@@ -524,7 +524,8 @@ be a worse regression than the one this feature fixes.
            Colour comes from the address and is never stored, so it is the same
            circle for the same person on every device — see
            SenderAvatarExtension. #}
-        <label class="relative z-10 pointer-events-auto shrink-0 cursor-pointer group/avatar"
+        <label data-row-select
+               class="relative z-10 pointer-events-auto shrink-0 cursor-pointer group/avatar"
                data-action="mousedown->mail--message-row#keepTextSelection click->mail--message-row#pickModified">
             {# `click` before `change`: the click knows whether Shift was held,
                which is what makes it a range (#667); the change tells the
@@ -541,7 +542,7 @@ be a worse regression than the one this feature fixes.
             >
 
             {# `data-row-avatar-face`: the hook the "sender discs off" setting
-               paints a plain circle over. It cannot be hidden — see app.css —
+               paints an empty checkbox over. It cannot be hidden — see app.css —
                because this element's sibling input is the row's checkbox. #}
             {# The picture, when there is one, sits inside the same circle over
                the initial — so the hover tick and the "discs off" paint keep
@@ -556,12 +557,13 @@ be a worse regression than the one this feature fixes.
                          {{ senderSeed|avatar_tone }}"
                   aria-hidden="true">{{ sender|avatar_initial(senderSeed) }}{{ pictures.image(senderPicture) }}</span>
 
-            <span class="absolute inset-0 flex items-center justify-center rounded-full
+            <span data-row-tick
+                  class="absolute inset-0 flex items-center justify-center rounded-full
                          bg-accent text-accent-ink
                          opacity-0 transition-opacity
                          peer-checked:opacity-100 group-hover/avatar:opacity-100
                          peer-focus-visible:ring-2 peer-focus-visible:ring-accent peer-focus-visible:ring-offset-1"
-                  aria-hidden="true"><i class="fa-solid fa-check text-xs"></i></span>
+                  aria-hidden="true"><i class="sym sym-check text-xs"></i></span>
         </label>
 
         {# Content — three shapes, chosen by the LIST's width:
@@ -712,7 +714,7 @@ be a worse regression than the one this feature fixes.
                    are in app.css. The air above the subject when stacked is
                    on this box rather than on the subject, so the two sit level
                    when they share a line. #}
-                <div class="min-w-0 flex flex-col mt-1 row-band:mt-0 row-line:mt-0 row-split:contents row-inline:flex-row row-inline:items-baseline row-inline:gap-2">
+                <div data-row-text class="min-w-0 flex flex-col mt-1 row-band:mt-0 row-line:mt-0 row-split:contents row-inline:flex-row row-inline:items-baseline row-inline:gap-2">
                     <span data-row-subject class="truncate text-sm row-inline:shrink-0 row-inline:max-w-[45%]
                                  {{ unread ? 'font-semibold text-ink' : 'font-normal text-ink-soft' }}">
                         {# Labels in front of the subject, as Gmail's list has
@@ -725,7 +727,7 @@ be a worse regression than the one this feature fixes.
                         {% if replied %}
                             <span data-row-replied class="mr-1 text-[11px] text-ink-faint"
                                   title="{{ 'thread_row.replied'|trans }}">
-                                <i class="fa-solid fa-reply" aria-hidden="true"></i>
+                                <i class="sym sym-reply" aria-hidden="true"></i>
                                 <span class="sr-only">{{ 'thread_row.replied'|trans }}</span>
                             </span>
                         {% endif %}
@@ -742,7 +744,7 @@ be a worse regression than the one this feature fixes.
                         {% if encrypted %}
                             <span data-row-encrypted class="mr-1 text-[11px] text-ink-faint"
                                   title="{{ 'message.crypto.encrypted'|trans }}">
-                                <i class="fa-solid fa-lock" aria-hidden="true"></i>
+                                <i class="sym sym-lock" aria-hidden="true"></i>
                                 <span class="sr-only">{{ 'message.crypto.encrypted'|trans }}</span>
                             </span>
                         {% endif %}
@@ -791,7 +793,7 @@ be a worse regression than the one this feature fixes.
                                          text-[11px] font-medium bg-info/10 text-info whitespace-nowrap"
                                   data-scheduled-badge>
                                 <span class="inline-flex items-center gap-1 pl-2 pr-1 py-0.5">
-                                    <i class="fa-regular fa-clock" aria-hidden="true"></i>
+                                    <i class="sym sym-time" aria-hidden="true"></i>
                                     {{ 'thread_row.scheduled'|trans({
                                         '%when%': 'compose.schedule.when'|trans({
                                             '%date%': scheduledAt|intl_date('dMMM', clock.timezone),
@@ -839,7 +841,7 @@ be a worse regression than the one this feature fixes.
                                         class="relative z-10 pointer-events-auto cursor-pointer
                                                flex items-center py-1 pl-1 pr-2 rounded-r-full
                                                text-info/80 hover:text-danger hover:bg-danger/10 transition-colors">
-                                    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                                    <i class="sym sym-close" aria-hidden="true"></i>
                                 </button>
                             </span>
                         {% endif %}
@@ -911,8 +913,8 @@ be a worse regression than the one this feature fixes.
                                                 border border-line bg-sunken text-[11px] text-ink-soft hover:bg-hover transition-colors cursor-pointer
                                                 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent' %}
                             {% set chipFace %}
-                                <i class="fa-regular {{ chip.icon }} text-[11px] text-ink-faint" aria-hidden="true"></i>
-                                <span class="truncate">{{ chip.filename ?: 'attachment' }}</span>
+                                <i class="sym {{ chip.icon }} text-[11px] text-ink-faint" aria-hidden="true"></i>
+                                <span class="truncate" title="{{ chip.filename ?: 'attachment' }}">{{ chip.filename ?: 'attachment' }}</span>
                             {% endset %}
                             {% if chip.previewKind is not null %}
                                 <button type="button"
@@ -973,18 +975,19 @@ be a worse regression than the one this feature fixes.
                    row over. Leaving it outside meant it stayed put underneath
                    them. Stacked it is not here at all — see the copy beside
                    the star. #}
-                <span class="absolute inset-0 flex items-center justify-end gap-1.5
+                <span data-row-when
+                      class="absolute inset-0 flex items-center justify-end gap-1.5
                              text-xs text-ink-faint whitespace-nowrap
                              group-hover:invisible group-has-[[aria-expanded=true]]:invisible group-has-[.row-actions_:focus-visible]:invisible">
                     {# The visibility classes go on a wrapper, never on the <i>
-                       itself: Font Awesome's own .fa-solid rule sets display,
+                       itself: the icon's own .sym rule sets display,
                        and it lands after Tailwind's utilities, so `hidden` on
                        the icon is silently overridden and both copies render.
                        Every other icon in this file is wrapped for the same
                        reason. #}
                     {% if hasAttachment %}
                         <span data-row-clip class="hidden row-line:inline" aria-hidden="true">
-                            <i class="fa-solid fa-paperclip text-[11px]"></i>
+                            <i class="sym sym-attachment text-[11px]"></i>
                         </span>
                     {% endif %}
                     {# In the Snoozed list the column answers "when does this
@@ -1047,7 +1050,7 @@ be a worse regression than the one this feature fixes.
                             aria-label="{{ 'thread_row.actions.archive'|trans }}"
                             title="{{ 'thread_row.actions.archive'|trans }}"
                             class="row-action z-10">
-                        {{ row_icons.icon('archive') }}
+                        <i class="sym sym-archive row-icon" aria-hidden="true"></i>
                     </button>
                 {% endif %}
 
@@ -1061,7 +1064,7 @@ be a worse regression than the one this feature fixes.
                         aria-label="{{ 'thread_row.actions.delete'|trans }}"
                         title="{{ 'thread_row.actions.delete'|trans }}"
                         class="row-action z-10">
-                    {{ row_icons.icon('trash') }}
+                    <i class="sym sym-delete row-icon" aria-hidden="true"></i>
                 </button>
                 {% endif %}
 
@@ -1084,7 +1087,7 @@ be a worse regression than the one this feature fixes.
                             aria-controls="row-spam-menu"
                             data-testid="spam-button"
                             class="row-action z-10">
-                        {{ row_icons.icon('spam') }}
+                        <i class="sym sym-spam row-icon" aria-hidden="true"></i>
                     </button>
                 {% endif %}
 
@@ -1100,7 +1103,7 @@ be a worse regression than the one this feature fixes.
                             aria-label="{{ 'discarded.actions.restore'|trans }}"
                             title="{{ 'discarded.actions.restore'|trans }}"
                             class="row-action z-10">
-                        {{ row_icons.icon('inbox') }}
+                        <i class="sym sym-restore row-icon" aria-hidden="true"></i>
                     </button>
 
                     {# Delete forever is offered only where something has
@@ -1128,7 +1131,7 @@ be a worse regression than the one this feature fixes.
                             aria-label="{{ 'discarded.actions.purge'|trans }}"
                             title="{{ 'discarded.actions.purge'|trans }}"
                             class="row-action row-action-danger z-10">
-                        {{ row_icons.icon('purge') }}
+                        <i class="sym sym-purge row-icon" aria-hidden="true"></i>
                     </button>
                     {% endif %}
                 {% endif %}
@@ -1158,7 +1161,7 @@ be a worse regression than the one this feature fixes.
                             aria-expanded="false"
                             aria-controls="row-snooze-menu"
                             class="row-action z-10">
-                        {{ row_icons.icon('clock') }}
+                        <i class="sym sym-snooze row-icon" aria-hidden="true"></i>
                     </button>
                     {% endif %}
 
@@ -1174,9 +1177,9 @@ be a worse regression than the one this feature fixes.
                            a list of read mail and backwards in a list of
                            unread. #}
                         {% if unread %}
-                            {{ row_icons.icon('mail-open') }}
+                            <i class="sym sym-mark-read row-icon" aria-hidden="true"></i>
                         {% else %}
-                            {{ row_icons.icon('mail') }}
+                            <i class="sym sym-mark-unread row-icon" aria-hidden="true"></i>
                         {% endif %}
                     </button>
                 {% endif %}
@@ -1193,7 +1196,7 @@ be a worse regression than the one this feature fixes.
                    beside the time. The wide copy lives with the date. #}
                 {% if hasAttachment %}
                     <span data-row-clip class="row-line:hidden mr-1 text-ink-faint" title="{{ 'thread_row.has_attachment'|trans }}">
-                        <i class="fa-solid fa-paperclip text-xs" aria-hidden="true"></i>
+                        <i class="sym sym-attachment text-xs" aria-hidden="true"></i>
                     </span>
                     <span class="sr-only">{{ 'thread_row.has_attachment'|trans }}</span>
                 {% endif %}
@@ -1216,7 +1219,7 @@ be a worse regression than the one this feature fixes.
                     aria-label="{{ pinned ? 'thread_row.unpin'|trans : 'thread_row.pin'|trans }}"
                     title="{{ pinned ? 'thread_row.unpin'|trans : 'thread_row.pin'|trans }}"
                 >
-                    {{ row_icons.icon('pin', pinned ? '' : 'rotate-45 pin-outline') }}
+                    <i class="sym sym-pin row-icon {{ pinned ? 'sym-fill' : 'rotate-45' }}" aria-hidden="true"></i>
                 </button>
                 {% endif %}
 
@@ -1234,11 +1237,11 @@ be a worse regression than the one this feature fixes.
                     aria-label="{{ starred ? 'thread_row.unstar'|trans : 'thread_row.star'|trans }}"
                     title="{{ starred ? 'thread_row.unstar'|trans : 'thread_row.star'|trans }}"
                 >
-                    {{ row_icons.icon('star', starred ? 'row-icon-on' : '') }}
+                    <i class="sym sym-star row-icon {{ starred ? 'sym-fill' }}" aria-hidden="true"></i>
                 </button>
                 {% elseif starred %}
                 <span data-row-star class="row-action pointer-events-none text-amber-400" aria-label="{{ 'thread_row.starred'|trans }}" role="img">
-                    {{ row_icons.icon('star', 'row-icon-on') }}
+                    <i class="sym sym-star sym-fill row-icon" aria-hidden="true"></i>
                 </span>
                 {% endif %}
             </div>

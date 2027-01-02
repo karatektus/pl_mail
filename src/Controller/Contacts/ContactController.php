@@ -151,7 +151,7 @@ final class ContactController extends AbstractController
             'sharedBooks' => $sharedBooks,
             'shared'   => $shared,
             'book'     => null === $book ? '' : (string) $book,
-            'total'    => $this->contacts->countForUser($owner, '' === $q ? null : $q, $book),
+            'total'    => $this->contacts->countForUser($owner, '' === $q ? null : $q, $book, '' === $tag ? null : $tag),
         ]);
     }
 

@@ -245,6 +245,10 @@ slot `-2`, `-3`, … with its own stack and port instead of sharing a database w
 `--prune` removes stacks whose base branch is gone from origin, idle extra slots, and the
 per-directory stacks of the old naming. None of them touches a stack a run holds.
 
+The specs are TypeScript, and Playwright runs them without checking their types, so a wrong type
+in a spec still runs. `npm run typecheck` checks them (and the JavaScript modules a spec imports);
+`.github/workflows/typecheck.yml` runs it on every pull request, so run it before pushing a spec.
+
 The test app is served at `http://127.0.0.1:8001` (override with `TEST_HTTP_PORT`). Individual specs
 reseed their own fixtures, so tests are independent and re-runnable.
 
@@ -448,6 +452,31 @@ request to truenas/apps with the image bump, the template change and a `version`
 together, straight after tagging, and say so on the open Renovate pull request so that one is not
 merged first. truenas/apps is the source of that app now; the `pl_mail_truenas` repository is a
 working copy to prepare such a change in, and is behind upstream after every release.
+
+## Icons
+
+Every icon is a concept from `assets/icons/catalogue.txt`, written `<i class="sym sym-archive">`
+(see DESIGN.md → Iconography). For an icon the catalogue lacks, add a line naming the concept and
+its [Material Symbols](https://fonts.google.com/icons) glyph, then run:
+
+```bash
+bin/build-icons
+```
+
+It fetches a font with only the catalogue's glyphs into `assets/icons/symbols.woff2` and writes
+`assets/styles/symbols.css`; commit both. It needs curl and a network, and runs only at your desk:
+an install never asks Google for anything.
+
+### Things that bite
+
+- **`hidden` on the `<i>` does nothing.** `.sym` is unlayered, as Font Awesome was, so its
+  `display` beats every Tailwind utility on the same element. Put the showing and hiding on a
+  wrapper `<span>`.
+- **A concept that is not in the catalogue draws nothing**, with no error anywhere.
+  `IconsComeFromTheCatalogueTest` catches it, and catches a catalogue edited without running the
+  script.
+- **Do not reach for a glyph because it looks right.** If the concept exists, use it, even where
+  another picture would suit the spot better: one action drawn two ways is what #1344 undid.
 
 ## README screenshots
 
@@ -1030,6 +1059,8 @@ php bin/mirror-wiki.php --check
 | `app:setup` | Create the first admin user (interactive) |
 | `app:mail:sync [account-id]` | Dispatch an account-level sync for one or all active accounts |
 | `app:mail:fetch-missing [account-id]` | Fetch the mail an IMAP folder holds and plMail does not, such as a message the sync tried five times and passed over. Plans each folder's import again from the top; the import starts at the next sync and fetches only what is missing |
+| `app:mail:recount [account-id]` | Count the badges, tab numbers and list totals of one account, or every account, again from its mail, and each conversation's labels, unread count and last activity with them. The database keeps them as mail changes, so nothing runs this on a schedule: it is the repair for a number that disagrees with its list, and a recount that changes nothing says the numbers were right |
+| `app:mail:fold-counts` | Fold the counter changes written since the last run into the stored badge and list counts. Runs every minute; the badges add up what is not folded yet as well, so it keeps the reads cheap and is not what makes the numbers right |
 | `app:mail:send-draft [message-id]` | Send a draft message (picker if no ID given) |
 | `app:mail:test-connection` | Probe an account's IMAP/SMTP settings |
 | `app:contacts:harvest [account-id]` | Harvest contact addresses from synced messages |
@@ -1046,7 +1077,7 @@ php bin/mirror-wiki.php --check
 | `app:search:index-pending [--seconds=N]` | Index the messages still waiting for search, newest first, for at most N seconds (20 by default). Runs every minute; after an update that rebuilds the index it works through the backlog, and otherwise finds nothing waiting. `app:backfill html-body-text` does the whole backlog at once |
 | `app:mail:release-held` | Show mail that has been held for the assistant longer than **Wait at most** allows. Runs every minute and finds nothing on an ordinary day — the live worker releases held mail itself. It is the backstop for that worker being down, and it warns when it has to act |
 | `app:calendar:materialise [--dry-run]` | Redraw the occurrences of recurring events whose horizon no longer reaches far enough. Runs nightly; without it a long-untouched series eventually runs out of dates |
-| `app:backfill [task]` | Run a one-off backfill over stored data; with no argument it lists the tasks, newest first, and asks. Admin → Backfills runs the same tasks on the maintenance worker. The tasks that re-read mail (`events`, `insights`) cover the last 24 hours unless `--since` says otherwise (`7d`, `2026-09-01`, `all`). `events` re-runs calendar extraction, `proposals` re-reads mail for dates written in prose, `safe-html-table-links` restores links that were wrapped around a table and came out empty, `safe-html-conditional-comments` removes Outlook's `<![endif]-->` from messages that show it as text, `safe-html-absolute-position` takes `position: absolute` out of messages stored before plMail dropped it, so a banner no longer covers the text below it, `safe-html-unknown-elements` gives back the content of messages whose letter sat inside an element the allow-list does not name, such as a `<message>` wrapper, and which were stored blank or with text missing, `safe-html-media-query` takes a mail's narrow-screen rules off its desktop layout where its stylesheet wrote `@media(` without a space, `safe-html-wide-screen-media` gives a mail built for the phone first the desktop layout its `min-width` media query switches on, `repeated-headers` takes out the header block some IMAP servers repeated at the top of a message body, `gmailify-placement` puts IMAP mail a Gmail account also collects back where its IMAP folder has it, `gmail-charset` fetches Gmail mail in Japanese, Chinese and Korean charsets again and replaces text that was stored garbled, `graph-inline-images` fetches the embedded images Microsoft 365 mail was stored without, `spam-in-archive` moves mail a "Mark as spam" filter archived on the server into Spam and Junk |
+| `app:backfill [task]` | Run a one-off backfill over stored data; with no argument it lists the tasks, newest first, and asks. Admin → Backfills runs the same tasks on the maintenance worker. The tasks that re-read mail (`events`, `insights`) cover the last 24 hours unless `--since` says otherwise (`7d`, `2026-09-01`, `all`). `events` re-runs calendar extraction, `proposals` re-reads mail for dates written in prose, `safe-html-table-links` restores links that were wrapped around a table and came out empty, `safe-html-conditional-comments` removes Outlook's `<![endif]-->` from messages that show it as text, `safe-html-absolute-position` takes `position: absolute` out of messages stored before plMail dropped it, so a banner no longer covers the text below it, `safe-html-unknown-elements` gives back the content of messages whose letter sat inside an element the allow-list does not name, such as a `<message>` wrapper, and which were stored blank or with text missing, `safe-html-media-query` takes a mail's narrow-screen rules off its desktop layout where its stylesheet wrote `@media(` without a space, `safe-html-wide-screen-media` gives a mail built for the phone first the desktop layout its `min-width` media query switches on, `repeated-headers` takes out the header block some IMAP servers repeated at the top of a message body, `message-dates` dates IMAP and POP3 mail again whose Date header was missing or unusual, from its Received header or the server's arrival time, `gmailify-placement` puts IMAP mail a Gmail account also collects back where its IMAP folder has it, `gmail-charset` fetches Gmail mail in Japanese, Chinese and Korean charsets again and replaces text that was stored garbled, `graph-inline-images` fetches the embedded images Microsoft 365 mail was stored without, `spam-in-archive` moves mail a "Mark as spam" filter archived on the server into Spam and Junk |
 | `app:imap:listen` | Hold IMAP IDLE on every IDLE-enabled folder, in one process, and queue the syncs each change asks for. Started and restarted by `app:work` as `imap-listener` |
 | `app:imap:test [--account=ID] [--append]` | Test an IMAP connection and folder listing; `--append` also puts a test message in the Sent folder |
 | `app:jmap:listen` | Hold a JMAP push stream open for every JMAP account and queue the syncs each change asks for. Started and restarted by `app:work` as `jmap-listener` |

@@ -30,9 +30,9 @@ to do here and the chip in the header already says whether anything was changed.
 <details class="{{ chrome.shell() }} group" {{ promptsSaved|default(false) ? 'open' : '' }}>
 
     <summary class="flex items-center gap-2.5 cursor-pointer list-none {{ chrome.band() }}">
-        <i class="fa-solid fa-chevron-right w-3 text-xs text-ink-faint transition-transform
+        <i class="sym sym-chevron-right w-3 text-xs text-ink-faint transition-transform
                   group-open:rotate-90" aria-hidden="true"></i>
-        <i class="fa-solid fa-pen-to-square text-xs text-ink-faint" aria-hidden="true"></i>
+        <i class="sym sym-edit text-xs text-ink-faint" aria-hidden="true"></i>
         <h2 class="text-sm font-semibold text-ink">{{ 'admin.ai.prompts.heading'|trans }}</h2>
 
         {% set changed = prompts|filter(row => row.value is not empty)|length %}
@@ -52,7 +52,7 @@ to do here and the chip in the header already says whether anything was changed.
 
         {% if promptsSaved|default(false) %}
             <div role="status" class="flex items-start gap-2.5 rounded-lg bg-emerald-500/10 px-3.5 py-3 text-sm text-emerald-500">
-                <i class="fa-solid fa-circle-check mt-0.5 shrink-0" aria-hidden="true"></i>
+                <i class="sym sym-success mt-0.5 shrink-0" aria-hidden="true"></i>
                 <p class="leading-snug">{{ 'admin.ai.prompts.saved'|trans }}</p>
             </div>
         {% endif %}
@@ -85,7 +85,7 @@ to do here and the chip in the header already says whether anything was changed.
                                 data-action="admin--prompt-field#reset"
                                 class="ml-auto inline-flex items-center gap-1.5 text-[11px] font-medium
                                        text-ink-faint hover:text-ink-muted transition-colors cursor-pointer">
-                            <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+                            <i class="sym sym-undo" aria-hidden="true"></i>
                             {{ 'admin.ai.prompts.reset'|trans }}
                         </button>
                     </div>
@@ -125,7 +125,7 @@ to do here and the chip in the header already says whether anything was changed.
                 <button type="submit"
                         class="inline-flex items-center gap-2 h-9 px-4 rounded-lg text-sm font-medium
                                text-accent-ink bg-accent hover:bg-accent-strong transition-colors cursor-pointer">
-                    <i class="fa-solid fa-floppy-disk text-xs" aria-hidden="true"></i>
+                    <i class="sym sym-save text-xs" aria-hidden="true"></i>
                     {{ 'admin.ai.prompts.save'|trans }}
                 </button>
             </div>

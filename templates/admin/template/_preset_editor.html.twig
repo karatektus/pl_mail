@@ -16,7 +16,7 @@ the placeholders a person's profile fills in.
                     <input type="hidden" name="_token" value="{{ csrf_token('admin-signature-preset') }}">
                     <input type="hidden" name="remove" value="1">
                     <button type="submit" class="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-lg text-xs font-medium text-ink-muted hover:bg-hover hover:text-danger transition-colors cursor-pointer">
-                        <i class="fa-regular fa-trash-can text-[10px]" aria-hidden="true"></i>
+                        <i class="sym sym-delete text-[10px]" aria-hidden="true"></i>
                         {{ 'admin.templates.presets.remove'|trans }}
                     </button>
                 </form>

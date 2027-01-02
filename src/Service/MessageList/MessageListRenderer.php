@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service\MessageList;
 
+use App\Domain\Enum\Theme\Density;
 use App\Entity\Embeddable\MessageList;
 
 /**
@@ -35,9 +36,13 @@ final readonly class MessageListRenderer
      * attribute would leave a rule keyed on it matching nothing, and every
      * default is spelled in MessageList rather than in the stylesheet.
      *
+     * The density is stored on Appearance, with the panes' others, but Dense
+     * changes the row's shape where it is one line (#1291), so it has to meet
+     * the same container queries the layout does.
+     *
      * @return array<string, string>
      */
-    public function attributes(MessageList $list): array
+    public function attributes(MessageList $list, Density $density): array
     {
         return [
             'data-list-layout'      => $list->layout->value,
@@ -49,6 +54,7 @@ final readonly class MessageListRenderer
             'data-list-count'       => true === $list->messageCount ? 'on' : 'off',
             'data-list-replied'     => true === $list->replied ? 'on' : 'off',
             'data-list-star'        => $list->star->value,
+            'data-list-density'     => $density->value,
         ];
     }
 
@@ -74,6 +80,15 @@ final readonly class MessageListRenderer
         }
 
         return implode(';', $parts);
+    }
+
+    /**
+     * The list's density as AppearanceRenderer writes it on a page load, for
+     * the settings page to apply without one.
+     */
+    public function densityVariables(Density $density): string
+    {
+        return sprintf('--surface-list-row-y:%s;--surface-list-gap:%s', $density->listRowPadding(), $density->gap());
     }
 
     /** A float as CSS wants it: no trailing zeroes, and never the empty string. */

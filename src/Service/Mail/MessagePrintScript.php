@@ -16,17 +16,38 @@ namespace App\Service\Mail;
  * too would allow this script on every page, for nothing.
  *
  * Apart from MessageFrameScript, whose hash the header has to name, and
- * neither page allows the other's script. The text is a constant rather than a
- * file because it is one line; the hash is derived from it either way.
+ * neither page allows the other's script. It was a one-line constant until the
+ * print page had to draw pictures in their declared size as the frame does
+ * (#1374). That rule is a file both scripts are built from, so this is read
+ * from disk the same way, and the hash is derived from what was read.
  */
 final class MessagePrintScript
 {
+    /** In this order: the print script calls the shared rule. */
+    private const array FILES = [
+        '/templates/mail/_declared_picture_size.js',
+        '/templates/mail/_print_script.js',
+    ];
+
+    private ?string $source = null;
+    private ?string $hash   = null;
+
+    public function __construct(private readonly string $projectDir)
+    {
+    }
+
     /** Embedded verbatim: a space more between the tags is another hash. */
-    public const string SOURCE = "window.addEventListener('load', () => window.print());";
+    public function source(): string
+    {
+        return $this->source ??= implode("\n", array_map(
+            fn (string $file): string => rtrim((string) file_get_contents($this->projectDir . $file), "\n"),
+            self::FILES,
+        ));
+    }
 
     /** The `sha256-…` source expression naming it: Base64 of the raw digest. */
-    public static function hash(): string
+    public function hash(): string
     {
-        return 'sha256-' . base64_encode(hash('sha256', self::SOURCE, true));
+        return $this->hash ??= 'sha256-' . base64_encode(hash('sha256', $this->source(), true));
     }
 }

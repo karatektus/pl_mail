@@ -78,6 +78,10 @@ trait SeedsMarkerFixtures
         $message->seenAt         = $unread > 0 ? null : new DateTimeImmutable($lastMessageAt);
         $message->flags          = [];
         $message->hasAttachments = false;
+        // On the email as well as the conversation: a conversation's labels
+        // are its emails', and the database keeps them so (#1309), so Inbox
+        // on the conversation alone would be taken off at the flush.
+        $message->addLabel($this->inbox);
 
         $thread->addMessage($message);
         $this->em->persist($message);

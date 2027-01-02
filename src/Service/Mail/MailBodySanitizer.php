@@ -71,6 +71,8 @@ final readonly class MailBodySanitizer
         'data-quote-wrapped',
         'data-quote-toggle',
         'data-pl-signature',
+        // A quote the writer made, as opposed to the message being answered.
+        'data-pl-quote',
         'data-cid',
         // Templates. `data-pl-signature-pinned` marks a signature a template
         // chose by name, which a change of From must leave alone;
@@ -133,10 +135,15 @@ final readonly class MailBodySanitizer
         // sanitizeComposedBody().
         $sanitizer = true === $message->hasFlag(MessageFlag::DRAFT)
             ? $this->buildComposeSanitizer()
-            // A rule for wide screens, kept for the browser to apply where the
-            // frame is wide enough: see WideScreenRules and WideScreenLayout.
-            // Only on the copy that is shown, not in a quote that is sent on.
-            : new HtmlSanitizer($this->allowList()->allowAttribute(WideScreenRules::ATTRIBUTE, '*'));
+            // Width-responsive layout rules, kept for the browser to apply at
+            // the frame widths they ask for: see WideScreenRules and
+            // WideScreenLayout. Only on the copy that is shown, not in a quote
+            // that is sent on.
+            : new HtmlSanitizer(
+                $this->allowList()
+                    ->allowAttribute(WideScreenRules::ATTRIBUTE, '*')
+                    ->allowAttribute(WideScreenRules::NARROW_ATTRIBUTE, '*'),
+            );
 
         $html = $sanitizer->sanitize(self::withoutStyleSheets($html));
 

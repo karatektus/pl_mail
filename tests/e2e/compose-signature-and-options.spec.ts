@@ -194,7 +194,7 @@ test.describe("compose signature", () => {
             await openCompose(page);
 
             const editor = page.locator(`${DOCK} ${EDITOR}`);
-            const button = page.locator(`${DOCK} .fa-pen-nib`).locator("..");
+            const button = page.locator(`${DOCK} .sym-template`).locator("..");
 
             await button.click();
             await button.click();
@@ -216,7 +216,7 @@ test.describe("compose signature", () => {
  * pass or fail on whether another file had been there first.
  */
 async function togglePlainText(page: Page): Promise<void> {
-    await page.locator(`${DOCK} .fa-ellipsis-vertical`).locator("..").click();
+    await page.locator(`${DOCK} .sym-more`).locator("..").click();
     await page.getByRole("button", { name: /Plain text mode/i }).click();
 
     const warning = page.locator(`${DOCK} ${WARNING}`);
@@ -282,7 +282,7 @@ test.describe("compose more options", () => {
             .locator(`${DOCK} [data-compose--compose-toolbar-target="boldBtn"]`)
             .click();
 
-        const menu = page.locator(`${DOCK} .fa-ellipsis-vertical`).locator("..");
+        const menu = page.locator(`${DOCK} .sym-more`).locator("..");
 
         await menu.click();
         await page.getByRole("button", { name: /Plain text mode/i }).click();
@@ -409,7 +409,7 @@ test.describe("compose more options", () => {
             .locator(`${DOCK} [data-compose--compose-toolbar-target="boldBtn"]`)
             .click();
 
-        await page.locator(`${DOCK} .fa-ellipsis-vertical`).locator("..").click();
+        await page.locator(`${DOCK} .sym-more`).locator("..").click();
         await page.getByRole("button", { name: /Plain text mode/i }).click();
 
         const warning = page.locator(`${DOCK} ${WARNING}`);
@@ -439,7 +439,7 @@ test.describe("compose more options", () => {
             .locator(`${DOCK} [data-compose--compose-toolbar-target="boldBtn"]`)
             .click();
 
-        await page.locator(`${DOCK} .fa-ellipsis-vertical`).locator("..").click();
+        await page.locator(`${DOCK} .sym-more`).locator("..").click();
         await page.getByRole("button", { name: /Plain text mode/i }).click();
         await expect(page.locator(`${DOCK} ${WARNING}`)).toBeVisible();
 
@@ -452,7 +452,7 @@ test.describe("compose more options", () => {
     test("priority and read receipt are real form controls", async ({ page }) => {
         await openCompose(page);
 
-        await page.locator(`${DOCK} .fa-ellipsis-vertical`).locator("..").click();
+        await page.locator(`${DOCK} .sym-more`).locator("..").click();
 
         const priority = page.locator(`${DOCK} select[name$="[priority]"]`);
         const receipt = page.locator(

@@ -30,7 +30,7 @@ Every click is handled by mail--spam-menu, which owns the panel this lands in.
         data-spam-filter="none"
         data-testid="spam-move"
         class="{{ entry_class }}">
-    <i class="fa-solid fa-circle-exclamation w-3.5 mt-0.5 text-ink-faint" aria-hidden="true"></i>
+    <i class="sym sym-spam w-3.5 mt-0.5 text-ink-faint" aria-hidden="true"></i>
     <span class="min-w-0">
         <span class="block text-sm text-ink">{{ 'spam_menu.move'|trans }}</span>
         <span class="block text-xs text-ink-muted">{{ 'spam_menu.move_hint'|trans }}</span>
@@ -46,7 +46,7 @@ Every click is handled by mail--spam-menu, which owns the panel this lands in.
                 data-spam-filter="sender"
                 data-testid="spam-filter-sender"
                 class="{{ entry_class }}">
-            <i class="fa-solid fa-user-slash w-3.5 mt-0.5 text-ink-faint" aria-hidden="true"></i>
+            <i class="sym sym-person-off w-3.5 mt-0.5 text-ink-faint" aria-hidden="true"></i>
             <span class="min-w-0">
                 <span class="block text-sm text-ink">{{ 'spam_menu.sender'|trans }}</span>
                 <span class="block text-xs text-ink-muted font-mono break-all">{{ sender.address }}</span>
@@ -59,7 +59,7 @@ Every click is handled by mail--spam-menu, which owns the panel this lands in.
                     data-action="click->mail--spam-menu#moreOptions"
                     data-testid="spam-more"
                     class="{{ entry_class }}">
-                <i class="fa-solid fa-ellipsis w-3.5 mt-0.5 text-ink-faint" aria-hidden="true"></i>
+                <i class="sym sym-more-horizontal w-3.5 mt-0.5 text-ink-faint" aria-hidden="true"></i>
                 <span class="block text-sm text-ink-soft">{{ 'spam_menu.more'|trans }}</span>
             </button>
         {% endif %}
@@ -70,7 +70,7 @@ Every click is handled by mail--spam-menu, which owns the panel this lands in.
                 data-testid="spam-filter-domain"
                 {{ sender.sharedDomain ? 'hidden' : '' }}
                 class="{{ entry_class }}">
-            <i class="fa-solid fa-globe w-3.5 mt-0.5 text-ink-faint" aria-hidden="true"></i>
+            <i class="sym sym-globe w-3.5 mt-0.5 text-ink-faint" aria-hidden="true"></i>
             <span class="min-w-0">
                 <span class="block text-sm text-ink">{{ 'spam_menu.domain'|trans }}</span>
                 <span class="block text-xs text-ink-muted font-mono break-all">{{ sender.domainPattern }}</span>

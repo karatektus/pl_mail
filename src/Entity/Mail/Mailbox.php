@@ -175,8 +175,8 @@ class Mailbox
      * cadence instead — see VanishedMessageReconciler::SWEEP_INTERVAL.
      *
      * It is also the coverage half of the deletion rule. A row that vanished is
-     * only erased once every folder's sweptAt is later than the instant it
-     * vanished at, which is the difference between "no folder has it" and "the
+     * only erased once the sweptAt of every folder the server still lists is
+     * later than the instant it vanished at, which is the difference between "no folder has it" and "the
      * folders we happen to have looked at do not have it".
      */
     #[ORM\Column(nullable: true)]

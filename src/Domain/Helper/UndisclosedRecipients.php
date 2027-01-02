@@ -22,7 +22,9 @@ use Symfony\Component\Mime\Email;
  * an Address refuses a group. Written in two places from here: OutgoingEmail,
  * for everything that serialises the Email itself (SMTP, the Sent copy, the
  * raw message kept), and ApiMime, which joins headers and body on its own for
- * the HTTP send APIs. Reading the group back is RecipientHeaderHelper's.
+ * the HTTP send APIs — all but Gmail's, which refuses the line and writes it
+ * itself (ApiMime::forGmail()). Reading the group back is
+ * RecipientHeaderHelper's.
  */
 final class UndisclosedRecipients
 {

@@ -118,7 +118,7 @@ final readonly class TicketExtractor implements InsightExtractorInterface
 
     public function icon(): string
     {
-        return 'fa-solid fa-ticket';
+        return 'sym sym-ticket';
     }
 
     public function priority(): int

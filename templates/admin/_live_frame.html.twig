@@ -21,7 +21,7 @@
         {% set processesDown = processes|reduce((down, row) => down
             + (row.healthy ? 0 : 1)
             + row.folders|filter(folder => not folder.healthy)|length, 0) %}
-        {{ cards.open('fa-heart-pulse', 'admin.processes.heading'|trans, 'processes', collapsedPanels,
+        {{ cards.open('sym-health', 'admin.processes.heading'|trans, 'processes', collapsedPanels,
             processesDown > 0
                 ? 'admin.summary.down'|trans({ '%count%': processesDown })
                 : 'admin.summary.healthy'|trans({ '%count%': processes|length }),
@@ -38,7 +38,7 @@
                listeners that replaced it check on the same cadence. #}
             {% if restartRequestedAgo is not null and restartRequestedAgo < 150 %}
                 <div class="flex items-start gap-2.5 px-4 py-3 border-b border-line alert-info text-sm text-accent">
-                    <i class="fa-solid fa-arrows-rotate mt-0.5 shrink-0 text-accent/70" aria-hidden="true"></i>
+                    <i class="sym sym-restart mt-0.5 shrink-0 text-accent/70" aria-hidden="true"></i>
                     <p>{{ 'admin.maintenance.restart_pending'|trans({ '%seconds%': restartRequestedAgo }) }}</p>
                 </div>
             {% endif %}
@@ -69,7 +69,7 @@
                                         <span class="ml-2 inline-flex flex-wrap items-center gap-1 align-middle">
                                             {% for folder in row.folders %}
                                                 {% set folderTitle = folder.label ~ ' · ' ~ 'admin.ago'|trans({ '%age%': folder.age }) %}
-                                                <i class="fa-solid fa-folder {{ folder.healthy ? 'text-emerald-500' : 'text-red-500' }}"
+                                                <i class="sym sym-folder {{ folder.healthy ? 'text-emerald-500' : 'text-red-500' }}"
                                                    role="img" title="{{ folderTitle }}" aria-label="{{ folderTitle }}"
                                                    data-idle-folder="{{ folder.healthy ? 'healthy' : 'stale' }}"></i>
                                             {% endfor %}
@@ -88,7 +88,7 @@
         {{ cards.close() }}
 
         {# ── Maintenance ───────────────────────────────────────────────── #}
-        {{ cards.open('fa-screwdriver-wrench', 'admin.maintenance.heading'|trans, 'maintenance', collapsedPanels) }}
+        {{ cards.open('sym-tools', 'admin.maintenance.heading'|trans, 'maintenance', collapsedPanels) }}
             <div class="{{ chrome.body() }} space-y-4">
 
                 <div>
@@ -100,7 +100,7 @@
                         <input type="hidden" name="_token" value="{{ csrf_token('admin_restart_workers') }}">
                         <button type="submit"
                                 class="inline-flex items-center gap-1.5 px-2.5 h-8 rounded-lg text-xs font-medium bg-accent hover:bg-accent-strong text-accent-ink transition-colors cursor-pointer">
-                            <i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i>
+                            <i class="sym sym-restart" aria-hidden="true"></i>
                             {{ 'admin.maintenance.restart'|trans }}
                         </button>
                     </form>
@@ -124,7 +124,7 @@
                         <input type="hidden" name="_token" value="{{ csrf_token('admin_restart_app') }}">
                         <button type="submit"
                                 class="inline-flex items-center gap-1.5 px-2.5 h-8 rounded-lg text-xs font-medium btn-quiet hover:bg-hover transition-colors cursor-pointer">
-                            <i class="fa-solid fa-power-off" aria-hidden="true"></i>
+                            <i class="sym sym-power" aria-hidden="true"></i>
                             {{ 'admin.maintenance.restart_app'|trans }}
                         </button>
                     </form>
@@ -145,7 +145,7 @@
                                 <input type="hidden" name="_token" value="{{ csrf_token('admin_run_' ~ task) }}">
                                 <button type="submit"
                                         class="inline-flex items-center gap-1.5 px-2.5 h-8 rounded-lg text-xs font-medium btn-quiet hover:bg-hover transition-colors cursor-pointer">
-                                    <i class="fa-solid fa-play text-[10px]" aria-hidden="true"></i>
+                                    <i class="sym sym-play text-[10px]" aria-hidden="true"></i>
                                     {{ label|trans }}
                                 </button>
                             </form>
@@ -161,7 +161,7 @@
                         <input type="hidden" name="_token" value="{{ csrf_token('admin_heartbeats_prune') }}">
                         <button type="submit"
                                 class="inline-flex items-center gap-1.5 px-2.5 h-8 rounded-lg text-xs font-medium btn-quiet hover:bg-hover transition-colors cursor-pointer">
-                            <i class="fa-solid fa-broom" aria-hidden="true"></i>
+                            <i class="sym sym-clean-up" aria-hidden="true"></i>
                             {{ 'admin.maintenance.heartbeats_prune'|trans }}
                         </button>
                     </form>
@@ -174,7 +174,7 @@
 
             {# ── Gmail webhooks ────────────────────────────────────────── #}
             {% set webhooksArmed = webhooks|filter(row => row.watchActive)|length %}
-            {{ cards.open('fa-satellite-dish', 'admin.webhooks.heading'|trans, 'webhooks', collapsedPanels,
+            {{ cards.open('sym-satellite', 'admin.webhooks.heading'|trans, 'webhooks', collapsedPanels,
                 'admin.summary.armed'|trans({ '%active%': webhooksArmed, '%total%': webhooks|length }),
                 webhooksArmed < webhooks|length ? 'warn' : null) }}
                 {% if webhooks|length == 0 %}
@@ -298,7 +298,7 @@
 
             {# ── OAuth token health ────────────────────────────────────── #}
             {% set tokensFailing = tokenHealth|filter(row => not row.healthy)|length %}
-            {{ cards.open('fa-key', 'admin.tokens.heading'|trans, 'tokens', collapsedPanels,
+            {{ cards.open('sym-key', 'admin.tokens.heading'|trans, 'tokens', collapsedPanels,
                 tokensFailing > 0
                     ? 'admin.summary.failing'|trans({ '%count%': tokensFailing })
                     : 'admin.summary.ok'|trans({ '%count%': tokenHealth|length }),
@@ -329,7 +329,7 @@
 
         {# ── Messenger queues ──────────────────────────────────────────── #}
         {% set queueRunningTotal = queueStats|reduce((carry, row) => carry + row.running, 0) %}
-        {{ cards.open('fa-list-check', 'admin.queues.heading'|trans, 'queues', collapsedPanels,
+        {{ cards.open('sym-tasks', 'admin.queues.heading'|trans, 'queues', collapsedPanels,
             'admin.summary.queue'|trans({ '%running%': queueRunningTotal, '%waiting%': waitingTotal }),
             waitingTotal > 0 and queueRunningTotal == 0 ? 'warn' : null) }}
             {% if queueStats|length == 0 %}
@@ -429,7 +429,7 @@
                      data-admin--queue-browser-count-template-value="{{ 'admin.queues.showing'|trans }}">
 
                     <div class="flex items-center gap-2 px-4 py-2 border-b border-line">
-                        <i class="fa-solid fa-magnifying-glass text-[10px] text-ink-faint" aria-hidden="true"></i>
+                        <i class="sym sym-search text-[10px] text-ink-faint" aria-hidden="true"></i>
                         <input type="search"
                                data-admin--queue-browser-target="input"
                                data-action="input->admin--queue-browser#filter search->admin--queue-browser#filter"
@@ -461,7 +461,7 @@
             {% endif %}
         {{ cards.close() }}
         {# ── Failed messages ───────────────────────────────────────────── #}
-        {{ cards.open('fa-triangle-exclamation', 'admin.failed.heading'|trans, 'failed', collapsedPanels,
+        {{ cards.open('sym-warning', 'admin.failed.heading'|trans, 'failed', collapsedPanels,
             failedMessages|length > 0
                 ? 'admin.summary.failed'|trans({ '%count%': failedMessages|length })
                 : 'admin.summary.none'|trans,
@@ -477,7 +477,7 @@
                         <input type="hidden" name="_token" value="{{ csrf_token('admin_failed_retry_all') }}">
                         <button type="submit"
                                 class="inline-flex items-center gap-1.5 px-2.5 h-8 rounded-lg text-xs font-medium btn-quiet hover:bg-hover transition-colors cursor-pointer">
-                            <i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
+                            <i class="sym sym-refresh" aria-hidden="true"></i>
                             {{ 'admin.failed.retry_all'|trans }}
                         </button>
                     </form>
@@ -486,7 +486,7 @@
                         <input type="hidden" name="_token" value="{{ csrf_token('admin_failed_purge') }}">
                         <button type="submit"
                                 class="inline-flex items-center gap-1.5 px-2.5 h-8 rounded-lg text-xs font-medium btn-quiet hover:text-danger hover:bg-danger-soft transition-colors cursor-pointer">
-                            <i class="fa-solid fa-trash" aria-hidden="true"></i>
+                            <i class="sym sym-delete" aria-hidden="true"></i>
                             {{ 'admin.failed.purge'|trans }}
                         </button>
                     </form>
@@ -510,7 +510,7 @@
                                         <input type="hidden" name="_token" value="{{ csrf_token('admin_failed_' ~ row.id) }}">
                                         <button type="submit"
                                                 class="inline-flex items-center gap-1.5 px-2.5 h-8 rounded-lg text-xs font-medium bg-accent hover:bg-accent-strong text-accent-ink transition-colors cursor-pointer">
-                                            <i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
+                                            <i class="sym sym-refresh" aria-hidden="true"></i>
                                             {{ 'admin.failed.retry'|trans }}
                                         </button>
                                     </form>
@@ -519,7 +519,7 @@
                                         <input type="hidden" name="_token" value="{{ csrf_token('admin_failed_' ~ row.id) }}">
                                         <button type="submit"
                                                 class="inline-flex items-center gap-1.5 px-2.5 h-8 rounded-lg text-xs font-medium btn-quiet hover:text-danger hover:bg-danger-soft transition-colors cursor-pointer">
-                                            <i class="fa-solid fa-trash" aria-hidden="true"></i>
+                                            <i class="sym sym-delete" aria-hidden="true"></i>
                                             {{ 'admin.failed.delete'|trans }}
                                         </button>
                                     </form>
@@ -534,7 +534,7 @@
         <div class="grid md:grid-cols-2 gap-6">
 
             {# ── Accounts ──────────────────────────────────────────────── #}
-            {{ cards.open('fa-at', 'admin.accounts.heading'|trans, 'accounts', collapsedPanels,
+            {{ cards.open('sym-email-address', 'admin.accounts.heading'|trans, 'accounts', collapsedPanels,
                 'admin.summary.accounts'|trans({ '%count%': accountOverview|length })) }}
                 <table class="w-full text-sm">
                     <thead>
@@ -559,7 +559,7 @@
             {{ cards.close() }}
 
             {# ── Table sizes ───────────────────────────────────────────── #}
-            {{ cards.open('fa-database', 'admin.tables.heading'|trans, 'tables', collapsedPanels,
+            {{ cards.open('sym-database', 'admin.tables.heading'|trans, 'tables', collapsedPanels,
                 'admin.summary.tables'|trans({ '%count%': tableSizes|length })) }}
                 <table class="w-full text-sm">
                     <tbody>

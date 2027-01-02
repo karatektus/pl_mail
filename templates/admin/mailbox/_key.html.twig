@@ -31,7 +31,7 @@ publishing, wkd
              hardwareKey: 'admin.mailboxes.key.hardware_key'|trans,
          }|json_encode }}">
     <h3 class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-ink-faint">
-        <i class="fa-solid fa-key" aria-hidden="true"></i>{{ 'admin.mailboxes.key.heading'|trans }}
+        <i class="sym sym-key" aria-hidden="true"></i>{{ 'admin.mailboxes.key.heading'|trans }}
     </h3>
 
     {% if key.waiting == 'owner' %}
@@ -80,7 +80,7 @@ publishing, wkd
                     {% endif %}
                     <span class="shrink-0 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium
                                  {{ state == 'holds' ? 'bg-success/10 text-success' : 'bg-zinc-500/10 text-ink-muted' }}">
-                        <i class="fa-solid {{ state == 'holds' ? 'fa-check' : 'fa-hourglass-half' }} text-[9px]" aria-hidden="true"></i>
+                        <i class="sym {{ state == 'holds' ? 'sym-check' : 'sym-pending' }} text-[9px]" aria-hidden="true"></i>
                         {{ ('admin.mailboxes.key.state.' ~ state)|trans }}
                     </span>
                 </li>

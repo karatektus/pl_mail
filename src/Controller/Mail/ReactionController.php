@@ -85,6 +85,8 @@ class ReactionController extends AbstractController
                 'extra'   => 0 === $cancelWindow ? [] : [
                     'undo_url'   => $this->generateUrl('app_message_unreact', ['id' => $reaction->id]),
                     'hide_after' => $cancelWindow,
+                    // The send queue does not wait for a hovering pointer.
+                    'pausable'   => false,
                 ],
             ],
         ]);

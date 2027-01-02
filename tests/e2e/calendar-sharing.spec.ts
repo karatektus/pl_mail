@@ -385,7 +385,7 @@ test.describe("appointment booking", () => {
 
         const chip = page.getByRole("button", { name: new RegExp(PAGE_NAME) }).first();
         await expect(chip).toBeVisible();
-        await expect(chip.locator("i.fa-calendar-check")).toBeVisible();
+        await expect(chip.locator("i.sym-event-confirmed")).toBeVisible();
     });
 
     test("a booking page that is switched off stops answering", async ({ page, browser }) => {

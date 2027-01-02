@@ -343,7 +343,7 @@ final readonly class ParcelExtractor implements InsightExtractorInterface
 
     public function icon(): string
     {
-        return 'fa-solid fa-box';
+        return 'sym sym-parcel';
     }
 
     public function priority(): int

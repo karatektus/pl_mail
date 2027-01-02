@@ -4,6 +4,14 @@ contacts/list.html.twig — the address book.
 Search (q), address-book and tag chips, a card grid, prev/next pagination.
 New / import / export actions in the header.
 
+The search answers as it is typed (#1312): each pause reloads the
+contacts-results frame, and only that frame, so the box keeps its focus and
+caret. Everything that depends on the search is inside it — the chips too,
+whose links carry q and would otherwise keep the search from before the last
+pause. The chips change the filter the form's hidden fields hold, so they
+navigate the whole pane and the form comes back with them. The count in the
+header is outside, and a results-frame answer sends it there as a stream.
+
 Variables: contacts, total, q, tag, page, hasNext, tags, books (the person's
 synced address books), sharedBooks (SharedAddressBook[] of mailboxes shared
 with them, #1027), shared (the one open, or null), book ('' for all, 'local',
@@ -25,9 +33,9 @@ or a book id).
            buttons can no longer wrap away from a narrow pane, so the count
            goes first (it is @lg only) and then the title truncates. #}
         <nav class="flex items-center gap-1 flex-1 min-w-0 text-sm whitespace-nowrap" aria-label="{{ 'contacts.title'|trans }}">
-            <i class="fa-solid fa-address-book text-ink-faint mr-1.5" aria-hidden="true"></i>
+            <i class="sym sym-contacts text-ink-faint mr-1.5" aria-hidden="true"></i>
             <h1 class="text-base font-semibold text-ink truncate">{{ 'contacts.title'|trans }}</h1>
-            <span class="hidden @lg:inline text-xs text-ink-faint ml-1 whitespace-nowrap">{{ 'contacts.count'|trans({'%count%': total}) }}</span>
+            <span id="contacts-count" class="hidden @lg:inline text-xs text-ink-faint ml-1 whitespace-nowrap">{{ 'contacts.count'|trans({'%count%': total}) }}</span>
         </nav>
 
         {# The actions as one group, at the end.
@@ -38,15 +46,15 @@ or a book id).
            row, and none of them the calendar's. The words are in the labels. #}
         <div class="flex items-center gap-0.5 ml-auto shrink-0">
         <a href="{{ path('app_contacts_import') }}" class="{{ iconBtn }}" title="{{ 'contacts.import'|trans }}" aria-label="{{ 'contacts.import'|trans }}">
-            <i class="fa-solid fa-file-import text-sm" aria-hidden="true"></i>
+            <i class="sym sym-import text-sm" aria-hidden="true"></i>
         </a>
         {# A download, not a page: Turbo would fetch it into the pane's
            frame and find no frame in it. #}
         <a href="{{ path('app_contacts_export_vcf') }}" data-turbo="false" class="{{ iconBtn }}" title="{{ 'contacts.export_vcf'|trans }}" aria-label="{{ 'contacts.export_vcf'|trans }}">
-            <i class="fa-solid fa-file-export text-sm" aria-hidden="true"></i>
+            <i class="sym sym-export text-sm" aria-hidden="true"></i>
         </a>
         <a href="{{ path('app_contacts_new') }}" class="{{ iconBtn }} icon-btn-primary ml-1" title="{{ 'contacts.new'|trans }}" aria-label="{{ 'contacts.new'|trans }}">
-            <i class="fa-solid fa-plus text-xs" aria-hidden="true"></i>
+            <i class="sym sym-add text-xs" aria-hidden="true"></i>
         </a>
         {% include 'contacts/_pane_actions.html.twig' %}
         </div>
@@ -55,17 +63,23 @@ or a book id).
     {# The search, a strip of its own under the header at every width — see
        the header's comment above. #}
     <div class="px-4 @2xl:px-6 py-2 border-b border-line shrink-0">
-        <form method="get" action="{{ path('app_contacts_list') }}" class="relative w-full @2xl:max-w-sm" role="search">
+        <form method="get" action="{{ path('app_contacts_list') }}" class="relative w-full @2xl:max-w-sm" role="search"
+              data-turbo-frame="contacts-results" data-controller="ui--auto-submit" data-ui--auto-submit-delay-value="150">
             {% if tag %}<input type="hidden" name="tag" value="{{ tag }}">{% endif %}
             {% if book %}<input type="hidden" name="book" value="{{ book }}">{% endif %}
             <span class="sr-only">{{ 'contacts.search'|trans }}</span>
-            <i class="fa-solid fa-magnifying-glass absolute left-2.5 top-1/2 -translate-y-1/2 text-[11px] text-ink-faint pointer-events-none" aria-hidden="true"></i>
-            <input type="search" name="q" value="{{ q }}"
+            <i class="sym sym-search absolute left-2.5 top-1/2 -translate-y-1/2 text-[11px] text-ink-faint pointer-events-none" aria-hidden="true"></i>
+            <input type="search" name="q" value="{{ q }}" autocomplete="off"
+                   data-action="input->ui--auto-submit#submitSoon"
                    placeholder="{{ 'contacts.search_placeholder'|trans }}"
                    class="h-8 w-full rounded-lg border border-field-border bg-field pl-7 pr-2 text-sm text-ink placeholder:text-ink-faint focus:outline-none focus-visible:ring-2 focus-visible:ring-accent">
         </form>
     </div>
 
+    <turbo-frame id="contacts-results" data-controller="contacts--results" class="flex flex-col flex-1 min-h-0">
+    {% if 'contacts-results' == app.request.headers.get('Turbo-Frame') %}
+        <turbo-stream action="update" target="contacts-count"><template>{{ 'contacts.count'|trans({'%count%': total}) }}</template></turbo-stream>
+    {% endif %}
     {% set chipOn = 'bg-accent-soft text-accent border-accent' %}
     {% set chipOff = 'text-ink-muted border-line hover:bg-hover' %}
     {% set chipCls = 'shrink-0 h-7 px-2.5 inline-flex items-center gap-1.5 rounded-full text-xs font-medium border transition-colors' %}
@@ -74,15 +88,15 @@ or a book id).
             {# Where the contacts live: everywhere, plMail's own, or one synced
                book. Only shown once there is a synced book to tell apart. #}
             {% if books is not empty or sharedBooks is not empty %}
-                <a href="{{ path('app_contacts_list', { q: q, tag: tag }) }}" class="{{ chipCls }} {{ book == '' ? chipOn : chipOff }}" data-book-chip="">
+                <a href="{{ path('app_contacts_list', { q: q, tag: tag }) }}" data-turbo-frame="contacts-pane-frame" class="{{ chipCls }} {{ book == '' ? chipOn : chipOff }}" data-book-chip="">
                     {{ 'contacts.book_all'|trans }}
                 </a>
-                <a href="{{ path('app_contacts_list', { q: q, tag: tag, book: 'local' }) }}" class="{{ chipCls }} {{ book == 'local' ? chipOn : chipOff }}" data-book-chip="local">
-                    <i class="fa-solid fa-address-book text-[10px]" aria-hidden="true"></i>{{ 'contacts.book_local'|trans }}
+                <a href="{{ path('app_contacts_list', { q: q, tag: tag, book: 'local' }) }}" data-turbo-frame="contacts-pane-frame" class="{{ chipCls }} {{ book == 'local' ? chipOn : chipOff }}" data-book-chip="local">
+                    <i class="sym sym-contacts text-[10px]" aria-hidden="true"></i>{{ 'contacts.book_local'|trans }}
                 </a>
                 {% for b in books %}
-                    <a href="{{ path('app_contacts_list', { q: q, tag: tag, book: b.id }) }}" class="{{ chipCls }} {{ book == (b.id ~ '') ? chipOn : chipOff }}" data-book-chip="{{ b.id }}">
-                        <i class="fa-solid {{ b.isReadOnly ? 'fa-lock' : 'fa-cloud' }} text-[10px]" aria-hidden="true"></i>{{ b.name }}
+                    <a href="{{ path('app_contacts_list', { q: q, tag: tag, book: b.id }) }}" data-turbo-frame="contacts-pane-frame" class="{{ chipCls }} {{ book == (b.id ~ '') ? chipOn : chipOff }}" data-book-chip="{{ b.id }}">
+                        <i class="sym {{ b.isReadOnly ? 'sym-lock' : 'sym-cloud' }} text-[10px]" aria-hidden="true"></i>{{ b.name }}
                     </a>
                 {% endfor %}
                 {# Shared mailboxes' books (#1027), apart from the reader's own:
@@ -92,11 +106,11 @@ or a book id).
                     <span class="shrink-0 w-px h-5 bg-line mx-1" aria-hidden="true"></span>
                     <span class="shrink-0 text-[11px] font-semibold uppercase tracking-wider text-ink-faint mr-1" id="contacts-shared-books">{{ 'contacts.shared.section'|trans }}</span>
                     {% for entry in sharedBooks %}
-                        <a href="{{ path('app_contacts_list', { q: q, book: entry.book.id }) }}" class="{{ chipCls }} {{ book == (entry.book.id ~ '') ? chipOn : chipOff }}"
+                        <a href="{{ path('app_contacts_list', { q: q, book: entry.book.id }) }}" data-turbo-frame="contacts-pane-frame" class="{{ chipCls }} {{ book == (entry.book.id ~ '') ? chipOn : chipOff }}"
                            data-book-chip="{{ entry.book.id }}" data-contacts-shared-book="{{ entry.book.id }}"
                            title="{{ 'contacts.shared.from_mailbox'|trans({ '%mailbox%': entry.mailbox.displayAddress }) }}"
                            {% if book == (entry.book.id ~ '') %}aria-current="page"{% endif %}>
-                            <i class="fa-solid {{ entry.editable ? 'fa-users' : 'fa-lock' }} text-[10px]" {% if not entry.editable %}data-contacts-shared-locked aria-label="{{ 'contacts.shared.read_only'|trans }}"{% else %}aria-hidden="true"{% endif %}></i>{{ entry.book.name }}
+                            <i class="sym {{ entry.editable ? 'sym-people' : 'sym-lock' }} text-[10px]" {% if not entry.editable %}data-contacts-shared-locked aria-label="{{ 'contacts.shared.read_only'|trans }}"{% else %}aria-hidden="true"{% endif %}></i>{{ entry.book.name }}
                             <span class="text-[10px] text-ink-faint">{{ entry.mailbox.label }}</span>
                         </a>
                     {% endfor %}
@@ -104,11 +118,11 @@ or a book id).
                 {% if tags is not empty %}<span class="shrink-0 w-px h-5 bg-line mx-1" aria-hidden="true"></span>{% endif %}
             {% endif %}
             {% if tags is not empty %}
-                <a href="{{ path('app_contacts_list', { q: q, book: book }) }}" class="{{ chipCls }} {{ tag == '' ? chipOn : chipOff }}">
+                <a href="{{ path('app_contacts_list', { q: q, book: book }) }}" data-turbo-frame="contacts-pane-frame" class="{{ chipCls }} {{ tag == '' ? chipOn : chipOff }}">
                     {{ 'contacts.tag_all'|trans }}
                 </a>
                 {% for t in tags %}
-                    <a href="{{ path('app_contacts_list', { q: q, tag: t, book: book }) }}" class="{{ chipCls }} {{ tag == t ? chipOn : chipOff }}">
+                    <a href="{{ path('app_contacts_list', { q: q, tag: t, book: book }) }}" data-turbo-frame="contacts-pane-frame" class="{{ chipCls }} {{ tag == t ? chipOn : chipOff }}">
                         {{ t }}
                     </a>
                 {% endfor %}
@@ -118,24 +132,24 @@ or a book id).
 
     {% if shared and not shared.editable %}
         <p class="px-4 @2xl:px-6 pt-3 shrink-0 flex items-center gap-2 text-xs text-ink-faint" data-contacts-read-only>
-            <i class="fa-solid fa-lock text-[10px]" aria-hidden="true"></i>{{ 'contacts.shared.read_only'|trans }}
+            <i class="sym sym-lock text-[10px]" aria-hidden="true"></i>{{ 'contacts.shared.read_only'|trans }}
         </p>
     {% endif %}
 
     <div class="flex-1 overflow-y-auto p-4 @2xl:p-6">
         {% if contacts is empty %}
             <div class="h-full flex flex-col items-center justify-center gap-3 text-center py-16">
-                <i class="fa-solid fa-address-book text-4xl text-ink-faint" aria-hidden="true"></i>
+                <i class="sym sym-contacts text-4xl text-ink-faint" aria-hidden="true"></i>
                 <p class="text-sm text-ink-muted max-w-sm">
                     {{ q or tag or book ? 'contacts.empty_search'|trans : 'contacts.empty'|trans }}
                 </p>
                 {% if not (q or tag or book) %}
                     <div class="flex items-center gap-2">
                         <a href="{{ path('app_contacts_new') }}" class="{{ btnPrimary }}">
-                            <i class="fa-solid fa-plus text-xs" aria-hidden="true"></i>{{ 'contacts.new'|trans }}
+                            <i class="sym sym-add text-xs" aria-hidden="true"></i>{{ 'contacts.new'|trans }}
                         </a>
                         <a href="{{ path('app_contacts_import') }}" class="{{ btnGhost }}">
-                            <i class="fa-solid fa-file-import text-xs" aria-hidden="true"></i>{{ 'contacts.import'|trans }}
+                            <i class="sym sym-import text-xs" aria-hidden="true"></i>{{ 'contacts.import'|trans }}
                         </a>
                     </div>
                 {% endif %}
@@ -166,11 +180,11 @@ or a book id).
                            to send it (see docs/providers/carddav.md). #}
                         {% if contact.addressBook %}
                             {% set _pending = contact.syncState.isPending %}
-                            <i class="fa-solid {{ _pending ? 'fa-clock' : (contact_locked(contact) ? 'fa-lock' : 'fa-cloud') }} text-[10px] text-ink-faint shrink-0"
+                            <i class="sym {{ _pending ? 'sym-time' : (contact_locked(contact) ? 'sym-lock' : 'sym-cloud') }} text-[10px] text-ink-faint shrink-0"
                                title="{{ _pending ? 'contacts.pending'|trans : contact.addressBook.name }}"
                                aria-label="{{ _pending ? 'contacts.pending'|trans : contact.addressBook.name }}"></i>
                         {% endif %}
-                        <i class="fa-solid fa-chevron-right text-[10px] text-ink-faint shrink-0" aria-hidden="true"></i>
+                        <i class="sym sym-chevron-right text-[10px] text-ink-faint shrink-0" aria-hidden="true"></i>
                     </a>
                 {% endfor %}
             </div>
@@ -179,17 +193,18 @@ or a book id).
                 <div class="flex items-center justify-center gap-2 mt-6">
                     {% if page > 1 %}
                         <a href="{{ path('app_contacts_list', { q: q, tag: tag, book: book, page: page - 1 }) }}" class="{{ btnGhost }}">
-                            <i class="fa-solid fa-chevron-left text-xs" aria-hidden="true"></i>{{ 'contacts.prev'|trans }}
+                            <i class="sym sym-chevron-left text-xs" aria-hidden="true"></i>{{ 'contacts.prev'|trans }}
                         </a>
                     {% endif %}
                     <span class="text-xs text-ink-faint">{{ 'contacts.page'|trans({'%page%': page}) }}</span>
                     {% if hasNext %}
                         <a href="{{ path('app_contacts_list', { q: q, tag: tag, book: book, page: page + 1 }) }}" class="{{ btnGhost }}">
-                            {{ 'contacts.next'|trans }}<i class="fa-solid fa-chevron-right text-xs" aria-hidden="true"></i>
+                            {{ 'contacts.next'|trans }}<i class="sym sym-chevron-right text-xs" aria-hidden="true"></i>
                         </a>
                     {% endif %}
                 </div>
             {% endif %}
         {% endif %}
     </div>
+    </turbo-frame>
 {% endblock %}

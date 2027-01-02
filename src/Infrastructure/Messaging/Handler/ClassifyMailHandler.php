@@ -80,6 +80,16 @@ final readonly class ClassifyMailHandler
      */
     private const int BODY_BUDGET = 1200;
 
+    /**
+     * The longest wait message.ai_queue_ms can hold, a little under 25 days.
+     *
+     * A longer one made the flush fail with "value … is out of range for type
+     * integer", and the whole batch with it (#1292). Mail asked about again
+     * records no wait any more, so this is for a first question put that late,
+     * after the model host was away for example.
+     */
+    private const int MAX_QUEUE_MS = 2_147_483_647;
+
     // No MessageCategorizer and no ContactRepository any more. Both were here
     // to answer "did the deterministic cascade fall through?", which is the
     // question worthAsking() stopped needing to ask — see its docblock. The
@@ -170,8 +180,12 @@ final readonly class ClassifyMailHandler
 
             // To the second, because the column is: good enough to tell a
             // message that waited behind something from one that did not.
-            $queueMs = true === $held && null !== $heldAt
-                ? max(0, (int) round(($askedAt - $heldAt->getTimestamp()) * 1000))
+            //
+            // Only mail without an aiCategorisedAt counts as waiting since the
+            // hold. The hold's time stays on the row after a release, so for
+            // mail asked about again this would be the time since it was held.
+            $queueMs = null !== $heldAt && null === $mail->aiCategorisedAt
+                ? min(self::MAX_QUEUE_MS, max(0, (int) round(($askedAt - $heldAt->getTimestamp()) * 1000)))
                 : null;
 
             $result  = $this->ask($mail);
@@ -190,8 +204,12 @@ final readonly class ClassifyMailHandler
             // host could not be reached — see the docblock. Everything else
             // below still happens for such a message: the timings are worth
             // keeping, and held mail must still be released under the rules.
+            //
+            // The first answer's time is kept when mail is sorted again. The
+            // hold statistics compare it with the release, and a later one
+            // counted mail answered in time as shown before its answer (#1292).
             if (false === self::hostUnreachable($result)) {
-                $mail->aiCategorisedAt = new DateTimeImmutable();
+                $mail->aiCategorisedAt ??= new DateTimeImmutable();
             }
 
             $mail->aiCategory = $verdict;

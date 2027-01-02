@@ -664,6 +664,31 @@ test.describe("compose localization", () => {
         await expect(picker.locator(".emoji-menu[role='listbox'] [role='option']").first()).toBeVisible();
     });
 
+    // `pt_PT` is Symfony's spelling, `pt-PT` the page's, and the emoji data is
+    // filed under plain `pt` (#1349). "risonho" finds nothing in the English data.
+    test("the emoji picker searches in Portuguese in a Portuguese UI", async ({ page }) => {
+        await useLocale(page, "pt_PT");
+        await page.reload();
+        await expect(page.locator("html")).toHaveAttribute("lang", "pt-PT");
+
+        await page.goto("/mail/inbox");
+        await expect(page.getByRole("link", { name: /Caixa de entrada/ }).first()).toBeVisible();
+        await page.getByRole("link", { name: "Escrever", exact: true }).first().click();
+
+        const dock = page.locator(DOCK);
+        await expect(dock.locator("[data-compose--compose-target='toField'] .ts-control").first()).toBeVisible();
+        expect(await dock.innerText()).toContain("Nova mensagem");
+
+        await expect(
+            dock.locator("[data-compose--emoji-picker-data-source-value]").first(),
+        ).toHaveAttribute("data-compose--emoji-picker-data-source-value", /\/emoji\/pt\/data/);
+
+        await dock.locator("[data-compose-action='emoji'] button").first().click();
+        const picker = page.locator("emoji-picker");
+        await picker.locator("input.search").fill("risonho");
+        await expect(picker.locator(".emoji-menu[role='listbox'] [role='option']").first()).toBeVisible();
+    });
+
     test("the compose window is German in a German UI", async ({ page }) => {
         await useLocale(page, "de");
 

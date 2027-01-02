@@ -33,6 +33,9 @@ use App\Service\Mail\DraftPersister;
 use App\Service\Mail\MailChangeRecorder;
 use App\Service\Mail\MailSenderRegistry;
 use App\Service\Mail\RawMessageResolver;
+use App\Service\Mail\ThreadStatusUpdater;
+use App\Infrastructure\Messaging\Message\ApplyImapFlagsMessage;
+use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 use App\Tests\Support\Imap\ImapUidSequence;
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
@@ -268,7 +271,111 @@ final class SentCopyReconcilerTest extends KernelTestCase
         self::assertSame($reply->id, $claimed?->id, 'and the Sent copy still finds the row it belongs to');
     }
 
+    // ── mail deleted before its Sent copy was found (#1353) ───────────────
+
+    /**
+     * The report: answer a conversation, delete it, and the reply is still in
+     * Sent. The reply's row had no server address yet when the conversation
+     * went to the bin, so there was no copy to move; the Sent copy the next
+     * sync finds has to follow the row there.
+     */
+    public function testTheSentCopyOfADeletedConversationIsMovedToTheBin(): void
+    {
+        $original = $this->incoming('Erledigt', 'kunde@example.test');
+        $reply    = $this->sendReplyTo($original);
+
+        self::assertNull($reply->imapUid, 'the reply has no server address until the Sent folder is synced');
+
+        $this->trashConversation($original);
+
+        self::assertSame([], $this->trashJobsFor($reply), 'with no address there is nothing to move yet');
+
+        $this->reconciler->claim($this->sent, (string) $reply->messageId, 7001);
+        $this->em->flush();
+
+        self::assertSame(
+            [[[(int) $reply->id, (int) $this->sent->id, 7001]]],
+            $this->trashJobsFor($reply),
+            'the copy just found in Sent is moved to the bin',
+        );
+    }
+
+    /** A provider's own Sent copy, turning up after ours was claimed, goes too. */
+    public function testASecondSentCopyOfMailInTheBinIsMovedToTheBin(): void
+    {
+        $original = $this->incoming('Abgehakt', 'kunde@example.test');
+        $reply    = $this->sendReplyTo($original);
+
+        $this->reconciler->claim($this->sent, (string) $reply->messageId, 7101);
+        $this->em->flush();
+
+        $this->trashConversation($original);
+        $this->em->flush();
+
+        $this->reconciler->claim($this->sent, (string) $reply->messageId, 7102);
+        $this->em->flush();
+
+        self::assertContains(
+            [[(int) $reply->id, (int) $this->sent->id, 7102]],
+            $this->trashJobsFor($reply),
+        );
+    }
+
+    /** Mail nobody deleted keeps its Sent copy where it is. */
+    public function testTheSentCopyOfLiveMailStaysInSent(): void
+    {
+        $reply = $this->sendReplyTo($this->incoming('Offen', 'kunde@example.test'));
+
+        $this->reconciler->claim($this->sent, (string) $reply->messageId, 7201);
+        $this->em->flush();
+
+        self::assertSame([], $this->trashJobsFor($reply));
+    }
+
     // ── fixture ───────────────────────────────────────────────────────────
+
+    /** Delete the whole conversation, as the row's bin button does. */
+    private function trashConversation(Message $message): void
+    {
+        $thread = $message->thread;
+        self::assertNotNull($thread);
+
+        $this->em->refresh($thread);
+
+        self::getContainer()->get(ThreadStatusUpdater::class)->trash(array_values($thread->messages->toArray()));
+        $this->em->flush();
+    }
+
+    /**
+     * The copies of $message the IMAP trash jobs queued so far address.
+     *
+     * @return list<list<array{int, int, int}>>
+     */
+    private function trashJobsFor(Message $message): array
+    {
+        /** @var InMemoryTransport $transport */
+        $transport = self::getContainer()->get('messenger.transport.export');
+        $jobs      = [];
+
+        foreach ($transport->getSent() as $envelope) {
+            $job = $envelope->getMessage();
+
+            if (false === $job instanceof ApplyImapFlagsMessage || 'trash' !== $job->action) {
+                continue;
+            }
+
+            $copies = array_values(array_filter(
+                $job->copies,
+                static fn (array $copy): bool => $copy[0] === $message->id,
+            ));
+
+            if ([] !== $copies) {
+                $jobs[] = $copies;
+            }
+        }
+
+        return $jobs;
+    }
 
     /**
      * A reply written and sent the way the frontend does it: a draft through

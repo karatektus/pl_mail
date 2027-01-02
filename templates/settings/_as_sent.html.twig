@@ -39,7 +39,7 @@ Accepts:
                       placeholder:text-ink-faint focus:border-accent focus:outline-none">
         <button type="submit"
                 class="shrink-0 inline-flex items-center gap-2 px-3 h-9 rounded-lg text-sm font-medium border border-line text-ink hover:bg-hover transition-colors cursor-pointer">
-            <i class="fa-solid fa-plus text-xs" aria-hidden="true"></i>
+            <i class="sym sym-add text-xs" aria-hidden="true"></i>
             {{ 'settings.images.senders.add'|trans }}
         </button>
     </form>
@@ -47,28 +47,12 @@ Accepts:
     {% if entries is empty %}
         <p class="text-[11px] text-ink-faint italic">{{ 'settings.as_sent.empty'|trans }}</p>
     {% else %}
-        <ul class="divide-y divide-line rounded-lg border border-line">
-            {% for entry in entries %}
-                <li class="flex items-center gap-3 px-3 py-2" data-testid="as-sent-entry">
-                    <i class="fa-solid {{ entry.isDomain ? 'fa-globe' : (entry.isPattern ? 'fa-asterisk' : 'fa-at') }} text-ink-faint text-xs shrink-0" aria-hidden="true"></i>
-                    <span class="flex-1 min-w-0 truncate text-sm text-ink" title="{{ entry.address }}">
-                        {% if entry.isDomain %}
-                            {{ 'settings.images.senders.domain'|trans({'%domain%': entry.address|slice(2)}) }}
-                        {% else %}
-                            {{ entry.address }}
-                        {% endif %}
-                    </span>
-                    <form method="post" action="{{ path('app_settings_as_sent_remove', {id: entry.id}) }}" class="shrink-0">
-                        <input type="hidden" name="_token" value="{{ csrf_token('settings-as-sent-remove' ~ entry.id) }}">
-                        <button type="submit"
-                                aria-label="{{ 'settings.images.senders.remove'|trans({'%entry%': entry.address}) }}"
-                                data-tooltip="{{ 'settings.images.senders.remove'|trans({'%entry%': entry.address}) }}"
-                                class="w-7 h-7 inline-flex items-center justify-center rounded-md text-ink-faint hover:text-red-400 hover:bg-hover transition-colors cursor-pointer">
-                            <i class="fa-solid fa-xmark text-xs" aria-hidden="true"></i>
-                        </button>
-                    </form>
-                </li>
-            {% endfor %}
-        </ul>
+        {% include 'settings/_sender_list.html.twig' with {
+            entries:     entries,
+            purpose:     'as_sent',
+            removeRoute: 'app_settings_as_sent_remove',
+            removeToken: 'settings-as-sent-remove',
+            testid:      'as-sent-entry',
+        } only %}
     {% endif %}
 </div>

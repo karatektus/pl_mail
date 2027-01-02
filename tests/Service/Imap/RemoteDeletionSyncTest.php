@@ -196,6 +196,45 @@ final class RemoteDeletionSyncTest extends KernelTestCase
     }
 
     /**
+     * A folder the server has stopped listing does not hold the coverage back.
+     *
+     * Nothing sweeps such a folder any more, so its last sweep stays where it
+     * was for the day MailboxSyncer waits before removing it. Counted, that
+     * one stale time held back every deletion in the account: a folder deleted
+     * in another client kept mail deleted from INBOX in plMail for a day
+     * (#1356). The first reap is the contrast, with the folder still listed.
+     */
+    public function testAFolderTheServerNoLongerListsDoesNotHoldBackDeletions(): void
+    {
+        $message = $this->incoming('Rechnung', $this->inbox, 6);
+        $rowId   = (int) $message->id;
+
+        // Every folder listed; Archive's last sweep is the 10:00 pass.
+        $this->sweepAll(vanishing: [], now: '2026-08-11 09:00:00');
+
+        // The message goes missing from INBOX at 11:00, and the folders that
+        // are still polled are listed again an hour later.
+        foreach (['2026-08-11 11:00:00', '2026-08-11 12:00:00'] as $now) {
+            $this->sweep($this->inbox, [], now: $now);
+            $this->sweep($this->trash, [], now: $now);
+        }
+
+        self::assertSame(0, $this->reap(server: []), 'Archive, still listed, has not been looked in since 11:00');
+        self::assertNotNull($this->messages->find($rowId));
+
+        // The server stops listing Archive, so it is no longer polled.
+        $archive = $this->em->find(Mailbox::class, $this->archive->id);
+        self::assertNotNull($archive);
+
+        $archive->missingSince = new DateTimeImmutable('2026-08-11 10:30:00');
+        $archive->missingSyncs = 1;
+        $this->em->flush();
+
+        self::assertSame(1, $this->reap(server: []), 'the folders the server still lists have all been looked in');
+        self::assertNull($this->messages->find($rowId), 'the row goes without waiting for Archive to be removed');
+    }
+
+    /**
      * The last word before a delete is the server's, and "I could not tell" is
      * not that word. This is the v0.0.25 discipline applied to the one
      * operation that cannot be undone by the next poll.

@@ -52,7 +52,7 @@ final readonly class ImapMailboxImporter
     /** Messages to a page. MessageSyncer writes a page in one transaction. */
     public const int PAGE_SIZE = 50;
 
-    /** Tries at a page that keeps holding something back before it is passed. */
+    /** Tries at a page that keeps holding something back, or at a plan, before it is passed. */
     public const int MAX_PAGE_ATTEMPTS = 5;
 
     public function __construct(
@@ -83,7 +83,7 @@ final readonly class ImapMailboxImporter
         }
 
         // Met here before any sync got to it — a folder created a moment ago.
-        if (null === $mailbox->importFloorUid && false === $this->plan->begin($mailbox, $session)) {
+        if (null === $mailbox->importFloorUid && false === $this->plan->begin($mailbox, $session) && false === $this->withoutPlan($mailbox)) {
             return ImapImportOutcome::Waiting;
         }
 
@@ -250,6 +250,30 @@ final readonly class ImapMailboxImporter
         }
 
         return ImapImportOutcome::More;
+    }
+
+    /**
+     * Count another try at planning, or plan from the mark after all.
+     *
+     * A few tries first, because a folder the server will not open just now
+     * may open in a minute and get the real plan: new mail from the top, the
+     * history newest first. After those it is planned from lastSeenUid (see
+     * ImapImportPlan::fromTheMark()). Without a limit the folder stayed on the
+     * importer's list and was asked again every minute, for good (#1369).
+     *
+     * @return bool whether the folder is planned now
+     */
+    private function withoutPlan(Mailbox $mailbox): bool
+    {
+        if (++$mailbox->importPageAttempts < self::MAX_PAGE_ATTEMPTS) {
+            $this->em->flush();
+
+            return false;
+        }
+
+        $this->plan->fromTheMark($mailbox);
+
+        return true;
     }
 
     private function finish(Mailbox $mailbox): void

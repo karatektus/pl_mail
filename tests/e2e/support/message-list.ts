@@ -17,6 +17,7 @@ import { ajaxPost } from "./config";
 export const LIST_DEFAULTS = {
     layout: "fit",
     preview: "one",
+    listDensity: "",
     attachments: "icon",
     labels: "line",
     sender: "everyone",

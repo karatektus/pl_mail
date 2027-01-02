@@ -257,7 +257,10 @@ final readonly class MailListQuery
     }
 
     /**
-     * How many rows the list has, for the pager. COUNT(DISTINCT) for
+     * How many rows the list has, counted from the list. The repositories'
+     * totals come from the stored counters instead (MailCountRepository,
+     * #961); this is what MailCountTest holds those to, and what the lists
+     * no counter covers still use. COUNT(DISTINCT) for
      * conversations, whose label join is to-many and would count a
      * conversation once per label of the role; an email list has no to-many
      * join, so a plain count is right.
@@ -269,44 +272,6 @@ final readonly class MailListQuery
             ->distinct(false)
             ->getQuery()
             ->getSingleScalarResult();
-    }
-
-    /**
-     * Emails per tab of an inbox list, and how many of them are unread — the
-     * tab strip's numbers in the email view. The tab is the conversation's
-     * (narrowToCategory()), so the emails are grouped by its columns and
-     * folded the way the conversation counts are
-     * (MessageThreadListCriteria::foldByTab()).
-     *
-     * Email level only. The conversation strip has its own grouped read
-     * (MessageThreadRepository::countTabsForUnifiedInbox()), which tests the
-     * Inbox label with EXISTS so a plain SUM is right there; over this
-     * builder's label join, a conversation wearing two Inbox labels would be
-     * counted twice in the unread sum.
-     *
-     * @return array{threads: array<string, int>, unread: array<string, int>}
-     */
-    public function countEmailTabs(QueryBuilder $qb, UserInterface $user): array
-    {
-        $qb->select(
-            't.category AS category',
-            'IDENTITY(t.userCategory) AS userCategory',
-            'COUNT(m.id) AS threadCount',
-            'SUM(CASE WHEN m.seenAt IS NULL THEN 1 ELSE 0 END) AS unreadCount',
-        )
-            ->groupBy('t.category')
-            ->addGroupBy('t.userCategory');
-
-        MessageThreadListCriteria::selectTabCategory($qb);
-
-        $rows = $qb->getQuery()->getResult();
-
-        $absorbed = MessageThreadListCriteria::switchedOffBy($user);
-
-        return [
-            'threads' => MessageThreadListCriteria::foldByTab($rows, 'threadCount', $absorbed),
-            'unread'  => array_filter(MessageThreadListCriteria::foldByTab($rows, 'unreadCount', $absorbed), static fn (int $count): bool => $count > 0),
-        ];
     }
 
     // ── the conditions, each in its two forms ────────────────────────────
@@ -368,10 +333,14 @@ final readonly class MailListQuery
     }
 
     /**
-     * Filed under a system role. A conversation by its labels, which are its
-     * emails' together — joined, as every conversation list always has, which
-     * is what makes those lists DISTINCT. An email by its own labels, asked
-     * by label ids: one row per email, and nothing to de-duplicate.
+     * Filed under a system role: a conversation by its labels, which are its
+     * emails' together, an email by its own. Asked by label ids at both
+     * levels, so there is one row per conversation or email and nothing to
+     * de-duplicate.
+     *
+     * Conversations used to be joined to their labels, which made the list
+     * DISTINCT: Postgres sorted every conversation of the folder on all its
+     * columns, on disk past work_mem, before it could take the first page.
      *
      * By the ids of the role's labels, read first (roleLabelIds()), rather
      * than `EXISTS (SELECT … FROM Label roleLabel WHERE roleLabel MEMBER OF
@@ -387,15 +356,6 @@ final readonly class MailListQuery
      */
     private function withRole(QueryBuilder $qb, ListLevel $level, LabelRole $role): void
     {
-        if (ListLevel::Conversation === $level) {
-            $qb->join('t.labels', 'l')
-                ->andWhere('l.role = :role')
-                ->setParameter('role', $role)
-                ->distinct();
-
-            return;
-        }
-
         $ids = $this->roleLabelIds([$role]);
 
         if ([] === $ids) {
@@ -404,7 +364,7 @@ final readonly class MailListQuery
             return;
         }
 
-        $qb->andWhere(':roleLabels MEMBER OF m.labels')
+        $qb->andWhere(sprintf(':roleLabels MEMBER OF %s.labels', self::root($level)))
             ->setParameter('roleLabels', $ids, ArrayParameterType::INTEGER);
     }
 
@@ -456,9 +416,10 @@ final readonly class MailListQuery
     }
 
     /**
-     * The ids of every label filed under these roles, for the email-level
-     * filters (withRole()). Every reader's, not the list owner's: a label row
-     * is tested against an email's own labels, so another reader's Inbox can
+     * The ids of every label filed under these roles, for the filters by role
+     * (withRole(), and the tab counts in MessageThreadRepository). Every
+     * reader's, not the list owner's: a label row is tested against the
+     * conversation's or email's own labels, so another reader's Inbox can
      * never match, and the condition stays exactly the old role test. A few
      * rows per reader, read for each list built: kept across requests, the
      * ids would miss the Inbox label of an account added since.
@@ -467,7 +428,7 @@ final readonly class MailListQuery
      *
      * @return list<int>
      */
-    private function roleLabelIds(array $roles): array
+    public function roleLabelIds(array $roles): array
     {
         return array_map('intval', $this->em->createQueryBuilder()
             ->select('label.id')

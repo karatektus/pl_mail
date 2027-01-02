@@ -539,6 +539,82 @@ final class ClassificationHoldFlowTest extends KernelTestCase
     }
 
     /**
+     * "Sort recent mail again" asks about mail that has had its answer. Such
+     * mail did not wait in the queue since it was held, and for mail held more
+     * than 24.8 days ago the number did not fit the column (#1292).
+     */
+    public function testMailAskedAboutAgainRecordsNoQueueTime(): void
+    {
+        $this->assistantSorts();
+        $this->importFinished();
+
+        $message = $this->message('again', '-26 days');
+        $message->categoryHeldAt     = new DateTimeImmutable('-26 days');
+        $message->categoryReleasedAt = new DateTimeImmutable('-26 days +5 seconds');
+        $message->aiCategorisedAt    = new DateTimeImmutable('-26 days +5 seconds');
+        $message->aiQueueMs          = 1200;
+        $this->em->flush();
+
+        $this->handlerWithAModelThatSays('promotions')(new ClassifyMailMessage([(int) $message->id], force: true));
+
+        $this->em->refresh($message);
+
+        self::assertSame(MessageCategory::Promotions, $message->aiCategory);
+        self::assertNull($message->aiQueueMs);
+        self::assertNotNull($message->aiCallMs);
+    }
+
+    /**
+     * Sorting again kept the time of the new answer, which is always later than
+     * the release, so mail answered in time was counted as shown before its
+     * answer (#1292).
+     */
+    public function testMailAskedAboutAgainStillCountsAsAnsweredInTime(): void
+    {
+        $this->assistantSorts();
+        $this->importFinished();
+
+        $heldAt     = new DateTimeImmutable('-10 minutes');
+        $answeredAt = $heldAt->modify('+2 seconds');
+
+        $message = $this->message('in-time', '-10 minutes');
+        $message->categoryHeldAt     = $heldAt;
+        $message->categoryReleasedAt = $answeredAt;
+        $message->aiCategorisedAt    = $answeredAt;
+        $this->em->flush();
+
+        $this->handlerWithAModelThatSays('promotions')(new ClassifyMailMessage([(int) $message->id], force: true));
+
+        $this->em->refresh($message);
+
+        self::assertSame(MessageCategory::Promotions, $message->aiCategory);
+        self::assertSame($answeredAt->getTimestamp(), $message->aiCategorisedAt?->getTimestamp());
+
+        $stats = self::getContainer()->get(MessageAiRepository::class)->holdDelayStats(new DateTimeImmutable('-1 hour'));
+
+        self::assertSame(1, $stats['held']);
+        self::assertSame(0, $stats['timedOut']);
+    }
+
+    /** A first question put after more than 24.8 days records the longest wait the column holds (#1292). */
+    public function testAWaitTooLongForTheColumnIsRecordedAsTheLongestItHolds(): void
+    {
+        $this->assistantSorts();
+        $this->importFinished();
+
+        $message = $this->message('unasked', '-26 days');
+        $message->categoryHeldAt = new DateTimeImmutable('-26 days');
+        $this->em->flush();
+
+        $this->handlerWithAModelThatSays('promotions')(new ClassifyMailMessage([(int) $message->id]));
+
+        $this->em->refresh($message);
+
+        self::assertSame(MessageCategory::Promotions, $message->aiCategory);
+        self::assertSame(2_147_483_647, $message->aiQueueMs);
+    }
+
+    /**
      * Mail that was never held is shown in the rules' tab when it arrives, and
      * the assistant's answer can move it afterwards. That move was recorded
      * for the change log and the badges, but no sync event went out, and an

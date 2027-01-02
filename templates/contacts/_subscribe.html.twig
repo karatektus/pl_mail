@@ -31,7 +31,7 @@ Variables:
 
             {% if error is not null %}
                 <div role="alert" class="flex items-start gap-2.5 rounded-lg alert-danger px-3.5 py-3 text-sm text-danger">
-                    <i class="fa-solid fa-circle-exclamation mt-0.5 shrink-0" aria-hidden="true"></i>
+                    <i class="sym sym-error mt-0.5 shrink-0" aria-hidden="true"></i>
                     <p class="leading-snug">{{ error }}</p>
                 </div>
 
@@ -65,7 +65,7 @@ Variables:
 
                                     {% if offer.remote.isReadOnly %}
                                         <span class="inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-medium bg-zinc-500/10 text-ink-muted">
-                                            <i class="fa-solid fa-lock mr-1 text-[8px]" aria-hidden="true"></i>
+                                            <i class="sym sym-lock mr-1 text-[8px]" aria-hidden="true"></i>
                                             {{ 'settings.contacts.read_only'|trans }}
                                         </span>
                                     {% endif %}
@@ -86,7 +86,7 @@ Variables:
                 </ul>
 
                 <p class="text-[11px] text-ink-faint leading-snug">
-                    <i class="fa-solid fa-circle-info mr-1" aria-hidden="true"></i>
+                    <i class="sym sym-info mr-1" aria-hidden="true"></i>
                     {{ 'settings.contacts.subscribe.unsubscribe_note'|trans }}
                 </p>
             {% endif %}

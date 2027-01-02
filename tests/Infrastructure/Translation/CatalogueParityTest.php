@@ -39,6 +39,8 @@ final class CatalogueParityTest extends TestCase
         yield 'ja' => ['ja'];
         yield 'ko' => ['ko'];
         yield 'nl' => ['nl'];
+        yield 'pt_PT' => ['pt_PT'];
+        yield 'ru' => ['ru'];
         yield 'en_PI' => ['en_PI'];
     }
 
@@ -82,7 +84,11 @@ final class CatalogueParityTest extends TestCase
                 continue; // a missing key is the other test's to report
             }
 
-            if (self::placeholders($message) !== self::placeholders($other[$key])) {
+            // A plural repeats its placeholders once per form, and a language with more forms
+            // than English (Russian has three) repeats them more often: there only the set counts.
+            $plural = str_contains($message, '|');
+
+            if (self::placeholders($message, $plural) !== self::placeholders($other[$key], $plural)) {
                 $broken[] = $key;
             }
         }
@@ -108,14 +114,19 @@ final class CatalogueParityTest extends TestCase
      * The placeholders a message is filled in through, sorted, so a translation
      * may put them in any order its grammar wants: `%name%` (Symfony),
      * `{{ name }}` (validator constraints) and `{ name }` (filled in by the
-     * Stimulus controllers).
+     * Stimulus controllers). With $asSet each one is listed once.
      *
      * @return list<string>
      */
-    private static function placeholders(string $message): array
+    private static function placeholders(string $message, bool $asSet): array
     {
         preg_match_all('/%\w+%|\{\{\s*\w+\s*\}\}|\{\s*\w+\s*\}/', $message, $matches);
         $found = array_map(static fn (string $p): string => (string) preg_replace('/\s+/', '', $p), $matches[0]);
+
+        if ($asSet) {
+            $found = array_values(array_unique($found));
+        }
+
         sort($found);
 
         return $found;

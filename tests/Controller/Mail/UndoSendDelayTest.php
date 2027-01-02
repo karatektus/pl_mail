@@ -63,6 +63,24 @@ final class UndoSendDelayTest extends WebTestCase
         self::assertSame('8000', $this->toastDuration($client));
     }
 
+    /**
+     * Hovering a toast stops its clock, but not the queue's. A "Sending…" that
+     * waited for the pointer would offer an Undo for a mail already gone.
+     */
+    public function testTheSendingToastDoesNotPauseUnderThePointer(): void
+    {
+        $client  = static::createClient();
+        $user    = $this->boot($client);
+        $account = $this->account($user);
+
+        $this->send($client, $account);
+
+        $toast = $this->streamed($client)->filter('[data-ui--toast-pausable-value]');
+
+        self::assertCount(1, $toast);
+        self::assertSame('false', $toast->attr('data-ui--toast-pausable-value'));
+    }
+
     public function testALongerChoiceHoldsLongerAndOffersUndoTwoSecondsLess(): void
     {
         $client  = static::createClient();

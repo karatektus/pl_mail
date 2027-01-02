@@ -13,6 +13,7 @@ use App\Domain\Enum\Mail\MessagePriority;
 use App\Domain\Helper\AddressHelper;
 use App\Domain\Helper\AttachmentStorageHelper;
 use App\Domain\DTO\Mail\ImapCopyIdentity;
+use App\Domain\Helper\MailDateHelper;
 use App\Domain\Helper\MessageIdHelper;
 use App\Domain\Helper\MessageParser;
 use App\Domain\Helper\RepeatedHeaderHelper;
@@ -805,7 +806,8 @@ class MessageSyncer
         ]);
 
         return MessageParser::parse(rtrim($header, "\r\n") . "\r\n\r\n" . $body)
-            ->withEnvelope($uid, $parsed->flags);
+            ->withEnvelope($uid, $parsed->flags)
+            ->withArrival($parsed->arrivedAt);
     }
 
     /**
@@ -854,17 +856,19 @@ class MessageSyncer
     }
 
     /**
-     * When the message arrived, or now — never the epoch.
+     * When the message was written, or now — never the epoch.
      *
      * A message with a sender and a Message-ID but no Date header is real mail
      * and has to be stored; dating it 1970 would sort it to the bottom of every
      * list forever and make it look like the ghosts this class now refuses.
-     * Ingest time is the honest approximation, and it is what Gmail's builder
-     * already falls back to.
+     * Before now come its Received header and the server's arrival time, in
+     * the order MailDateHelper::dateOf() gives (#1320): ingest time used to
+     * come straight after the Date header, and an import of an old mailbox
+     * filed every sent copy without a Date under the day of the import.
      */
     private function receivedAtOf(ParsedMessage $parsed): DateTimeImmutable
     {
-        return self::dateFromHeader($parsed->date, new DateTimeImmutable());
+        return MailDateHelper::dateOf($parsed, new DateTimeImmutable());
     }
 
     /**
@@ -874,23 +878,14 @@ class MessageSyncer
      * Absent and unreadable are the same answer here: MessageParser reads a
      * Date it cannot parse as no date, and a message is never dated by a
      * header that said nothing. Nor by one that said 1970 or before: a date at
-     * or below the epoch is a mailer's zero, not when the mail was written.
+     * or below the epoch is a mailer's zero, not when the mail was written —
+     * MailDateHelper::usable(), the test every candidate date passes.
      *
      * Public and static so the rule can be tested on its own.
      */
     public static function dateFromHeader(?\DateTimeInterface $date, DateTimeImmutable $fallback): DateTimeImmutable
     {
-        if (null === $date) {
-            return $fallback;
-        }
-
-        $parsed = self::toUtc($date);
-
-        if ($parsed->getTimestamp() <= 0) {
-            return $fallback;
-        }
-
-        return $parsed;
+        return MailDateHelper::usable($date) ?? $fallback;
     }
 
     /**

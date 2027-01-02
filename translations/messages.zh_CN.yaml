@@ -137,6 +137,23 @@ account:
         smtp: SMTP
     updated: 账户已更新
 admin:
+    default_look:
+        heading: '默认外观'
+        intro: '新账户的初始外观：主题、颜色、背景、邮件列表和 CSS。之后每个人都可以自行更改。已有账户保持原有外观；在“设置 → 外观”中恢复默认即可换成此外观，但不包括邮件列表和 CSS。'
+        state:
+            set: '新账户使用此处保存的外观。'
+            none: '新账户使用 plMail 自带的外观。'
+        use_mine: '使用我的外观'
+        replace_confirm: '要用您的外观替换默认外观（包括其 CSS）吗？'
+        forget: '恢复为 plMail 自带外观'
+        forget_confirm: '要移除默认外观及其 CSS 吗？'
+        saved:
+            mine: '已保存。新账户将使用您的外观。'
+            forget: '新账户重新使用 plMail 自带的外观。'
+            css: 'CSS 已保存。新账户将使用它。'
+        css:
+            heading: '新账户的 CSS'
+            intro: '会复制到每个新账户的“设置 → 自定义 CSS”中。“使用我的外观”会把您自己的 CSS 放到这里。'
     mailboxes:
         key:
             heading: '加密密钥'
@@ -609,6 +626,12 @@ admin:
                 explanation: >-
                     管理 → 性能显示邮件到达的延迟，从提供商接收邮件的时刻开始计算。在记录该时刻之前存储的邮件没有这个时间。此任务从邮件头中为最近一周的邮件读取该时间，这也是面板回看的范围。更新后也会自动运行。
                 summary: '为性能面板计算最近一周的到达时间'
+            message_dates:
+                explanation: >-
+                    部分 IMAP 和 POP3 邮件被标记为 plMail 获取它们的日期，或错误的年份：没有 Date 头的邮件（例如已发送的副本），或 Date 头格式不常见的邮件，如“Tue Dec  6 07:13:28 2011”或“Pacific Daylight Time”。导入旧邮箱后，这些邮件会排在列表顶部。
+
+                    此操作会重新读取每封此类邮件的已存原件，并根据其 Date 或 Received 头重新确定日期。若两者都无法确定日期，则向 IMAP 服务器询问邮件的到达时间。Date 头格式正常的邮件不会被读取。
+                summary: '为 Date 头缺失或格式不常见的邮件重新确定日期'
             misfiled_bodies_v2:
                 explanation: >-
                     有些邮件的正文被存储为名为 "09704cea" 之类的附件，因此打开时是空白的，只有一个附件标签。
@@ -666,6 +689,10 @@ admin:
                 explanation: >-
                     样式表中的屏幕尺寸规则没有写空格（压缩过的新闻邮件模板常这样写）的 HTML 邮件，在所有屏幕上都以手机布局显示：出现了仅供手机使用的按钮，本应并排的卡片被全宽堆叠，部分标题每行只显示一个字母。此任务会用修正后的规则重新清理这些邮件的显示副本。
                 summary: '恢复以手机布局显示的 HTML 邮件的桌面布局'
+            safe_html_narrow_screen_media:
+                explanation: >-
+                    为桌面屏幕编写、并自带在手机上切换为单栏规则的 HTML 邮件，在为显示而清理时丢失了这些规则，因此在手机或较窄的阅读窗格中仍以桌面宽度显示。此任务用修正后的规则重新清理这些邮件的显示副本，使它们切换到手机布局。
+                summary: '让 HTML 邮件在窄屏上切换到手机布局'
             safe_html_table_links:
                 explanation: >-
                     在整个表格是一个链接的 HTML 邮件中，链接可能变为空。此任务用修正后的规则重新清理这些邮件的显示副本。
@@ -1179,6 +1206,7 @@ admin:
         page: 页码
         refresh: 刷新
     nav:
+        default_look: '默认外观'
         mailboxes: '邮箱'
         group:
             admin: '管理'
@@ -1451,6 +1479,7 @@ admin:
         label: '搜索管理'
         placeholder: '查找页面…'
         keywords:
+            default_look: '主题 外观 css 新账户 设计 品牌'
             mailboxes: '共享邮箱 团队 访问 成员 权限 阅读 整理 发送 代表 管理'
             groups: '团队 部门 成员 人员 SSO 声明'
             policies: '策略 限制 锁定 功能 权限 允许 禁止 oauth 邮箱 上限 policies'
@@ -1869,12 +1898,23 @@ attachment:
         text_label: '要放置的文本，例如日期'
         today: '今天的日期'
     preview:
+        archive_empty: '此压缩包为空。'
+        archive_encrypted: '受密码保护'
+        archive_modified: '修改时间'
+        archive_name: '名称'
+        archive_size: '大小'
+        archive_summary: '%count% 个文件，%size%|%count% 个文件，%size%'
+        archive_summary_partial: '至少 %count% 个文件，%size%|至少 %count% 个文件，%size%'
+        document_empty: '此文档为空。'
+        document_failed: '无法在此显示该文件。你仍可下载它。'
+        document_truncated: '仅显示开头部分。下载文件以查看全部内容。'
         download: 下载
         download_unlocked: '下载解锁版本'
         failed: '无法打开此 PDF。你仍可下载它。'
         fill_window: '填满窗口'
         loading: 正在打开…
         media_failed: "无法在此显示该文件。你仍可下载它。"
+        notes: '备注'
         password:
             cancel: "取消"
             declined: "此 PDF 受密码保护。你仍可下载它。"
@@ -1882,6 +1922,10 @@ attachment:
             open: "打开"
             prompt: "此 PDF 受密码保护——输入密码即可在此阅读。"
             wrong: "此密码无法打开它，请重试。"
+        sheet_empty: '此工作表为空。'
+        sheets: '工作表'
+        slide: '幻灯片 %number%'
+        slide_empty: '此幻灯片上没有文字。'
         untitled: 附件
         zoom_in: 放大
         zoom_out: 缩小
@@ -2692,6 +2736,7 @@ compose:
         cancel: 继续编辑
         continue: 仍要发送
         title: 发送此邮件？
+    quote_lines: 引用
     read_receipt: 请求已读回执
     recipient_required: 发送前请至少添加一位收件人。
     redo: 重做
@@ -3881,6 +3926,9 @@ message:
             original_from: '原文 · %source%'
             translation: '%language% · AI'
         tag: 'AI 翻译'
+    zoom:
+        actual: '实际大小'
+        fit: '适应宽度'
 mercure:
     status:
         connected: '实时更新已启用'
@@ -4131,6 +4179,21 @@ session:
         sign_in_new_tab: '在新标签页中登录'
         reload: '刷新此页面'
 settings:
+    custom_css:
+        heading: '自定义 CSS'
+        subheading: '您自己的 CSS，加在 plMail 的样式之后。只有您能看到效果。'
+        warning: '请只粘贴您信任的 CSS：它可能隐藏或伪装 plMail 的某些部分。本页面始终不应用该 CSS，因此您随时可以回到这里（/settings/custom-css）将其移除。'
+        save: '保存'
+        saved: '已保存。打开其他任意页面即可查看效果。'
+        copy_for_ai: '复制给 AI'
+        copied: '已复制。请粘贴到 AI 中，并在末尾写下您想要的改动。'
+        ai_hint: '“复制给 AI”会复制 AI 编写此 CSS 所需的内容：规则、您的颜色和设置、上方的 CSS，以及指向 GitHub 上 plMail 代码的链接。AI 需要能够打开链接。其中不含您的邮件或账户中的任何内容。'
+        insert_default: '插入此服务器的默认 CSS'
+        copy_by_hand: '浏览器不允许复制。请从这里复制文本：'
+        error:
+            too_long: '内容过长，上限为 64 KB。'
+            not_text: '这不是纯文本。'
+            loads: '此处的 CSS 不能加载任何内容。请删除 @import 和 url()，url(data:…) 除外。'
     synced_only:
         turn_on: "开启"
         turn_off: "关闭"
@@ -4499,7 +4562,7 @@ settings:
             icon: '回形针'
             label: '附件'
         avatars:
-            hint: '显示发件人姓名首字母的彩色圆圈。关闭后会变为普通圆圈而非消失，因为它同时也是该行的复选框。'
+            hint: '显示发件人姓名首字母的彩色圆圈。关闭后会变为小方形复选框。'
             label: '发件人圆形头像'
         content:
             heading: '内容'
@@ -4522,6 +4585,9 @@ settings:
             inline: '主题前'
             label: '标签'
             line: '单独一行'
+        density:
+            hint: '每行留出的空间。“跟随”使用外观中设置的密度。'
+            label: '显示密度'
         layout:
             fit: '放得下时'
             heading: '布局'
@@ -4543,7 +4609,7 @@ settings:
                 phone: '手机'
                 wide: '宽'
         preview_lines:
-            hint: '分行显示时显示多少邮件内容。单行时始终显示在主题之后。'
+            hint: '一行显示多少邮件内容。单行时显示在主题之后，选择两行时会换行一次。'
             inline: '主题之后'
             label: '摘要'
             none: '无'
@@ -4633,8 +4699,10 @@ settings:
             comfortable: '宽松'
             compact: '紧凑'
             cosy: '适中'
+            dense: '密集'
             follow: '跟随'
             heading: '密度'
+            list_elsewhere: '邮件列表有单独的设置：'
             subheading: '每行占用的空间。可以统一设置，也可以为各面板单独设置。'
             surface:
                 list: '邮件列表'
@@ -4755,8 +4823,18 @@ settings:
             subheading: '整个界面的配色方案。'
             system: '跟随系统'
         typography:
+            custom:
+                error_missing: '没有收到文件。请选择一个字体文件后重试。'
+                error_size: '这个字体超过 10 MB。即使是包含中文、日文和韩文的字体通常也更小；请试试 WOFF2 版本。'
+                error_type: '这个文件不是 plMail 能使用的字体。它必须是单个 WOFF2、WOFF、TTF 或 OTF 字体，而不是字体集合。'
+                help: '你自己的界面字体文件：WOFF2、WOFF、TTF 或 OTF，最大 10 MB。只有你会从这台服务器收到它。手机应用会继续使用之前选择的字体。'
+                name: '自定义'
+                remove: '删除自定义字体'
+                replace: '替换自定义字体'
+                upload: '上传字体…'
             family: '字体'
             font:
+                google_sans: 'Google Sans'
                 grotesk: '无衬线'
                 monospace: '等宽'
                 serif: '衬线'
@@ -5435,6 +5513,7 @@ settings:
             add_label: '添加发件人'
             clear: '全部移除'
             clear_confirm: '{1}不再始终显示此发件人的图片？|]1,Inf[不再始终显示这 %count% 个发件人的图片？'
+            count: '{1}%count% 个发件人|]1,Inf[%count% 个发件人'
             domain: '%domain% 的所有人'
             empty: '暂无。邮件上的“始终显示来自……的图片”按钮会将其发件人添加到这里。'
             heading: '始终显示其图片的发件人'
@@ -5580,6 +5659,7 @@ settings:
         show_hint: '关闭后，更新完成时不会自动打开任何内容，顶栏的 ? 也不会显示圆点。仍可通过 ? → 更新内容查看。'
         subheading: 'plMail 更新后向你显示的内容。'
     nav:
+        custom_css: '自定义 CSS'
         accounts: "账户"
         ai: '助手'
         aliases: '别名'
@@ -5629,6 +5709,7 @@ settings:
         hint_open: "打开"
         keyword: "关键词"
         keywords:
+            custom_css: 'css 样式 样式表 主题 设计 自定义 ai 代码'
             accent: "颜色 强调色 高亮 color"
             accounts: "imap smtp pop3 jmap 服务器 添加 邮箱 昵称 重命名"
             ai: "ai 人工智能 摘要 写作 帮助 模型 翻译 translation"
@@ -5653,7 +5734,7 @@ settings:
             integrations: "nextcloud dropbox drive onedrive immich paperless 云 webdav"
             label_view: "按账户 分组 合并 文件夹 侧边栏"
             labels: "文件夹 标签 未读 所有邮件"
-            language: "语言 中文 英语 德语 法语 日语 韩语 荷兰语"
+            language: "语言 中文 英语 德语 法语 日语 韩语 荷兰语 葡萄牙语 俄语"
             libravatar: 'libravatar 头像 图片 照片 分享 公开 个人资料'
             list_content: '附件 文件标签 回形针 文件 标签 发件人 日期 时间 数量 已回复'
             list_layout: '行 单行 紧凑 预览 摘要 分行 宽度'
@@ -5860,6 +5941,12 @@ settings:
         for_alias: '%alias% 的签名'
         heading: '签名'
         hint: '添加到每封新邮件的底部、引用回复的上方。'
+        image:
+            failed: '无法添加图片。'
+            insert: '添加图片'
+            too_large: '这张图片即使缩小后对签名来说也太大。GIF 最大 256 KB。'
+            too_much: '签名中的图片总共不能超过 768 KB。请先删除一张或将其缩小。'
+            unsupported: '签名中只能使用 PNG、JPEG、GIF 和 WebP 图片。'
         label: '签名'
         overriding: '此地址现已使用独立签名，可在下方编辑。'
         per_address:

@@ -56,7 +56,7 @@ Variables:
                 class="flex items-center gap-3 cursor-pointer group"
             >
                 <div class="w-9 h-9 rounded-full bg-sunken border border-line shrink-0 flex items-center justify-center text-ink-faint text-sm">
-                    <i class="fa-regular fa-pen-to-square text-xs" aria-hidden="true"></i>
+                    <i class="sym sym-edit text-xs" aria-hidden="true"></i>
                 </div>
 
                 <div class="flex-1 min-w-0">
@@ -70,7 +70,7 @@ Variables:
                             <span class="shrink-0 inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full
                                          text-[11px] font-medium bg-info/10 text-info whitespace-nowrap"
                                   data-scheduled-badge>
-                                <i class="fa-regular fa-clock" aria-hidden="true"></i>
+                                <i class="sym sym-time" aria-hidden="true"></i>
                                 {{ 'thread_row.scheduled'|trans({
                                     '%when%': 'compose.schedule.when'|trans({
                                         '%date%': message.submissionSendAt|intl_date('dMMM', clock.timezone),
@@ -140,7 +140,7 @@ Variables:
        `:has()` rather than a class the controller toggles, because the state is
        already in the DOM — the panel carries `hidden` — and a second copy of it
        in a class list is a second thing to keep in step. #}
-    <div data-message-head class="thread-message-head flex items-start gap-3 sticky top-0 z-10 bg-surface pt-2 -mt-2 pb-2">
+    <div data-message-head class="thread-message-head flex items-start gap-2 sm:gap-3 sticky top-0 z-10 bg-surface pt-1 -mt-1 pb-1 sm:pt-2 sm:-mt-2 sm:pb-2">
         {# Same tone the thread list derives for this sender — one person, one
            colour, wherever they appear. The gradient this replaces was a
            hardcoded one-off that predated SenderAvatarExtension: every sender
@@ -148,7 +148,7 @@ Variables:
         {# And the same picture (#639), over the initial. #}
         {% set senderPicture = sender_picture(message.fromAddress, message.senderVerified) %}
         <div {{ pictures.attributes(message.fromAddress, message.senderVerified, senderPicture) }}
-             class="relative overflow-hidden w-9 h-9 rounded-full shrink-0 flex items-center justify-center text-sm font-semibold select-none
+             class="relative overflow-hidden w-7 h-7 sm:w-9 sm:h-9 rounded-full shrink-0 flex items-center justify-center text-xs sm:text-sm font-semibold select-none
                     {{ (message.fromAddress ?: message.fromName)|avatar_tone }}">
             {{ message.fromName|avatar_initial(message.fromAddress) }}{{ pictures.image(senderPicture) }}
         </div>
@@ -157,7 +157,7 @@ Variables:
             class="flex-1 min-w-0 cursor-pointer"
             data-action="click->mail--thread-message#toggle"
         >
-            <div class="flex items-baseline gap-2 flex-wrap">
+            <div class="flex items-baseline gap-x-1.5 gap-y-0 sm:gap-2 leading-tight sm:leading-normal flex-wrap">
                 <span class="text-sm font-semibold text-ink truncate">
                     {{ message.fromName ?: message.fromAddress }}
                 </span>
@@ -179,7 +179,7 @@ Variables:
                    end, which is the domain, and `text-ink-faint` is the token
                    for things that are meant to be overlooked. #}
                 {% if message.fromName %}
-                    <span class="text-sm text-ink break-all">&lt;{{ message.fromAddress }}&gt;</span>
+                    <span class="text-[11px] sm:text-sm leading-tight text-ink break-all">&lt;{{ message.fromAddress }}&gt;</span>
                 {% endif %}
 
                 {# In the address book, or one click to put them there. #}
@@ -217,7 +217,7 @@ Variables:
                 {% if message.crypto is not null %}
                     <span class="text-[11px] {{ message.crypto.encrypted ? 'text-emerald-600' : 'text-ink-faint' }}"
                           title="{{ (message.crypto.encrypted ? 'message.crypto.encrypted' : 'message.crypto.signed.' ~ (message.signatureState ? message.signatureState.value : 'pending'))|trans }}">
-                        <i class="fa-solid {{ message.crypto.encrypted ? 'fa-lock' : 'fa-signature' }}" aria-hidden="true"></i>
+                        <i class="sym {{ message.crypto.encrypted ? 'sym-lock' : 'sym-signature' }}" aria-hidden="true"></i>
                         <span class="sr-only">{{ (message.crypto.encrypted ? 'message.crypto.encrypted' : 'message.crypto.signed.' ~ (message.signatureState ? message.signatureState.value : 'pending'))|trans }}</span>
                     </span>
                 {% endif %}
@@ -279,11 +279,11 @@ Variables:
                 data-mail--thread-message-target="toggleBtn"
                 aria-expanded="{{ expanded ? 'true' : 'false' }}"
                 aria-label="{{ (expanded ? 'message.actions.collapse' : 'message.actions.expand')|trans }}"
-                class="flex items-center justify-center w-8 h-8 rounded-lg text-ink-muted hover:text-ink hover:bg-hover transition-colors"
+                class="flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 rounded-lg text-ink-muted hover:text-ink hover:bg-hover transition-colors"
             >
                 <i
                     data-mail--thread-message-target="chevron"
-                    class="fa-solid fa-chevron-down text-xs transition-transform duration-150 {{ expanded ? 'rotate-180' : '' }}"
+                    class="sym sym-chevron-down text-xs transition-transform duration-150 {{ expanded ? 'rotate-180' : '' }}"
                     aria-hidden="true"
                 ></i>
             </button>
@@ -291,7 +291,7 @@ Variables:
     </div>
 
     {# ── Body — full pane width ─────────────────────────────────────────── #}
-    <div data-mail--thread-message-target="body" class="{{ expanded ? '' : 'hidden' }} mt-4">
+    <div data-mail--thread-message-target="body" class="{{ expanded ? '' : 'hidden' }} mt-1.5 sm:mt-4">
         {# Attachments, directly under the header (H-13).
            They used to render after the full HTML body, which on a long mail
            put them some 750px below the fold — an attachment nobody scrolled
@@ -356,7 +356,7 @@ Variables:
            Never in the mail: drawn here, outside the message's frame. #}
         {% if message.sentBy and message.sentAt and mailbox_shared(message.account) %}
             <div class="mt-3 flex items-center gap-1.5 text-xs text-ink-faint" data-answered-by="{{ message.sentBy.id }}">
-                <i class="fa-regular fa-eye" aria-hidden="true"></i>
+                <i class="sym sym-show" aria-hidden="true"></i>
                 <span>
                     {{ (message.sentOnBehalf ? 'shared_team.answered_on_behalf' : 'shared_team.answered_as')|trans({
                         '%name%':  message.sentBy is same as(app.user) ? 'shared_team.you'|trans : message.sentBy.name,

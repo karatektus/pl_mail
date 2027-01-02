@@ -28,6 +28,15 @@ use Doctrine\ORM\EntityManagerInterface;
  * collection: adding to an uninitialised collection loads it, which would
  * hydrate the whole conversation for every reply a sync brings in. This
  * method loads it anyway, and only runs when a label has changed.
+ *
+ * **What this writes is not the last word.** The union is taken over the
+ * messages this request loaded, and another request may be changing the same
+ * conversation: one taking label L off a message while the other put L on a
+ * second message left the conversation without L. The database keeps the
+ * union itself since #1309 (Version20261227120000), with the conversation
+ * locked, and puts back a label removed here that a message still wears. This
+ * stays so that the request that made the change sees its result — the row it
+ * renders, holdsSetAsideMail() below — without reading the conversation again.
  */
 final readonly class ThreadLabelSynchronizer
 {

@@ -47,20 +47,20 @@ export default class extends Controller {
             // because "could not report" would send somebody looking for a
             // fault when the answer is that they got what they wanted.
             if (409 === response.status) {
-                this.#settle(this.staleLabelValue, "fa-rotate", false);
+                this.#settle(this.staleLabelValue, "sym-refresh", false);
 
                 return;
             }
 
             if (false === response.ok) {
-                this.#settle(this.failedLabelValue, "fa-triangle-exclamation", true);
+                this.#settle(this.failedLabelValue, "sym-warning", true);
 
                 return;
             }
 
-            this.#settle(this.sentLabelValue, "fa-check", false);
+            this.#settle(this.sentLabelValue, "sym-check", false);
         } catch {
-            this.#settle(this.failedLabelValue, "fa-triangle-exclamation", true);
+            this.#settle(this.failedLabelValue, "sym-warning", true);
         }
     }
 
@@ -77,7 +77,7 @@ export default class extends Controller {
         }
 
         if (this.hasIconTarget) {
-            this.iconTarget.classList.remove("fa-flag");
+            this.iconTarget.classList.remove("sym-flag");
             this.iconTarget.classList.add(icon);
         }
 

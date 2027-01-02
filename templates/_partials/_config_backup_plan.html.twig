@@ -91,7 +91,7 @@ somebody comes to press apply twice.
            to a terminal. #}
         {% if plan.needsRestart %}
             <div class="mt-2.5 flex items-start gap-2.5 rounded-lg border border-line bg-raised/40 px-3.5 py-2.5">
-                <i class="fa-solid fa-rotate mt-0.5 shrink-0 text-xs text-ink-faint" aria-hidden="true"></i>
+                <i class="sym sym-refresh mt-0.5 shrink-0 text-xs text-ink-faint" aria-hidden="true"></i>
                 <p class="text-xs text-ink-muted leading-relaxed">
                     {{ (plan.applied ? 'admin.config_backup.review.restart_applied' : 'admin.config_backup.review.restart')|trans }}
                 </p>
@@ -178,7 +178,7 @@ somebody comes to press apply twice.
        anything hiding in there", and the answer is a number. #}
     {% if plan.alreadyMatching > 0 %}
         <p class="text-[11px] text-ink-faint leading-relaxed">
-            <i class="fa-solid fa-check mr-1" aria-hidden="true"></i>
+            <i class="sym sym-check mr-1" aria-hidden="true"></i>
             {{ 'admin.config_backup.review.already_matching'|trans({'%count%': plan.alreadyMatching}) }}
         </p>
     {% endif %}
@@ -201,7 +201,7 @@ somebody comes to press apply twice.
     {% if keyNote %}
         <details class="rounded-lg border border-line">
             <summary class="flex items-center gap-2 px-3.5 py-2 text-xs text-ink-muted cursor-pointer select-none hover:text-ink transition-colors">
-                <i class="fa-solid fa-circle-question text-ink-faint" aria-hidden="true"></i>
+                <i class="sym sym-help text-ink-faint" aria-hidden="true"></i>
                 {{ 'admin.config_backup.review.old_key_summary'|trans }}
             </summary>
 

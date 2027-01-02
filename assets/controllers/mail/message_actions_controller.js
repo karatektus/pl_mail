@@ -237,8 +237,7 @@ export default class extends Controller {
 
     starredValueChanged() {
         if (this.hasStarIconTarget) {
-            this.starIconTarget.classList.toggle("fa-solid", this.starredValue);
-            this.starIconTarget.classList.toggle("fa-regular", !this.starredValue);
+            this.starIconTarget.classList.toggle("sym-fill", this.starredValue);
             this.starIconTarget.classList.toggle("text-amber-400", this.starredValue);
             this.starIconTarget.classList.toggle("text-ink-faint", !this.starredValue);
         }

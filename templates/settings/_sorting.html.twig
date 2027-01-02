@@ -60,7 +60,7 @@ Accepts:
        Only where the assistant is actually doing it: chosen AND available. #}
     {% if not tabs and 'assistant' == source and assistantOffered %}
         <p class="mt-2 flex items-start gap-2 text-[11px] text-warning" role="note" data-sorting-tabs-warning>
-            <i class="fa-solid fa-triangle-exclamation mt-0.5 shrink-0" aria-hidden="true"></i>
+            <i class="sym sym-warning mt-0.5 shrink-0" aria-hidden="true"></i>
             <span>{{ 'settings.sorting.tabs.assistant_warning'|trans }}</span>
         </p>
     {% endif %}
@@ -180,7 +180,7 @@ Accepts:
                 <button type="submit"
                         class="inline-flex items-center gap-1.5 h-8 px-3 rounded-pane border border-line
                                text-[11px] text-ink-muted hover:bg-hover cursor-pointer transition-colors">
-                    <i class="fa-solid fa-rotate text-[10px]" aria-hidden="true"></i>
+                    <i class="sym sym-refresh text-[10px]" aria-hidden="true"></i>
                     {{ 'settings.sorting.again.button'|trans }}
                 </button>
             </div>

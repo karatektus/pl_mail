@@ -519,6 +519,10 @@ export default class extends Controller {
      * stand beside. A write that failed changes nothing: the conversation it
      * was about is still in the list, so it stays open.
      *
+     * One at a time for the conversation on screen. While the answer is slow it
+     * is still there to press again, and a second press would send the write
+     * twice and open the next conversation twice.
+     *
      * @param {() => Promise<boolean>} write  answers false when it failed
      * @param {?string} advance  "next" or "previous" to go that way whatever
      *                           the reader chose for the buttons — the keymap's
@@ -526,19 +530,34 @@ export default class extends Controller {
      *                           for the choice
      */
     async leaveAfter(write, advance = null) {
-        const next = this._adjacentUrl(advance ?? this.advanceValue);
+        // What the pane shows: opening a conversation replaces this element.
+        const leaving = this.readingTarget.firstElementChild;
 
-        if (false === await write()) {
+        if (null !== leaving && this._leaving === leaving) {
             return;
         }
 
-        if (null === next) {
-            this.close();
+        this._leaving = leaving;
 
-            return;
+        try {
+            const next = this._adjacentUrl(advance ?? this.advanceValue);
+
+            if (false === await write()) {
+                return;
+            }
+
+            if (null === next) {
+                this.close();
+
+                return;
+            }
+
+            await this._openUrl(next);
+        } finally {
+            if (this._leaving === leaving) {
+                this._leaving = null;
+            }
         }
-
-        await this._openUrl(next);
     }
 
     /**

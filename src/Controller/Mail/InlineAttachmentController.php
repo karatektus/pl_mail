@@ -20,7 +20,7 @@ use Symfony\Component\Routing\Attribute\Route;
 /**
  * The one route an inline image in a message body is loaded through.
  *
- * WHY THIS ROUTE IS ANONYMOUS (no `#[IsGranted]`, PUBLIC_ACCESS in security.yaml)
+ * WHY THIS ROUTE IS ANONYMOUS (no `#[IsGranted]`, `mail_images` in security.yaml)
  * ------------------------------------------------------------------------------
  * The body renders in a sandbox WITHOUT `allow-same-origin`, so the frame has an
  * opaque origin and the browser sends NO session cookie with its subresource

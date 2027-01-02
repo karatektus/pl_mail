@@ -6,7 +6,7 @@
     <template>
         <div id="settings-device-pairing" class="px-4 py-4 border-b border-line bg-accent-soft/30">
             <p class="text-xs font-semibold text-ink mb-1">
-                <i class="fa-solid fa-mobile-screen text-[11px] mr-1" aria-hidden="true"></i>
+                <i class="sym sym-smartphone text-[11px] mr-1" aria-hidden="true"></i>
                 {{ 'settings.device_pairing.scan_title'|trans }}
             </p>
             <p class="text-[11px] text-ink-muted mb-3">
@@ -34,7 +34,7 @@
                     </p>
                     {% if withKeys|default(false) %}
                         <p class="text-[11px] text-ink-muted mb-2" data-testid="pairing-with-keys">
-                            <i class="fa-solid fa-key text-[10px] mr-1" aria-hidden="true"></i>{{ 'settings.device_pairing.with_keys'|trans }}
+                            <i class="sym sym-key text-[10px] mr-1" aria-hidden="true"></i>{{ 'settings.device_pairing.with_keys'|trans }}
                         </p>
                     {% endif %}
 
@@ -44,7 +44,7 @@
                     <a href="{{ uri }}" {% if withKeys|default(false) %}data-settings--pairing-qr-target="link"{% endif %}
                        class="inline-flex items-center gap-1.5 px-3 h-9 rounded-lg text-xs font-medium
                               bg-accent hover:bg-accent-strong text-accent-ink transition-colors">
-                        <i class="fa-solid fa-arrow-up-right-from-square text-[11px]" aria-hidden="true"></i>
+                        <i class="sym sym-external text-[11px]" aria-hidden="true"></i>
                         {{ 'settings.device_pairing.open_in_app'|trans }}
                     </a>
                 </div>

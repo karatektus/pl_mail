@@ -251,7 +251,7 @@ final readonly class DraftPersister
         // before it existed (attribution div / bare blockquote).
         $ownPart = preg_split(
             '/<div[^>]*data-quote|<div[^>]*font-size:0\.85em|<blockquote/i',
-            self::withoutSignatureQuotes($html),
+            self::withoutLayoutQuotes(self::withOwnQuotesAsLines($html)),
             2,
         )[0];
 
@@ -267,18 +267,13 @@ final readonly class DraftPersister
     }
 
     /**
-     * A blockquote inside the signature is the signature's, not a quote.
-     *
-     * The bare-blockquote cut above is for drafts written before data-quoted
-     * existed, and it took every blockquote for the start of the quoted
-     * original — including one a signature wraps its name in. The text part
-     * then ended there: no signature, and nothing after it. So the signature's
-     * blockquotes become plain blocks before the cut, which keeps their lines
-     * and leaves the cut for the quote it was meant for.
+     * A quote the writer made with the Quote button is their text, not the
+     * start of the quoted original: its lines stay, each behind `> `, which is
+     * how plain text says the same thing.
      */
-    private static function withoutSignatureQuotes(string $html): string
+    private static function withOwnQuotesAsLines(string $html): string
     {
-        if (false === stripos($html, 'data-pl-signature') || false === stripos($html, '<blockquote')) {
+        if (false === stripos($html, 'data-pl-quote')) {
             return $html;
         }
 
@@ -294,7 +289,57 @@ final readonly class DraftPersister
             return $html;
         }
 
-        foreach ($body->querySelectorAll('[data-pl-signature] blockquote') as $quote) {
+        foreach ($body->querySelectorAll('blockquote[data-pl-quote]:not(blockquote[data-pl-quote] *)') as $quote) {
+            $text = html_entity_decode(
+                strip_tags(preg_replace('/<(br|\/p|\/div|\/li|\/h[1-6]|\/tr)[^>]*>/i', "\n", $quote->innerHTML) ?? $quote->innerHTML),
+                ENT_QUOTES | ENT_HTML5,
+                'UTF-8',
+            );
+            $block = $document->createElement('div');
+
+            foreach (preg_split('/\s*\R\s*/u', trim($text)) ?: [] as $line) {
+                $row              = $document->createElement('div');
+                $row->textContent = '> ' . $line;
+                $block->appendChild($row);
+            }
+
+            $quote->replaceWith($block);
+        }
+
+        return $body->innerHTML;
+    }
+
+    /**
+     * A blockquote inside the signature is the signature's, not a quote.
+     *
+     * The bare-blockquote cut above is for drafts written before data-quoted
+     * existed, and it took every blockquote for the start of the quoted
+     * original — including one a signature wraps its name in. The text part
+     * then ended there: no signature, and nothing after it. So the signature's
+     * blockquotes become plain blocks before the cut, which keeps their lines
+     * and leaves the cut for the quote it was meant for. The same for Indent,
+     * which Chromium and Safari write as a blockquote with a 40px margin.
+     */
+    private static function withoutLayoutQuotes(string $html): string
+    {
+        if (false === stripos($html, '<blockquote')
+            || (false === stripos($html, 'data-pl-signature') && false === str_contains($html, '0 0 0 40px'))) {
+            return $html;
+        }
+
+        try {
+            $document = HTMLDocument::createFromString('<!DOCTYPE html><html><body>' . $html . '</body></html>', LIBXML_NOERROR, 'UTF-8');
+        } catch (\Throwable) {
+            return $html;
+        }
+
+        $body = $document->body;
+
+        if (null === $body) {
+            return $html;
+        }
+
+        foreach ($body->querySelectorAll('[data-pl-signature] blockquote, blockquote[style*="0 0 0 40px"]') as $quote) {
             $block = $document->createElement('div');
 
             while (null !== $quote->firstChild) {

@@ -86,6 +86,32 @@ final class ListAndTypographyVariablesTest extends TestCase
     }
 
     /**
+     * The one typeface that is shipped has to be there: a stack naming a font
+     * nobody declares would quietly draw the next one in the list.
+     */
+    public function testGoogleSansIsShippedAndNotFetchedFromElsewhere(): void
+    {
+        $appearance = new Appearance();
+        $appearance->fontFamily = FontFamily::GoogleSans;
+
+        self::assertStringStartsWith('"Google Sans", ', $this->render($appearance)['--app-font-family']);
+
+        $assets = dirname(__DIR__, 3) . '/assets';
+        preg_match_all(
+            "~@font-face \\{\\s*font-family: 'Google Sans';.*?url\\('([^']+)'\\)~s",
+            (string) file_get_contents($assets . '/styles/app.css'),
+            $faces,
+        );
+
+        self::assertCount(3, $faces[1]);
+
+        foreach ($faces[1] as $url) {
+            self::assertStringStartsWith('../fonts/', $url);
+            self::assertFileExists($assets . '/styles/' . $url);
+        }
+    }
+
+    /**
      * A surface with no opinion of its own follows the global density — which
      * is what makes the columns additive, and what the "Follow" option means.
      */
@@ -147,6 +173,7 @@ final class ListAndTypographyVariablesTest extends TestCase
 
             self::assertLessThanOrEqual($comfortable, $cosy, "measure $index: cosy is not tighter");
             self::assertLessThan($cosy, $compact, "measure $index: compact is not tighter than cosy");
+            self::assertLessThanOrEqual($compact, (float) $measure(Density::Dense), "measure $index: dense is looser than compact");
         }
     }
 

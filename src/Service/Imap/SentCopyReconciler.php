@@ -12,6 +12,7 @@ use App\Entity\Mail\Message;
 use App\Jmap\State\JmapObjectType;
 use App\Jmap\State\StateManager;
 use App\Repository\Mail\Message\MessageImapRepository;
+use App\Service\Label\LabelChangePropagator;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -48,6 +49,7 @@ final readonly class SentCopyReconciler
         private MessageImapRepository $messageImapRepository,
         private StateManager          $stateManager,
         private LoggerInterface       $logger,
+        private LabelChangePropagator $propagator,
     ) {
     }
 
@@ -96,6 +98,7 @@ final readonly class SentCopyReconciler
 
             if (null !== $sameFolder) {
                 $sameFolder->addLocation($mailbox, $uid);
+                $this->followToTheBin($sameFolder, $mailbox, $uid);
 
                 return $sameFolder;
             }
@@ -114,7 +117,10 @@ final readonly class SentCopyReconciler
             return null;
         }
 
-        return $this->takeOver($claimable, $mailbox, $account, $uid);
+        $this->takeOver($claimable, $mailbox, $account, $uid);
+        $this->followToTheBin($claimable, $mailbox, $uid);
+
+        return $claimable;
     }
 
     /**
@@ -151,6 +157,38 @@ final readonly class SentCopyReconciler
         ]);
 
         return $this->takeOver($claimable, $mailbox, $account, $uid);
+    }
+
+    /**
+     * A Sent copy found for mail already in the bin goes to the bin too (#1353).
+     *
+     * The row the composer writes has no server address until the Sent
+     * folder's next sync finds our APPEND, and a conversation deleted in that
+     * window — answer, then delete it, the usual way to be done with one —
+     * moved everything on the server but the reply: trash() moves the copy a
+     * row points at, and this row pointed at none. plMail hid it, since the
+     * row wears Trash; the server kept it in Sent, and so did every other
+     * client and the next device to sync the account. The same goes for the
+     * second Sent copy a provider files of everything it relays, which can
+     * turn up after the first one has been moved.
+     *
+     * Only for the Trash label on the row, which is what the person did; a
+     * copy that merely sits beside binned mail in a conversation is not
+     * theirs to throw away here.
+     */
+    private function followToTheBin(Message $message, Mailbox $mailbox, int $uid): void
+    {
+        if (MailboxSpecialUse::SENT !== $mailbox->specialUse || false === $message->isInTrash()) {
+            return;
+        }
+
+        $this->propagator->trashCopyOnImap($message, $mailbox, $uid);
+
+        $this->logger->info('Sent copy of mail already in the bin found; moving it to the bin', [
+            'mailbox' => $mailbox->fullPath,
+            'uid'     => $uid,
+            'row'     => $message->id,
+        ]);
     }
 
     /**

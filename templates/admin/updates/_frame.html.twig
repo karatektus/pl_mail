@@ -25,7 +25,7 @@ this renders.
     <div class="{{ chrome.shell() }}">
 
         <div class="flex items-center gap-2.5 {{ chrome.band() }}">
-            <i class="fa-solid fa-arrows-rotate text-xs text-ink-faint" aria-hidden="true"></i>
+            <i class="sym sym-updates text-xs text-ink-faint" aria-hidden="true"></i>
             <h2 class="text-sm font-semibold text-ink">{{ 'admin.updates.heading'|trans }}</h2>
 
             {% if channel.value == 'off' %}
@@ -47,7 +47,7 @@ this renders.
 
             {% if saved %}
                 <div role="status" class="flex items-start gap-2.5 rounded-lg bg-emerald-500/10 px-3.5 py-3 text-sm text-emerald-500">
-                    <i class="fa-solid fa-circle-check mt-0.5 shrink-0" aria-hidden="true"></i>
+                    <i class="sym sym-success mt-0.5 shrink-0" aria-hidden="true"></i>
                     <p class="leading-snug">{{ 'admin.updates.saved'|trans }}</p>
                 </div>
             {% endif %}
@@ -118,7 +118,7 @@ this renders.
 
                 {% if check.error %}
                     <div role="status" class="flex items-start gap-2.5 rounded-lg bg-amber-500/10 px-3.5 py-3 text-xs text-amber-600 dark:text-amber-400">
-                        <i class="fa-solid fa-triangle-exclamation mt-0.5 shrink-0" aria-hidden="true"></i>
+                        <i class="sym sym-warning mt-0.5 shrink-0" aria-hidden="true"></i>
                         <p class="leading-snug">
                             {{ 'admin.updates.error'|trans({ '%error%': check.error }) }}
                             {% if status %}{{ 'admin.updates.error_kept'|trans }}{% endif %}
@@ -150,12 +150,12 @@ this renders.
                         <p class="flex flex-wrap gap-x-4 gap-y-1 text-xs">
                             {% if status.compareUrl %}
                                 <a href="{{ status.compareUrl }}" target="_blank" rel="noopener noreferrer" class="text-accent hover:text-accent-strong">
-                                    {{ 'admin.updates.changes.all'|trans }} <i class="fa-solid fa-arrow-up-right-from-square text-[10px]" aria-hidden="true"></i>
+                                    {{ 'admin.updates.changes.all'|trans }} <i class="sym sym-external text-[10px]" aria-hidden="true"></i>
                                 </a>
                             {% endif %}
                             {% if status.latest.source and status.latest.source starts with 'https://github.com/' %}
                                 <a href="{{ status.latest.source }}/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer" class="text-accent hover:text-accent-strong">
-                                    {{ 'admin.updates.changes.changelog'|trans }} <i class="fa-solid fa-arrow-up-right-from-square text-[10px]" aria-hidden="true"></i>
+                                    {{ 'admin.updates.changes.changelog'|trans }} <i class="sym sym-external text-[10px]" aria-hidden="true"></i>
                                 </a>
                             {% endif %}
                         </p>

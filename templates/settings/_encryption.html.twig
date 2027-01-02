@@ -146,7 +146,7 @@ Accepts nothing: what it needs is the signed-in user and the routes.
     } %}
         {% block body %}
             <p class="flex items-start gap-2 text-sm text-ink" data-settings--encryption-target="status" role="status">
-                <i class="fa-solid fa-spinner fa-spin text-ink-faint mt-0.5" aria-hidden="true"></i>
+                <i class="sym sym-loading sym-spin text-ink-faint mt-0.5" aria-hidden="true"></i>
                 {{ 'encryption.status.loading'|trans }}
             </p>
 
@@ -164,7 +164,7 @@ Accepts nothing: what it needs is the signed-in user and the routes.
                 <h3 class="text-sm font-semibold text-ink mb-1">{{ 'encryption.setup.heading'|trans }}</h3>
                 <p class="text-xs text-ink-muted mb-2">{{ 'encryption.setup.intro'|trans }}</p>
                 <p class="text-xs text-danger mb-3" role="note">
-                    <i class="fa-solid fa-triangle-exclamation mr-1" aria-hidden="true"></i>{{ 'encryption.setup.warning'|trans }}
+                    <i class="sym sym-warning mr-1" aria-hidden="true"></i>{{ 'encryption.setup.warning'|trans }}
                 </p>
                 <label for="encryption-setup-passphrase" class="{{ fieldLabel }} mb-2">{{ 'encryption.setup.passphrase'|trans }}</label>
                 <input type="password" id="encryption-setup-passphrase" required autocomplete="new-password"
@@ -224,7 +224,7 @@ Accepts nothing: what it needs is the signed-in user and the routes.
                     <code data-settings--encryption-target="phraseWords"
                           class="block rounded-lg bg-zinc-500/10 px-3 py-2.5 text-sm font-mono text-ink select-all leading-relaxed"></code>
                     <button type="button" class="{{ primaryButton }} mt-3" data-action="click->settings--encryption#downloadPhrase">
-                        <i class="fa-solid fa-download text-[11px]" aria-hidden="true"></i>
+                        <i class="sym sym-download text-[11px]" aria-hidden="true"></i>
                         {{ 'encryption.phrase.download'|trans }}
                     </button>
                 </div>
@@ -291,7 +291,7 @@ Accepts nothing: what it needs is the signed-in user and the routes.
                         <input type="password" id="encryption-export-passphrase" required minlength="8" autocomplete="new-password"
                                data-settings--encryption-target="exportPassphrase" class="{{ field }}">
                         <button type="submit" class="{{ button }} mt-2">
-                            <i class="fa-solid fa-download text-[11px]" aria-hidden="true"></i>
+                            <i class="sym sym-download text-[11px]" aria-hidden="true"></i>
                             {{ 'encryption.export.submit'|trans }}
                         </button>
                     </form>

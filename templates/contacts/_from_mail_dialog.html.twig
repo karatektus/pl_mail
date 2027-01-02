@@ -53,7 +53,7 @@ Variables:
            address shown twice. Say so instead of offering to add it again. #}
         {% if contactId is not null %}
             <p class="flex items-center gap-2 text-sm text-ink-muted">
-                <i class="fa-solid fa-address-book text-ink-faint" aria-hidden="true"></i>
+                <i class="sym sym-contacts text-ink-faint" aria-hidden="true"></i>
                 <a href="{{ path('app_contacts_show', { id: contactId }) }}" data-turbo-frame="_top"
                    class="text-accent hover:underline">{{ 'contacts.in_address_book'|trans }}</a>
             </p>
@@ -74,7 +74,7 @@ Variables:
                            placeholder="{{ 'contacts.from_mail.name'|trans }}" autocomplete="off"
                            class="{{ field }} flex-1 min-w-0">
                     <button type="submit" class="{{ btnPrimary }}">
-                        <i class="fa-solid fa-check text-xs" aria-hidden="true"></i>{{ 'contacts.from_mail.save'|trans }}
+                        <i class="sym sym-check text-xs" aria-hidden="true"></i>{{ 'contacts.from_mail.save'|trans }}
                     </button>
                     {% if books is not null %}
                         <div class="basis-full">
@@ -99,7 +99,7 @@ Variables:
                    data-ui--pane-link-pane-value="contacts"
                    data-action="click->ui--pane-link#open ui--pane-link:opened->ui--modal#close"
                    class="inline-flex items-center gap-1.5 text-xs font-medium text-accent hover:underline">
-                    <i class="fa-solid fa-pen-to-square text-[10px]" aria-hidden="true"></i>{{ 'contacts.from_mail.more_details'|trans }}
+                    <i class="sym sym-edit text-[10px]" aria-hidden="true"></i>{{ 'contacts.from_mail.more_details'|trans }}
                 </a>
                 {% endif %}
             </section>
@@ -116,7 +116,7 @@ Variables:
                     <input type="hidden" name="address" value="{{ address }}">
                     <input type="hidden" name="name" value="{{ name }}">
                     <div class="relative flex-1 min-w-0">
-                        <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-[11px] text-ink-faint" aria-hidden="true"></i>
+                        <i class="sym sym-search absolute left-3 top-1/2 -translate-y-1/2 text-[11px] text-ink-faint" aria-hidden="true"></i>
                         <label for="from-mail-q" class="sr-only">{{ 'contacts.from_mail.search'|trans }}</label>
                         <input type="search" id="from-mail-q" name="q" value="{{ q }}" autocomplete="off"
                                data-action="input->ui--auto-submit#submitSoon"
@@ -145,7 +145,7 @@ Variables:
                                                 <span class="block truncate text-xs text-ink-faint">{{ first ? first.email : contact.company }}</span>
                                             {% endif %}
                                         </span>
-                                        <i class="fa-solid fa-plus text-xs text-ink-faint" aria-hidden="true"></i>
+                                        <i class="sym sym-add text-xs text-ink-faint" aria-hidden="true"></i>
                                     </button>
                                 </form>
                             </li>

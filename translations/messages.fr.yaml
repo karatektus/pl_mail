@@ -138,6 +138,23 @@ account:
     updated: Compte mis à jour
 
 admin:
+    default_look:
+        heading: 'Apparence par défaut'
+        intro: 'Ce avec quoi les nouveaux comptes commencent : thème, couleurs, arrière-plan, liste des messages et CSS. Chacun peut ensuite changer la sienne. Les comptes existants gardent leur apparence ; la réinitialisation dans Paramètres → Apparence leur donne celle-ci, sans la liste des messages ni le CSS.'
+        state:
+            set: 'Les nouveaux comptes commencent avec l''apparence enregistrée ici.'
+            none: 'Les nouveaux comptes commencent avec l''apparence de plMail.'
+        use_mine: 'Utiliser mon apparence'
+        replace_confirm: 'Remplacer l''apparence par défaut, CSS compris, par la vôtre ?'
+        forget: 'Revenir à celle de plMail'
+        forget_confirm: 'Supprimer l''apparence par défaut et son CSS ?'
+        saved:
+            mine: 'Enregistré. Les nouveaux comptes commencent avec votre apparence.'
+            forget: 'Les nouveaux comptes commencent de nouveau avec l''apparence de plMail.'
+            css: 'CSS enregistré. Les nouveaux comptes commencent avec.'
+        css:
+            heading: 'CSS des nouveaux comptes'
+            intro: 'Copié dans Paramètres → CSS personnalisé de chaque nouveau compte. « Utiliser mon apparence » place ici votre propre CSS.'
     mailboxes:
         key:
             heading: 'Clé de chiffrement'
@@ -628,6 +645,12 @@ admin:
                 explanation: >-
                     Admin → Performances montre le retard du courrier, mesuré à partir du moment où le fournisseur l’a accepté. Le courrier stocké avant que ce moment soit enregistré n’en a pas. Ceci le lit dans les en-têtes pour le courrier de la dernière semaine, aussi loin que regarde le panneau. S’exécute aussi tout seul après une mise à jour.
                 summary: 'Retrouver les heures d’arrivée de la dernière semaine pour Performances'
+            message_dates:
+                explanation: >-
+                    Certains messages IMAP et POP3 ont été datés du jour où plMail les a récupérés, ou d'une mauvaise année : un message sans en-tête Date, comme une copie envoyée, ou avec un en-tête de forme inhabituelle comme « Tue Dec  6 07:13:28 2011 » ou « Pacific Daylight Time ». Après l'import d'une ancienne boîte, ces messages se retrouvaient en haut de la liste.
+
+                    Ceci relit l'original enregistré de chacun de ces messages et le date d'après son en-tête Date ou Received. Pour un message qu'aucun des deux ne date, on demande au serveur IMAP quand il est arrivé. Les messages dont l'en-tête Date est habituel ne sont pas relus.
+                summary: 'Redater les messages dont l''en-tête Date manquait ou était inhabituel'
             misfiled_bodies_v2:
                 explanation: >-
                     Certains messages ont été stockés avec leur corps en pièce jointe, sous un nom comme "09704cea" ; ils s’ouvrent vides avec une seule puce.
@@ -685,6 +708,10 @@ admin:
                 explanation: >-
                     Un e-mail HTML dont la feuille de style écrivait une règle de taille d'écran sans espace, comme le font les modèles de newsletter minifiés, s'affichait en mise en page mobile sur tous les écrans : des boutons réservés au téléphone apparaissaient, les cartes côte à côte s'empilaient en pleine largeur et certains titres s'affichaient une lettre par ligne. Cela nettoie de nouveau la copie d'affichage de ces messages avec les règles corrigées.
                 summary: 'Rétablir la mise en page bureau des e-mails HTML affichés en mise en page mobile'
+            safe_html_narrow_screen_media:
+                explanation: >-
+                    Un e-mail HTML conçu pour un écran de bureau, avec ses propres règles pour passer à une seule colonne sur un téléphone, perdait ces règles lors de son nettoyage pour l'affichage et restait en largeur bureau sur un téléphone ou dans un volet de lecture étroit. Cette tâche nettoie à nouveau la copie d'affichage de ces messages avec les règles corrigées, afin qu'ils passent à leur mise en page mobile.
+                summary: 'Laisser les e-mails HTML passer à leur mise en page mobile sur les écrans étroits'
             safe_html_table_links:
                 explanation: >-
                     Dans le courrier HTML où un tableau entier était un lien, le lien pouvait ressortir vide. Ceci nettoie à nouveau la copie d’affichage de ces messages avec les règles corrigées.
@@ -1288,6 +1315,7 @@ admin:
         page: 'Page'
         refresh: 'Actualiser'
     nav:
+        default_look: 'Apparence par défaut'
         mailboxes: 'Boîtes aux lettres'
         group:
             admin: 'Administration'
@@ -1571,6 +1599,7 @@ admin:
         label: 'Rechercher dans l’administration'
         placeholder: 'Trouver une page…'
         keywords:
+            default_look: 'thème apparence css nouveaux comptes design marque'
             mailboxes: 'boîtes partagées équipe info support accès membres droits lire organiser envoyer en tant que de la part de gérer'
             groups: 'équipes services membres personnes sso claim'
             policies: 'règles politiques verrouiller restreindre fonctions droits autoriser interdire oauth boîtes limite policies'
@@ -2022,12 +2051,23 @@ attachment:
         text_label: 'Texte à placer, par exemple une date'
         today: 'Date du jour'
     preview:
+        archive_empty: 'Cette archive est vide.'
+        archive_encrypted: 'Protégée par mot de passe'
+        archive_modified: 'Modifié'
+        archive_name: 'Nom'
+        archive_size: 'Taille'
+        archive_summary: '%count% fichier, %size%|%count% fichiers, %size%'
+        archive_summary_partial: 'Au moins %count% fichier, %size%|Au moins %count% fichiers, %size%'
+        document_empty: 'Ce document est vide.'
+        document_failed: 'Ce fichier ne peut pas être affiché ici. Vous pouvez toujours le télécharger.'
+        document_truncated: 'Seul le début est affiché. Téléchargez le fichier pour tout voir.'
         download: Télécharger
         download_unlocked: 'Télécharger déverrouillé'
         failed: Ce PDF n’a pas pu être ouvert. Vous pouvez toujours le télécharger.
         fill_window: 'Remplir la fenêtre'
         loading: Ouverture…
         media_failed: Ce fichier ne peut pas être affiché ici. Vous pouvez toujours le télécharger.
+        notes: 'Notes'
         password:
             cancel: "Annuler"
             declined: "Ce PDF est protégé par un mot de passe. Vous pouvez toujours le télécharger."
@@ -2035,6 +2075,10 @@ attachment:
             open: "Ouvrir"
             prompt: "Ce PDF est protégé par un mot de passe — saisissez-le pour le lire ici."
             wrong: "Ce mot de passe ne l’a pas ouvert. Réessayez."
+        sheet_empty: 'Cette feuille est vide.'
+        sheets: 'Feuilles'
+        slide: 'Diapositive %number%'
+        slide_empty: 'Aucun texte sur cette diapositive.'
         untitled: Pièce jointe
         zoom_in: Zoom avant
         zoom_out: Zoom arrière
@@ -2959,6 +3003,7 @@ compose:
         cancel: Continuer la rédaction
         continue: Envoyer quand même
         title: Envoyer ce message ?
+    quote_lines: Citation
     read_receipt: Demander un accusé de lecture
     recipient_required: Ajoutez au moins un destinataire avant d’envoyer.
     redo: Rétablir
@@ -4233,6 +4278,9 @@ message:
             original_from: 'Original · %source%'
             translation: '%language% · IA'
         tag: 'Traduction IA'
+    zoom:
+        actual: 'Taille réelle'
+        fit: 'Ajuster à la largeur'
 
 mercure:
     status:
@@ -4546,6 +4594,21 @@ session:
         reload: Recharger cette page
 
 settings:
+    custom_css:
+        heading: 'CSS personnalisé'
+        subheading: 'Votre propre CSS, ajouté après celui de plMail. Vous seul le voyez.'
+        warning: 'Ne collez que du CSS de confiance : il peut masquer ou déguiser des parties de plMail. Cette page s''ouvre toujours sans lui ; vous pouvez donc y revenir (/settings/custom-css) et le retirer.'
+        save: 'Enregistrer'
+        saved: 'Enregistré. Ouvrez une autre page pour voir le résultat.'
+        copy_for_ai: 'Copier pour l''IA'
+        copied: 'Copié. Collez-le dans une IA et écrivez à la fin ce que vous voulez changer.'
+        ai_hint: '« Copier pour l''IA » copie ce qu''il faut à une IA pour écrire ce CSS : les règles, vos couleurs et réglages, le CSS ci-dessus et des liens vers le code de plMail sur GitHub. L''IA doit pouvoir ouvrir des liens. Rien de vos messages ni de vos comptes n''y figure.'
+        insert_default: 'Insérer le CSS par défaut de ce serveur'
+        copy_by_hand: 'Votre navigateur n''a pas autorisé la copie. Copiez le texte ici :'
+        error:
+            too_long: 'C''est trop long. La limite est de 64 Ko.'
+            not_text: 'Ce n''est pas du texte brut.'
+            loads: 'Le CSS ne peut rien charger ici. Retirez @import et url(), sauf url(data:…).'
     synced_only:
         turn_on: "Activer"
         turn_off: "Désactiver"
@@ -4971,7 +5034,7 @@ settings:
             icon: 'Trombone'
             label: 'Pièces jointes'
         avatars:
-            hint: Le cercle coloré portant l’initiale de l’expéditeur. Désactivé, il devient un simple cercle au lieu de disparaître — c’est aussi la case à cocher de la ligne.
+            hint: Le cercle coloré portant l’initiale de l’expéditeur. Désactivé, il devient une petite case à cocher carrée.
             label: Pastilles d’expéditeur
         content:
             heading: 'Contenu'
@@ -4994,6 +5057,9 @@ settings:
             inline: 'Avant l’objet'
             label: 'Libellés'
             line: 'Ligne à part'
+        density:
+            hint: 'L’espace accordé à chaque ligne. Suivre reprend la densité réglée dans Apparence.'
+            label: 'Densité'
         layout:
             fit: 'Dès que ça tient'
             heading: 'Disposition'
@@ -5015,7 +5081,7 @@ settings:
                 phone: 'Téléphone'
                 wide: 'Large'
         preview_lines:
-            hint: 'Ce qu’une ligne empilée montre du message. Une ligne simple le montre toujours après l’objet.'
+            hint: 'Ce qu’une ligne montre du message. Une ligne simple le montre après l’objet, sur deux lignes si vous le demandez.'
             inline: 'Après l’objet'
             label: 'Aperçu du message'
             none: 'Aucun'
@@ -5113,8 +5179,10 @@ settings:
             comfortable: Confortable
             compact: Compacte
             cosy: Douillette
+            dense: Dense
             follow: Suivre
             heading: Densité
+            list_elsewhere: 'La liste des messages a son propre réglage :'
             subheading: L’espace accordé à chaque ligne. Réglez-la une fois pour tout, ou donnez à un volet la sienne.
             surface:
                 list: Liste des messages
@@ -5235,8 +5303,18 @@ settings:
             subheading: Jeu de couleurs de toute l’interface.
             system: Système
         typography:
+            custom:
+                error_missing: 'Aucun fichier n’est arrivé. Choisissez un fichier de police et réessayez.'
+                error_size: 'Cette police dépasse 10 Mo. Même une police qui couvre le chinois, le japonais et le coréen est en général plus petite ; essayez la version WOFF2.'
+                error_type: 'Ce fichier n’est pas une police que plMail peut utiliser. Il doit s’agir d’une seule police WOFF2, WOFF, TTF ou OTF, pas d’une collection.'
+                help: 'Un fichier de police à vous, pour l’interface : WOFF2, WOFF, TTF ou OTF, jusqu’à 10 Mo. Vous seul le recevez, depuis ce serveur. Les applications mobiles gardent la police choisie avant.'
+                name: 'La vôtre'
+                remove: 'Supprimer votre police'
+                replace: 'Remplacer votre police'
+                upload: 'Importer une police…'
             family: Police
             font:
+                google_sans: 'Google Sans'
                 grotesk: Grotesque
                 monospace: Chasse fixe
                 serif: Avec empattement
@@ -6174,6 +6252,7 @@ settings:
             add_label: 'Ajouter des expéditeurs'
             clear: 'Tout retirer'
             clear_confirm: '{1}Ne plus toujours afficher les images de cet expéditeur ?|]1,Inf[Ne plus toujours afficher les images de ces %count% expéditeurs ?'
+            count: '{1}%count% expéditeur|]1,Inf[%count% expéditeurs'
             domain: 'Tout %domain%'
             empty: 'Personne pour l’instant. Le bouton « Toujours afficher les images de … » d’un message ajoute ici son expéditeur.'
             heading: 'Expéditeurs dont les images s’affichent toujours'
@@ -6323,6 +6402,7 @@ settings:
         show_hint: 'Désactivé : rien ne s’ouvre après une mise à jour, et le ? de la barre du haut n’affiche aucun point. Les notes restent sous ? → Nouveautés.'
         subheading: 'Ce que plMail vous montre après une mise à jour.'
     nav:
+        custom_css: 'CSS personnalisé'
         accounts: "Comptes"
         ai: 'Assistant'
         aliases: Alias
@@ -6372,6 +6452,7 @@ settings:
         hint_open: "pour ouvrir"
         keyword: "Mot-clé"
         keywords:
+            custom_css: 'css style feuille de style thème design personnaliser ia code'
             accent: "couleur accent surbrillance"
             accounts: "imap smtp pop3 jmap serveur ajouter boîte surnom renommer nom"
             ai: "ia intelligence artificielle résumé aide rédaction modèle ai traduction traduire translation"
@@ -6396,7 +6477,7 @@ settings:
             integrations: "nextcloud dropbox drive onedrive immich paperless cloud webdav"
             label_view: "par compte groupés commune dossiers barre latérale"
             labels: "dossiers étiquettes non lus tous"
-            language: "langue anglais allemand français chinois japonais coréen néerlandais"
+            language: "langue anglais allemand français chinois japonais coréen néerlandais portugais russe"
             libravatar: 'libravatar avatar image photo partager public profil'
             list_content: 'pièces jointes puces trombone fichiers libellés expéditeur date heure nombre répondu'
             list_layout: 'lignes une ligne compact dense aperçu empilé largeur'
@@ -6646,6 +6727,12 @@ settings:
         for_alias: 'Signature pour %alias%'
         heading: Signatures
         hint: 'Ajoutée en bas de chaque nouveau message, au-dessus de la réponse citée.'
+        image:
+            failed: 'L’image n’a pas pu être ajoutée.'
+            insert: 'Ajouter une image'
+            too_large: 'Cette image est trop lourde pour une signature, même réduite. Un GIF ne doit pas dépasser 256 Ko.'
+            too_much: 'Les images d’une signature ne peuvent pas dépasser 768 Ko au total. Retirez-en une ou réduisez-la d’abord.'
+            unsupported: 'Seules les images PNG, JPEG, GIF et WebP peuvent figurer dans une signature.'
         label: Signature
         overriding: 'Cette adresse a maintenant sa propre signature — modifiez-la ci-dessous.'
         per_address:

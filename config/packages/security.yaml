@@ -78,6 +78,26 @@ security:
             pattern: ^/\.well-known/openpgpkey/
             security: false
 
+        # The pictures inside a message: the remote-image proxy and the inline
+        # (cid:) images. Outside security, not a PUBLIC_ACCESS rule under
+        # `main`, for two reasons.
+        #
+        # They must be anonymous. The mail body renders in a sandbox with no
+        # allow-same-origin, and such a frame sends no session cookie with its
+        # <img> loads: behind ROLE_USER every picture came back as the login
+        # page. The gate is the HMAC signature each route checks itself, which
+        # only our own pipeline mints. See App\Controller\Mail\ImageProxyController
+        # and App\Controller\Mail\InlineAttachmentController.
+        #
+        # And they must not open a session. Safari sends the cookie from that
+        # frame all the same, and under `main` that loaded the reader's session
+        # and held its lock until the picture was downloaded. The pictures of a
+        # newsletter then came one at a time, and an archive pressed meanwhile
+        # waited behind all of them.
+        mail_images:
+            pattern: ^/mail/(image-proxy$|inline/\d+$)
+            security: false
+
         main:
             lazy: true
             provider: app_user_provider
@@ -262,23 +282,6 @@ security:
         # because App\Service\Setup\InstallGuard 404s it the moment any user
         # exists — see that class before touching this line.
         - { path: ^/install, roles: PUBLIC_ACCESS }
-        # The remote-image proxy. Must be anonymous by necessity, not by
-        # oversight: the mail body renders in a sandbox with no allow-same-origin
-        # (opaque origin, for XSS containment), and such a frame sends no session
-        # cookie with its <img> loads — behind ROLE_USER every proxied image came
-        # back as the login page and rendered broken. The gate is the HMAC
-        # signature the route checks itself: hash_hmac over the URL with
-        # %kernel.secret%, no user in the payload, so only URLs our own pipeline
-        # signed are fetchable (a capability token, cf. GitHub Camo). Every SSRF
-        # check still runs per fetch in App\Service\Mail\ImageProxyFetcher. See
-        # App\Controller\Mail\ImageProxyController for the full argument.
-        - { path: ^/mail/image-proxy$, roles: PUBLIC_ACCESS }
-        # An inline (cid:) image of a message, anonymous for the same reason as
-        # the proxy above: the sandboxed body sends no session cookie, so behind
-        # ROLE_USER every inline image was a 302 to /login. The gate is the HMAC
-        # over the part id that the route checks itself, and it serves nothing
-        # but raster images. See App\Controller\Mail\InlineAttachmentController.
-        - { path: ^/mail/inline/\d+$, roles: PUBLIC_ACCESS }
         - { path: ^/, roles: ROLE_USER }
 
 when@test:

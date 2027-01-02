@@ -26,7 +26,7 @@ Variables: books, book (the chosen id as a string, '' for none), fieldCls.
 {% set localHint = (syncedOnly ? 'contacts.synced_only.choose' : 'contacts.save_to_local_hint')|trans %}
 {% if syncedOnly and books is empty %}
 <p class="text-sm text-warning flex items-start gap-1.5" role="note" data-no-synced-book>
-    <i class="fa-solid fa-triangle-exclamation mt-1 text-xs" aria-hidden="true"></i>
+    <i class="sym sym-warning mt-1 text-xs" aria-hidden="true"></i>
     <span>{{ 'contacts.synced_only.none'|trans }}</span>
 </p>
 {% else %}
@@ -37,10 +37,10 @@ Variables: books, book (the chosen id as a string, '' for none), fieldCls.
            there is room: five choices fit one line of the narrowest pane. #}
         <div role="radiogroup" aria-labelledby="save-to-label" class="w-full flex gap-0.5 p-0.5 rounded-lg bg-sunken" data-save-to>
             {% if not syncedOnly %}
-                {{ _self.segment('', 'contacts.save_to_local'|trans, 'fa-address-book', localHint, '', chosen is null) }}
+                {{ _self.segment('', 'contacts.save_to_local'|trans, 'sym-contacts', localHint, '', chosen is null) }}
             {% endif %}
             {% for b in books %}
-                {{ _self.segment(b.id, b.name, shared_address_book(b) ? 'fa-users' : 'fa-cloud', 'contacts.save_to_book_hint'|trans({'%book%': b.name, '%server%': b.holderName}), b.holderName, chosen is not null and chosen.id == b.id) }}
+                {{ _self.segment(b.id, b.name, shared_address_book(b) ? 'sym-people' : 'sym-cloud', 'contacts.save_to_book_hint'|trans({'%book%': b.name, '%server%': b.holderName}), b.holderName, chosen is not null and chosen.id == b.id) }}
             {% endfor %}
         </div>
     {% else %}
@@ -64,8 +64,8 @@ Variables: books, book (the chosen id as a string, '' for none), fieldCls.
         <input type="radio" name="addressBook" value="{{ value }}" class="peer sr-only" {{ checked ? 'checked' }}
                data-hint="{{ hint }}" data-action="change->contacts--save-to#picked">
         <span class="h-8 px-2 w-full rounded-md flex items-center justify-center gap-1.5 text-sm font-medium whitespace-nowrap cursor-pointer transition-colors text-ink-muted hover:text-ink peer-checked:bg-surface peer-checked:text-ink peer-checked:shadow-sm peer-focus-visible:ring-2 peer-focus-visible:ring-accent">
-            {# A wrapper does the hiding: Font Awesome sets the icon's own display. #}
-            <span class="hidden @lg:inline-flex" aria-hidden="true"><i class="fa-solid {{ icon }} text-[11px] opacity-70"></i></span>{{ label }}
+            {# A wrapper does the hiding: .sym sets the icon's own display. #}
+            <span class="hidden @lg:inline-flex" aria-hidden="true"><i class="sym {{ icon }} text-[11px] opacity-70"></i></span>{{ label }}
         </span>
     </label>
 {% endmacro %}

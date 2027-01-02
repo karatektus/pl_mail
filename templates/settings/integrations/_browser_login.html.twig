@@ -27,7 +27,7 @@ wizard that form is the whole step.
                    bg-accent hover:bg-accent-strong disabled:opacity-60
                    focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1
                    transition-colors duration-100">
-        <i class="fa-solid fa-arrow-up-right-from-square text-xs" aria-hidden="true"></i>
+        <i class="sym sym-external text-xs" aria-hidden="true"></i>
         {{ 'settings.integrations.browser_login.button'|trans }}
     </button>
 
@@ -39,7 +39,7 @@ wizard that form is the whole step.
          role="status" aria-live="polite"
          class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink">
         <span class="inline-flex items-center gap-1.5">
-            <i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
+            <i class="sym sym-loading sym-spin" aria-hidden="true"></i>
             {{ 'settings.integrations.browser_login.waiting'|trans({ '%provider%': provider.label }) }}
         </span>
         <a data-settings--integration-browser-login-target="link"

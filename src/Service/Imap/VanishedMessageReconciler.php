@@ -48,9 +48,9 @@ use App\Infrastructure\ImapClient\ImapSession;
  * Deletion is what is left when that does not happen, and it takes two further
  * conditions, neither of which any single listing can satisfy:
  *
- *   1. **Coverage.** Every sync-enabled folder in the account has been listed
- *      in full since the instant the row vanished, and none of them produced
- *      it. That is what MailboxRepository::earliestSweepAcross() computes, and
+ *   1. **Coverage.** Every sync-enabled folder the server still lists has
+ *      been listed in full since the instant the row vanished, and none of
+ *      them produced it. That is what MailboxRepository::earliestSweepAcross() computes, and
  *      why it answers null — refusing to reap anything — while even one folder
  *      has never been swept.
  *

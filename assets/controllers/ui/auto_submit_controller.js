@@ -27,8 +27,15 @@ import { Controller } from "@hotwired/stimulus";
  * control that changes is inside the form — so `data-controller` belongs on the
  * `<form>` and `data-action` on the input. On the input alone, the action
  * silently never fires, which is the same failure this replaces.
+ *
+ * Values:
+ *   delay  — ms submitSoon() waits after the last key (default 250)
  */
 export default class extends Controller {
+    static values = {
+        delay: { type: Number, default: 250 },
+    };
+
     submit(event) {
         const form = event.target?.form ?? this.element.closest("form") ?? this.element;
 
@@ -53,11 +60,12 @@ export default class extends Controller {
      * submit(), once typing pauses: for a search that answers as it is
      * typed. On `input`, not `change`, which a text field only fires when it
      * loses focus. One timer per controller, so each key restarts it and a word
-     * typed quickly is one request, not one per letter.
+     * typed quickly is one request, not one per letter. A search whose
+     * answer is cheap (the address book, #1312) asks for a shorter pause.
      */
     submitSoon(event) {
         clearTimeout(this._soon);
-        this._soon = setTimeout(() => this.submit(event), 250);
+        this._soon = setTimeout(() => this.submit(event), this.delayValue);
     }
 
     /**

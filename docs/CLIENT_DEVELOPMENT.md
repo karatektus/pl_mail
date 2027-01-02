@@ -191,9 +191,10 @@ Selecting a layout *seeds* the knobs below; the user can then override each one.
 
 | Density | Row padding (block) | Gap |
 |---|---|---|
-| `comfortable` (default) | 0.875rem | 0.75rem |
-| `cosy` | 0.625rem | 0.5rem |
-| `compact` | 0.375rem | 0.375rem |
+| `comfortable` (default) | 0.5rem | 0.75rem |
+| `cosy` | 0.375rem | 0.5rem |
+| `compact` | 0.25rem | 0.375rem |
+| `dense` | 0.1875rem | 0.25rem |
 
 **User knobs** — see [`Appearance`](../src/Entity/Embeddable/Appearance.php) for the authoritative
 list and clamps:
@@ -270,7 +271,9 @@ every account answers with the same list.
 - **`UnifiedInbox/get`** (`accountId` required) lists every inbox in the sidebar's order. A
   UnifiedInbox is `{ id, name, icon, sortOrder, isOther, accountIds }`. `name` is null for an inbox
   the user did not name: call it "Inbox", or for Other "Other", in your own language. `icon` is a
-  Font Awesome solid icon name from the capability's `icons`; map it to your own set. `accountIds`
+  name from the capability's `icons` (`inbox`, `briefcase`, `piggy-bank`, …); map it to your own
+  set. The names began as Font Awesome's and stay as they are, although the web app now draws
+  Material Symbols. `accountIds`
   are the accounts whose Inbox it lists, **a list**, and an account can be in several inboxes
   (account groups, #783) — except Other, which holds only the accounts in none of the others.
 - Draw an inbox the way the web does: the Inbox of its accounts as one list, with the tabs counted

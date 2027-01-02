@@ -47,13 +47,24 @@ final class MessageListController extends AbstractController
         /** @var User $user */
         $user = $this->getUser();
 
-        $user->messageList->applyArray($request->toArray());
+        $data = $request->toArray();
+
+        $user->messageList->applyArray($data);
+
+        // Set on this page because it is about the list, and stored on
+        // Appearance because an exported theme and the apps read it there.
+        if (true === array_key_exists('listDensity', $data)) {
+            $user->appearance->applyArray(['listDensity' => $data['listDensity']]);
+        }
+
         $this->entityManager->flush();
+
+        $density = $user->appearance->densityFor('list');
 
         return $this->json([
             'settings'   => $user->messageList->toArray(),
-            'attributes' => $this->renderer->attributes($user->messageList),
-            'style'      => $this->renderer->cssVariables($user->messageList),
+            'attributes' => $this->renderer->attributes($user->messageList, $density),
+            'style'      => $this->renderer->cssVariables($user->messageList) . ';' . $this->renderer->densityVariables($density),
         ]);
     }
 }

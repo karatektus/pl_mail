@@ -15,7 +15,7 @@ Accepts: sources  list of { kind, id, label }
     <div class="flex-1 min-h-0 overflow-y-auto px-6 pb-6 space-y-4 max-md:px-4">
         {% if sources is empty %}
             <p class="py-4 text-sm text-ink-muted">{{ 'tasks.subscribe.no_sources'|trans }}</p>
-            <a href="{{ path('app_settings_index', { section: 'calendars' }) }}"
+            <a href="{{ path('app_settings_page', { page: 'calendars' }) }}"
                data-turbo-frame="_top"
                class="inline-block text-sm text-accent underline">{{ 'tasks.subscribe.open_settings'|trans }}</a>
         {% else %}
@@ -26,7 +26,7 @@ Accepts: sources  list of { kind, id, label }
                         <a href="{{ path('app_tasks_subscribe_source', { kind: source.kind, id: source.id }) }}"
                            class="flex items-center justify-between gap-3 py-2.5 text-sm text-ink hover:text-accent">
                             <span class="truncate">{{ source.label }}</span>
-                            <i class="fa-solid fa-chevron-right text-xs text-ink-faint" aria-hidden="true"></i>
+                            <i class="sym sym-chevron-right text-xs text-ink-faint" aria-hidden="true"></i>
                         </a>
                     </li>
                 {% endfor %}

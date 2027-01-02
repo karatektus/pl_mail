@@ -8,7 +8,8 @@ The cancel goes to the ordinary undo route, which is the same mechanism the
 ten-second send guard uses — `cancelled = true` for SendMessageHandler, plus
 clearing submissionSendAt — and which reopens the draft in the composer. That
 is why the toast is given eight seconds rather than four: it is not a receipt,
-it is the last cheap way back out.
+it is the last cheap way back out. It does not pause under the pointer, because
+a hold can be as short as a minute and the send does not wait for the toast.
 
 The window is taken down differently depending on where it was, because the
 three places put it in three different containers:
@@ -40,6 +41,7 @@ Variables: message, ctx, sendAt (DateTimeImmutable, UTC), thread, cancelUrl
                 undo_url: cancelUrl,
                 undo_label: 'compose.schedule.toast_cancel',
                 hide_after: 8000,
+                pausable: false,
             },
         } only %}
     </template>

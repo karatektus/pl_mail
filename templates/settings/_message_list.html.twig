@@ -52,7 +52,7 @@ Accepts nothing: reads message_list(), message_list_samples() and the
             labelledby: 'list-' ~ field ~ '-label',
             label:      (key ~ '.label')|trans,
             prefix:     true,
-            width:      'max-w-md',
+            width:      options|length > 4 ? 'max-w-lg max-sm:grid-flow-row max-sm:grid-cols-3' : 'max-w-md',
             action:     'change->settings--message-list#pick',
             data:       attr ? { 'list-attr': attr } : {},
         }) }}
@@ -150,6 +150,15 @@ Accepts nothing: reads message_list(), message_list_samples() and the
                     wide:    'settings.message_list.layout.wide',
                     stacked: 'settings.message_list.layout.stacked',
                 }, 'data-list-layout') }}
+                {# Stored on Appearance, asked for here (#1291): it is about the
+                   list, and the preview above shows it. It takes effect when
+                   the save answers, because Follow is a density only the
+                   server resolves. #}
+                {% set densities = { '': 'settings.appearance.density.follow' } %}
+                {% for density in enum('App\\Domain\\Enum\\Theme\\Density').cases %}
+                    {% set densities = densities|merge({ (density.value): 'settings.appearance.density.' ~ density.value }) %}
+                {% endfor %}
+                {{ ui.choice('listDensity', 'settings.message_list.density', appearance().listDensity.value|default(''), densities) }}
                 {{ ui.choice('preview', 'settings.message_list.preview_lines', list.preview.value, {
                     none:   'settings.message_list.preview_lines.none',
                     inline: 'settings.message_list.preview_lines.inline',

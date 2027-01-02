@@ -74,6 +74,14 @@ final readonly class ParsedMessage
          * the message says, not something it carries.
          */
         public ?string            $reaction = null,
+        /**
+         * When the server says the message reached the mailbox: IMAP's
+         * INTERNALDATE, JMAP's receivedAt. Null for POP3, a decrypted or
+         * stored copy, and every other source without a server. Not part of
+         * the bytes, so the parse never sets it — see withArrival(), and
+         * MailDateHelper::dateOf() for where it is read (#1320).
+         */
+        public ?DateTimeImmutable $arrivedAt = null,
     ) {}
 
     /**
@@ -103,6 +111,37 @@ final readonly class ParsedMessage
             $uid,
             $flags,
             $this->reaction,
+            $this->arrivedAt,
+        );
+    }
+
+    /**
+     * The same message with the time its server says it arrived. A method of
+     * its own rather than a third argument to withEnvelope(): JMAP has an
+     * arrival time and no UID.
+     */
+    public function withArrival(?DateTimeImmutable $arrivedAt): self
+    {
+        return new self(
+            $this->raw,
+            $this->headers,
+            $this->messageId,
+            $this->subject,
+            $this->from,
+            $this->to,
+            $this->cc,
+            $this->bcc,
+            $this->date,
+            $this->hasDateHeader,
+            $this->inReplyTo,
+            $this->references,
+            $this->textBody,
+            $this->htmlBody,
+            $this->attachments,
+            $this->uid,
+            $this->flags,
+            $this->reaction,
+            $arrivedAt,
         );
     }
 

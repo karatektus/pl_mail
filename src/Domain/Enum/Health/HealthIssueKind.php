@@ -298,35 +298,31 @@ enum HealthIssueKind: string
     public function icon(): string
     {
         return match ($this) {
-            self::AccountReconnect     => 'fa-link-slash',
+            self::AccountReconnect     => 'sym-unlink',
             // A broken link with a clock on it — the same fault, on a timer.
-            self::AccountReconnectWeekly => 'fa-clock-rotate-left',
-            self::AccountOrganisationSignInRefused => 'fa-building-shield',
-            self::AccountGrantWeeklyExpiry => 'fa-hourglass-half',
+            self::AccountReconnectWeekly => 'sym-history',
+            self::AccountOrganisationSignInRefused => 'sym-org-sign-in',
+            self::AccountGrantWeeklyExpiry => 'sym-pending',
             // A permission that was not given, rather than a link that broke.
-            self::AccountScopeMissing  => 'fa-calendar-day',
-            self::AccountContactsScopeMissing => 'fa-address-book',
-            self::AccountTasksScopeMissing    => 'fa-list-check',
-            self::AccountSyncFailing   => 'fa-inbox',
-            self::AccountSyncBehind    => 'fa-hourglass-half',
-            self::ServerAlert          => 'fa-bullhorn',
-            self::CalendarSyncFailing  => 'fa-calendar-xmark',
-            self::CalendarsBlocked     => 'fa-calendar-xmark',
-            // fa-tower-broadcast, not fa-bolt-slash: the latter is a Pro icon
-            // and is not in the Free build this app ships, so it rendered as
-            // nothing at all — an empty square where every other card has a
-            // glyph. Caught only once the card became prominent enough to look
-            // at. Broadcast-with-nothing-arriving is the better metaphor
-            // anyway; the lapsed card keeps the hourglass, which is the one
+            self::AccountScopeMissing  => 'sym-today',
+            self::AccountContactsScopeMissing => 'sym-contacts',
+            self::AccountTasksScopeMissing    => 'sym-tasks',
+            self::AccountSyncFailing   => 'sym-inbox',
+            self::AccountSyncBehind    => 'sym-pending',
+            self::ServerAlert          => 'sym-announce',
+            self::CalendarSyncFailing  => 'sym-event-cancelled',
+            self::CalendarsBlocked     => 'sym-event-cancelled',
+            // Broadcast, with nothing arriving, rather than a struck-out
+            // bolt; the lapsed card keeps the hourglass, which is the one
             // difference the eye catches before reading either title.
-            self::PushDegraded         => 'fa-tower-broadcast',
-            self::PushLapsed           => 'fa-hourglass-end',
-            self::IntegrationReconnect => 'fa-plug-circle-exclamation',
+            self::PushDegraded         => 'sym-broadcast',
+            self::PushLapsed           => 'sym-expired',
+            self::IntegrationReconnect => 'sym-connection-error',
             // A connection that works and is too narrow, not one that is
             // broken — a different glyph so the two do not read as the same
             // card twice.
-            self::IntegrationScopeMissing => 'fa-plug-circle-minus',
-            self::QueueWorkAbandoned   => 'fa-inbox',
+            self::IntegrationScopeMissing => 'sym-not-connected',
+            self::QueueWorkAbandoned   => 'sym-inbox',
         };
     }
 }

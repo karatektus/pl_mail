@@ -101,8 +101,10 @@ class GmailApiSender implements MailDeliveryInterface, SentCopyLookupInterface
         }
 
         // Not $email->toString(): that drops Bcc, and Gmail reads the
-        // recipients from the raw message. See ApiMime.
-        $raw = ApiMime::toString($email);
+        // recipients from the raw message. Without the empty To: group, which
+        // messages.send refuses and then writes itself (#1287): see
+        // ApiMime::forGmail().
+        $raw = ApiMime::forGmail($email);
 
         // Ahead of the try: the catches below sort out what Gmail answered,
         // and a lookup in plMail's own database is none of that.

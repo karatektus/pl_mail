@@ -16,6 +16,10 @@ import { Controller } from "@hotwired/stimulus"
  * way, so the choice is saved with the name, by the row's Save — and without
  * this controller it still is, only less visibly.
  *
+ * A radio's value is the stored name (`briefcase`), which is not the icon's
+ * class (`sym-work`): each radio carries its class in `data-icon-class`, from
+ * UnifiedInboxIcon::cssClass(), so the catalogue is consulted in one place.
+ *
  * Targets:
  *   glyph  — the <i> in the button
  *   panel  — the popover
@@ -24,10 +28,10 @@ export default class extends Controller {
     static targets = ["glyph", "panel"]
 
     pick(event) {
-        const value = event.target.value
+        const iconClass = event.target.dataset.iconClass
 
-        if (this.hasGlyphTarget && value) {
-            this.glyphTarget.className = this.glyphTarget.className.replace(/\bfa-(?!solid\b)[a-z0-9-]+/g, "").trim() + ` fa-${value}`
+        if (this.hasGlyphTarget && iconClass) {
+            this.glyphTarget.className = this.glyphTarget.className.replace(/\bsym-[a-z0-9-]+/g, "").replace(/\s+/g, " ").trim() + ` ${iconClass}`
         }
 
         this.panelTarget.hidePopover?.()

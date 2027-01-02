@@ -125,16 +125,16 @@ enum PaneKind: string
         return 'layout.pane.' . $this->value;
     }
 
-    /** Font Awesome classes for the pane's icon in menus and the tray. */
+    /** Icon classes for the pane's icon in menus and the tray. */
     public function icon(): string
     {
         return match ($this) {
-            self::List     => 'fa-solid fa-inbox',
-            self::Message  => 'fa-regular fa-envelope-open',
-            self::Calendar => 'fa-regular fa-calendar',
-            self::Contacts => 'fa-regular fa-address-book',
-            self::Tasks    => 'fa-solid fa-list-check',
-            self::Insights => 'fa-regular fa-bell',
+            self::List     => 'sym sym-inbox',
+            self::Message  => 'sym sym-mail-open',
+            self::Calendar => 'sym sym-calendar',
+            self::Contacts => 'sym sym-contacts',
+            self::Tasks    => 'sym sym-tasks',
+            self::Insights => 'sym sym-notifications',
         };
     }
 }

@@ -33,13 +33,17 @@ show everyone at** the sender's domain **as sent** (not offered for gmail.com an
 Spam). Their mail then opens as sent from the start, and the same menu has **Stop showing as sent**;
 **Show dark** still turns one message dark, and it stays dark. The list is under **Settings →
 Reading & writing → Reading → Shown as sent**, where entries can also be typed in: addresses,
-patterns such as `news+*@example.com`, or a whole domain as `*@example.com`. All of this is yours
-alone: in a shared mailbox it changes nothing for the other members.
+patterns such as `news+*@example.com`, or a whole domain as `*@example.com`. It is folded behind its
+count until you open it, and stays the way you left it. All of this is yours alone: in a shared
+mailbox it changes nothing for the other members.
 
 **Layout** is **Flat** or **Boxed**. Flat puts the top bar and sidebar straight on the background
 and keeps only the main pane boxed; Boxed floats every panel as a card. Choosing one moves the
 sliders below it to that layout's own numbers, so the two never end up describing a state neither
 layout would produce. Flat is the default.
+
+An administrator can choose another look for new accounts to start with, theme and logo included; see
+[Default look](admin.md#default-look).
 
 ## The logo
 
@@ -115,11 +119,30 @@ you rather than how the app looks, so an exported theme no longer carries them.
 
 ## Typography
 
-**Typeface** offers **System**, **Grotesque**, **Serif** and **Monospace**. Every one of them is a
-stack of fonts the machine already has: plMail ships no webfont and fetches none, so the picker works
-the same on an install with no outbound internet access, and changing it costs no download. System is
-the default and is the one that looks native on whatever you are reading this on; the other three are
-a preference rather than an upgrade.
+**Typeface** offers **System**, **Grotesque**, **Google Sans**, **Serif** and **Monospace**. System is
+the default and is the one that looks native on whatever you are reading this on; the others are a
+preference rather than an upgrade.
+
+All but Google Sans are stacks of fonts the machine already has, and cost no download. Google Sans
+comes with plMail and is served by your own install, so it works without outbound internet access too.
+Browsers fetch it, about 90 KB for Latin text, only for people who choose it, and on this page, which
+draws each choice in its own face. Scripts it does not cover here, such as Chinese, use the system's font.
+
+### A font of your own
+
+**Upload a font…** under Typeface takes a font file of your own: WOFF2, WOFF, TTF or OTF, up to 10 MB.
+plMail checks the file itself rather than its name, and refuses anything that is not one font (a font
+collection, say). Uploading it is choosing it: it becomes a sixth option, **Your own**, drawn in its own
+face, with the file's name beside the buttons. **Replace your font** swaps the file and **Remove your
+font** deletes it.
+
+The face you had chosen before stays underneath. Characters your font has no letter for are drawn in
+it, the phone apps go on using it, and picking any other face takes your font off without forgetting
+it, so choosing **Your own** again needs no new upload. A variable font brings its own weights; a font
+with only a regular cut gets a bold the browser draws from it.
+
+Your install serves the file to you alone, and only your browser downloads it. A theme you export does
+not carry it, the same as a background picture of your own.
 
 **Text size** scales the whole interface between **0.875** and **1.25**. Both ends are where the app
 was actually opened and looked at rather than where a round number fell — nothing clips at the small
@@ -181,10 +204,11 @@ its opinion.
 
 ## Density, and giving a pane its own
 
-**Density** is **Comfortable**, **Cosy** or **Compact**, and it sets row height and spacing across
-the app. Under it, the **Sidebar**, the **Message list** and the **Reading pane** can each **Follow**
-that global choice — which is what they all do until you say otherwise — or take one of the three for
-themselves.
+**Density** is **Comfortable**, **Cosy**, **Compact** or **Dense**, and it sets row height and
+spacing across the app. Under it, the **Sidebar** and the **Reading pane** can each **Follow**
+that global choice — which is what they all do until you say otherwise — or take one of the four for
+themselves. The message list can too, under **Settings → Inbox → Message list**, where a preview shows
+the result.
 
 Density is the only setting that works this way, and the reason is structural rather than a shortage
 of controls: the message list and the reading pane are one painted surface, sharing a background, a
@@ -193,7 +217,12 @@ in two. Density can, because it is padding inside rows rather than a property of
 on.
 
 On a touch device each pane holds its own Comfortable row height whatever density you pick, so
-choosing Compact on a phone never costs you tap-target area.
+choosing Compact or Dense on a phone never costs you tap-target area.
+
+**Dense** is for reading a long list on a wide screen. Where a row of the message list is one line
+(see [Mail → What a list row shows](mail.md#what-a-list-row-shows)) it is 28 pixels high, and the
+sender disc, or the checkbox in its place, shrinks with it. Labels set to a line of their own go in
+front of the subject there. Rows that stack their lines look as they do at Compact.
 
 ## The rest of the controls
 
@@ -253,13 +282,40 @@ The export carries the version, the theme, the layout, the logo (icon and colour
 five glass numbers, the density and the three per-surface density overrides, the typeface and text scale, the background choice, the text colours and the main pane
 settings. It deliberately does
 **not** carry your uploaded background image: a filename on someone else's install means nothing, so
-a custom background exports as **Theme default**. The same goes for a logo of your own: the export
-names the motif underneath it.
+a custom background exports as **Theme default**. The same goes for a logo or a font of your own: the
+export names the motif or the typeface underneath it.
 
 Import checks the version and refuses a file that is not version 1. Anything in the payload that is
 not a value plMail recognises is ignored rather than stored, and a layout in the file is applied
 before the individual numbers, so an export written before a control existed still lands somewhere
 sensible.
+
+**Reset to defaults** gives you the look an administrator chose for new accounts, if they chose one
+([Default look](admin.md#default-look)). It leaves your [custom CSS](#custom-css) alone.
+
+## Custom CSS
+
+**Settings → General → Custom CSS** takes CSS of your own, for the things no setting covers. It is
+loaded after plMail's, on every page you see while signed in, and nobody else sees it: not the
+people you share a mailbox with, and not visitors of your booking page or shared calendars. The
+text of a mail is in a frame of its own and is not affected.
+
+**The way back.** This page is always drawn without your CSS. If a rule hides something you need,
+open `/settings/custom-css` and take it out.
+
+**Copy for AI** puts what an AI needs to write the CSS on your clipboard: how plMail's CSS works,
+your theme's variables and settings, the CSS you have now, and links to plMail's code on GitHub, at the
+version you run. Paste it into an AI that can open links, say at the end what you would like changed,
+and paste the answer back. Nothing from your mail or accounts is in it.
+
+CSS here cannot load anything: `@import` and `url()` are refused, except `url(data:…)`. Your own
+background picture is `var(--app-bg)`. The limit is 64 KB.
+
+plMail's class names are not a promise. An update can rename one, and a rule that used it then does
+nothing. Variables and `data-` attributes change least.
+
+Exporting a theme leaves the CSS out, so nobody gets CSS they have not read with a theme. A config
+backup carries it.
 
 ## Finding a setting
 
@@ -290,8 +346,9 @@ someone. Links to the older `/settings?section=…` addresses open the first pag
 exactly as it was written — nothing is translated, and nothing is rewritten.
 
 plMail ships **English**, **Deutsch**, **Français**, **简体中文** (Simplified Chinese), **日本語**
-(Japanese), **한국어** (Korean), **Nederlands** (Dutch) and **Pirate English**. Changing it reloads
-the page rather than patching it, because every string on screen has to be re-rendered.
+(Japanese), **한국어** (Korean), **Nederlands** (Dutch), **Português (Portugal)** (European
+Portuguese), **Русский** (Russian) and **Pirate English**. Changing it reloads the page rather than
+patching it, because every string on screen has to be re-rendered.
 
 The same section carries **Time zone**, which decides the clock times and dates you are shown. It
 too rewrites nothing — the same instant is simply read on your own clock — and it can be left on the
@@ -303,9 +360,10 @@ calendar chip, the agenda, the day grid's hour axis — because a setting honour
 not in one reads as a bug rather than as an option.
 
 Its default is **Follow your language**, which is what everyone is on until they change it: German,
-French, Simplified Chinese, Japanese, Korean and Dutch read 14:30, English reads 2:30 pm. That is a
-real state and not a value in disguise — leave it there and switching language switches the clock
-with it. Choosing one of the two explicitly pins it, whatever the language later becomes.
+French, Simplified Chinese, Japanese, Korean, Dutch, Portuguese and Russian read 14:30, English reads
+2:30 pm. That is a real state and not a value in disguise — leave it there and switching language
+switches the clock with it. Choosing one of the two explicitly pins it, whatever the language later
+becomes.
 
 Below that, **Show the time** puts the current time somewhere you can see it while reading mail:
 

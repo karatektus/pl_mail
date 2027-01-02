@@ -90,9 +90,9 @@ final class MessageList
      * "Off" does not remove the control, and cannot: the disc IS the row's
      * checkbox (the real input is sr-only behind it, and every bulk action in
      * the toolbar reads it). So off means the disc loses its colour and its
-     * letter and becomes a plain outlined circle in the same slot — the
-     * identity goes, the selection target and the row's geometry stay. See
-     * app.css, which paints that over it rather than removing anything.
+     * letter and becomes a square checkbox like the toolbar's — the identity
+     * goes, the selection target and the row's height stay. See app.css,
+     * which paints that over it rather than removing anything.
      */
     #[ORM\Column(type: 'boolean', options: ['default' => true])]
     public bool $avatars = true;

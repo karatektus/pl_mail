@@ -16,13 +16,9 @@ import { Controller } from "@hotwired/stimulus";
  *             when the source is, and there is no label to swap.
  *
  * Values: confirmText, failedText (translate them at the call site — the
- * defaults here are English), idleIcon/confirmIcon/failedIcon (Font Awesome
- * glyph classes, style class untouched), resetAfter (ms).
- *
- * "Style class untouched" is a condition on the call site: the idle icon's
- * style has to be one that also has the confirm and failed glyphs. In the free
- * set that means fa-solid — there is a regular fa-copy, and no regular
- * fa-check to exchange it for.
+ * defaults here are English), idleIcon/confirmIcon/failedIcon (icon concept
+ * classes from assets/icons/catalogue.txt, `sym-copy` and the like),
+ * resetAfter (ms).
  *
  * navigator.clipboard needs a secure context, which a self-hosted plMail on a
  * plain-HTTP LAN hostname is not — so there is a deprecated-but-working
@@ -36,9 +32,9 @@ export default class extends Controller {
     static values = {
         confirmText: { type: String, default: "Copied" },
         failedText: { type: String, default: "Copy failed" },
-        idleIcon: { type: String, default: "fa-copy" },
-        confirmIcon: { type: String, default: "fa-check" },
-        failedIcon: { type: String, default: "fa-triangle-exclamation" },
+        idleIcon: { type: String, default: "sym-copy" },
+        confirmIcon: { type: String, default: "sym-check" },
+        failedIcon: { type: String, default: "sym-warning" },
         resetAfter: { type: Number, default: 2000 },
     };
 
@@ -151,7 +147,7 @@ export default class extends Controller {
         if (true === this.hasIconTarget) {
             const swapped = copied ? this.confirmIconValue : this.failedIconValue;
 
-            // Only the glyph class is exchanged: the style (fa-solid), the
+            // Only the concept class is exchanged: the base class (sym), the
             // size and the colour beside it belong to the button, not to the
             // state, and rewriting the whole class list would take them too.
             this.iconTarget.classList.remove(this.idleIconValue);

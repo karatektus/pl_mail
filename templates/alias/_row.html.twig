@@ -60,7 +60,7 @@
                             <input type="hidden" name="name" value="">
                             <button type="submit" class="text-ink-faint hover:text-red-500 transition-colors cursor-pointer"
                                     aria-label="{{ 'settings.aliases.other_name_remove'|trans({'%name%': other}) }}">
-                                <i class="fa-solid fa-xmark text-[10px]" aria-hidden="true"></i>
+                                <i class="sym sym-close text-[10px]" aria-hidden="true"></i>
                             </button>
                         </form>
                     </li>
@@ -114,7 +114,7 @@
                 <input type="hidden" name="_token" value="{{ csrf_token('alias-delete' ~ alias.id) }}">
                 <button type="submit" class="text-[11px] text-ink-faint hover:text-red-500 transition-colors cursor-pointer"
                         aria-label="{{ 'settings.aliases.delete'|trans }}">
-                    <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+                    <i class="sym sym-delete" aria-hidden="true"></i>
                 </button>
             </form>
         {% endif %}

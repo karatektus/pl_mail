@@ -21,7 +21,7 @@
             aria-haspopup="true"
             class="w-8 h-8 flex items-center justify-center rounded-lg text-ink-faint hover:text-ink hover:bg-hover transition-colors cursor-pointer"
             aria-label="{{ moreLabel }}" title="{{ moreLabel }}" data-account-menu>
-        <i class="fa-solid fa-ellipsis text-sm" aria-hidden="true"></i>
+        <i class="sym sym-more-horizontal text-sm" aria-hidden="true"></i>
     </button>
 
     <div data-ui--dropdown-target="menu" hidden role="menu" aria-label="{{ moreLabel }}"
@@ -35,7 +35,7 @@
                 <input type="hidden" name="_token" value="{{ csrf_token('account-primary' ~ account.id) }}">
                 <button type="submit" role="menuitem" class="{{ itemClass }}"
                         title="{{ 'settings.accounts.make_primary_explained'|trans({ '%account%': account.displayAddress }) }}">
-                    <i class="fa-regular fa-star {{ iconClass }}" aria-hidden="true"></i>
+                    <i class="sym sym-star {{ iconClass }}" aria-hidden="true"></i>
                     {{ 'settings.accounts.make_primary'|trans }}
                 </button>
             </form>
@@ -50,7 +50,7 @@
                 data-ui--modal-size-value="narrow"
                 class="{{ itemClass }}" data-account-rename
                 aria-label="{{ 'settings.accounts.nickname.change'|trans({ '%account%': account.label }) }}">
-            <i class="fa-solid fa-signature {{ iconClass }}" aria-hidden="true"></i>
+            <i class="sym sym-signature {{ iconClass }}" aria-hidden="true"></i>
             {{ 'settings.accounts.nickname.heading'|trans }}…
         </button>
 
@@ -62,7 +62,7 @@
                 data-ui--modal-src-value="{{ path('app_account_picture', { id: account.id }) }}"
                 data-ui--modal-size-value="narrow"
                 class="{{ itemClass }}" data-account-picture-open>
-            <i class="fa-regular fa-image {{ iconClass }}" aria-hidden="true"></i>
+            <i class="sym sym-image {{ iconClass }}" aria-hidden="true"></i>
             {{ 'settings.accounts.picture.heading'|trans }}…
         </button>
 
@@ -75,7 +75,7 @@
                 data-ui--modal-src-value="{{ path('app_account_sync_interval', { id: account.id }) }}"
                 data-ui--modal-size-value="narrow"
                 class="{{ itemClass }}" data-account-sync-interval>
-            <i class="fa-regular fa-clock {{ iconClass }}" aria-hidden="true"></i>
+            <i class="sym sym-time {{ iconClass }}" aria-hidden="true"></i>
             <span class="flex-1">{{ 'settings.accounts.sync_interval.heading'|trans }}…</span>
             <span class="text-xs text-ink-faint tabular-nums">{{ 'settings.accounts.sync_interval.every'|trans({ '%minutes%': account.syncIntervalMinutes }) }}</span>
         </button>
@@ -90,7 +90,7 @@
                     data-ui--modal-title-value="{{ 'settings.accounts.share.title'|trans({ '%account%': account.displayAddress }) }}"
                     data-ui--modal-src-value="{{ path('app_account_share_access', { id: account.id }) }}"
                     class="{{ itemClass }}" data-account-share>
-                <i class="fa-solid fa-user-plus {{ iconClass }}" aria-hidden="true"></i>
+                <i class="sym sym-add-person {{ iconClass }}" aria-hidden="true"></i>
                 {{ 'settings.accounts.share.open'|trans }}…
             </button>
         {% endif %}
@@ -104,7 +104,7 @@
                     data-ui--modal-title-value="{{ 'settings.accounts.edit'|trans }}"
                     data-ui--modal-src-value="{{ path('app_account_edit', { id: account.id }) }}"
                     class="{{ itemClass }}" data-account-edit>
-                <i class="fa-solid fa-pen {{ iconClass }}" aria-hidden="true"></i>
+                <i class="sym sym-edit {{ iconClass }}" aria-hidden="true"></i>
                 {{ 'settings.accounts.edit'|trans }}
             </button>
         {% endif %}
@@ -119,7 +119,7 @@
                     data-ui--modal-src-value="{{ path('settings_account_folders', { id: account.id }) }}"
                     data-ui--modal-size-value="narrow"
                     class="{{ itemClass }}">
-                <i class="fa-solid fa-folder-open {{ iconClass }}" aria-hidden="true"></i>
+                <i class="sym sym-folder-open {{ iconClass }}" aria-hidden="true"></i>
                 {{ 'settings.accounts.folders.button'|trans }}
             </button>
         {% endif %}
@@ -131,7 +131,7 @@
             <a href="{{ path('app_oauth_connect', { provider: account.oauthProvider, reconnect: account.id }) }}"
                data-turbo="false" role="menuitem" class="{{ itemClass }}"
                title="{{ 'settings.accounts.reconnect_explained'|trans({ '%account%': account.displayAddress }) }}">
-                <i class="fa-solid fa-rotate {{ iconClass }}" aria-hidden="true"></i>
+                <i class="sym sym-refresh {{ iconClass }}" aria-hidden="true"></i>
                 {{ 'settings.accounts.reconnect'|trans }}
             </a>
         {% endif %}
@@ -163,7 +163,7 @@
                 <button type="submit" role="menuitem"
                         class="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-left text-danger hover:bg-danger-soft transition-colors cursor-pointer"
                         data-account-delete>
-                    <i class="fa-solid fa-trash w-4 text-center" aria-hidden="true"></i>
+                    <i class="sym sym-delete w-4 text-center" aria-hidden="true"></i>
                     {{ 'settings.accounts.delete'|trans }}
                 </button>
             </form>

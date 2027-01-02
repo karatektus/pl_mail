@@ -137,6 +137,23 @@ account:
         smtp: SMTP
     updated: 'Account bijgewerkt'
 admin:
+    default_look:
+        heading: 'Standaardweergave'
+        intro: 'Waar nieuwe accounts mee beginnen: thema, kleuren, achtergrond, berichtenlijst en CSS. Iedereen kan die daarna aanpassen. Wie al een account heeft, houdt zijn weergave; de standaardinstellingen herstellen onder Instellingen → Weergave geeft hun deze, zonder de berichtenlijst en de CSS.'
+        state:
+            set: 'Nieuwe accounts beginnen met de hier opgeslagen weergave.'
+            none: 'Nieuwe accounts beginnen met de weergave van plMail zelf.'
+        use_mine: 'Mijn weergave gebruiken'
+        replace_confirm: 'De standaardweergave, inclusief CSS, door die van jou vervangen?'
+        forget: 'Terug naar die van plMail'
+        forget_confirm: 'De standaardweergave en de CSS ervan verwijderen?'
+        saved:
+            mine: 'Opgeslagen. Nieuwe accounts beginnen met jouw weergave.'
+            forget: 'Nieuwe accounts beginnen weer met de weergave van plMail zelf.'
+            css: 'CSS opgeslagen. Nieuwe accounts beginnen ermee.'
+        css:
+            heading: 'CSS voor nieuwe accounts'
+            intro: 'Wordt gekopieerd naar Instellingen → Eigen CSS van elk nieuw account. ‘Mijn weergave gebruiken’ zet je eigen CSS hier neer.'
     mailboxes:
         key:
             heading: Versleutelingssleutel
@@ -597,6 +614,12 @@ admin:
             message_arrival:
                 explanation: 'Beheer → Prestaties toont hoe laat mail binnenkomt, gemeten vanaf het moment dat de provider hem accepteerde. Mail die is opgeslagen voordat dat werd vastgelegd, heeft dat niet. Dit leest het uit de headers voor de mail van de afgelopen week, wat zo ver terug is als het paneel kijkt. Het draait ook vanzelf na een update.'
                 summary: 'Aankomsttijden voor de afgelopen week bepalen, voor Prestaties'
+            message_dates:
+                explanation: >-
+                    Sommige IMAP- en POP3-mail kreeg de datum van de dag waarop plMail hem ophaalde, of een verkeerd jaar: een bericht zonder Date-header, zoals een verzonden kopie, of met een in een ongebruikelijke vorm zoals "Tue Dec  6 07:13:28 2011" of "Pacific Daylight Time". Na het importeren van een oude mailbox stond die mail bovenaan de lijst.
+
+                    Dit leest het opgeslagen origineel van elk zo'n bericht opnieuw en dateert het op zijn Date- of Received-header. Voor een bericht dat geen van beide dateert, wordt de IMAP-server gevraagd wanneer het binnenkwam. Berichten met een gewone Date-header worden niet gelezen.
+                summary: 'Mail opnieuw dateren waarvan de Date-header ontbrak of ongebruikelijk was'
             misfiled_bodies_v2:
                 explanation: |-
                     Sommige berichten werden opgeslagen met hun tekst als bijlage met een naam als “09704cea”, dus ze gaan leeg open met één chip.
@@ -642,6 +665,9 @@ admin:
             safe_html_media_query:
                 explanation: 'HTML-mail waarvan de stylesheet een schermgrootteregel zonder spatie schreef, zoals geminimaliseerde nieuwsbriefsjablonen doen, werd op elk scherm met de telefoonindeling getoond: knoppen die alleen voor telefoons zijn verschenen, kaarten naast elkaar werden over de volle breedte gestapeld en sommige koppen liepen één letter per regel. Dit schoont de weergavekopie van die berichten opnieuw op met de gerepareerde regels.'
                 summary: 'De desktopindeling herstellen van HTML-mail die in de telefoonindeling werd getoond'
+            safe_html_narrow_screen_media:
+                explanation: 'HTML-mail die voor een desktopscherm is geschreven, met eigen regels om op een telefoon naar één kolom over te schakelen, verloor die regels bij het opschonen voor weergave en bleef op een telefoon of in een smal leesvenster op desktopbreedte. Dit schoont de weergavekopie van die berichten opnieuw op met de gerepareerde regels, zodat ze naar hun telefoonindeling overschakelen.'
+                summary: 'HTML-mail op smalle schermen naar de telefoonindeling laten overschakelen'
             safe_html_table_links:
                 explanation: 'In HTML-mail waarin een hele tabel een link was, kon de link leeg uitvallen. Dit schoont de weergavekopie van die berichten opnieuw op met de gerepareerde regels.'
                 summary: 'Links rond tabellen in HTML-mail herstellen'
@@ -1152,6 +1178,7 @@ admin:
         page: Pagina
         refresh: Vernieuwen
     nav:
+        default_look: 'Standaardweergave'
         mailboxes: Mailboxen
         group:
             admin: Beheer
@@ -1424,6 +1451,7 @@ admin:
         label: 'Beheer doorzoeken'
         placeholder: 'Een pagina zoeken…'
         keywords:
+            default_look: 'thema weergave css nieuwe accounts ontwerp huisstijl'
             mailboxes: 'gedeelde mailboxen team info support toegang leden rechten lezen ordenen verzenden als namens beheren shared mailboxes'
             groups: 'teams afdelingen leden mensen personen sso claim groups'
             policies: 'beleid vergrendelen beperken functies rechten toestaan weigeren oauth mailboxen limiet policies'
@@ -1844,12 +1872,23 @@ attachment:
         text_label: 'Tekst om te plaatsen, zoals een datum'
         today: 'Datum van vandaag'
     preview:
+        archive_empty: 'Dit archief is leeg.'
+        archive_encrypted: 'Beveiligd met wachtwoord'
+        archive_modified: 'Gewijzigd'
+        archive_name: 'Naam'
+        archive_size: 'Grootte'
+        archive_summary: '%count% bestand, %size%|%count% bestanden, %size%'
+        archive_summary_partial: 'Minstens %count% bestand, %size%|Minstens %count% bestanden, %size%'
+        document_empty: 'Dit document is leeg.'
+        document_failed: 'Dit bestand kan hier niet worden weergegeven. Je kunt het nog wel downloaden.'
+        document_truncated: 'Alleen het begin wordt getoond. Download het bestand om alles te zien.'
         download: Downloaden
         download_unlocked: 'Ontgrendeld downloaden'
         failed: 'Deze pdf kon niet worden geopend. Je kunt hem nog wel downloaden.'
         fill_window: 'Venster vullen'
         loading: Openen…
         media_failed: 'Dit bestand kon hier niet worden getoond. Je kunt het nog wel downloaden.'
+        notes: 'Notities'
         password:
             cancel: Annuleren
             declined: 'Deze pdf is beveiligd met een wachtwoord. Je kunt hem nog wel downloaden.'
@@ -1857,6 +1896,10 @@ attachment:
             open: Openen
             prompt: 'Deze pdf is beveiligd met een wachtwoord — voer het in om hem hier te lezen.'
             wrong: 'Dat wachtwoord opende hem niet. Probeer het opnieuw.'
+        sheet_empty: 'Dit werkblad is leeg.'
+        sheets: 'Werkbladen'
+        slide: 'Dia %number%'
+        slide_empty: 'Geen tekst op deze dia.'
         untitled: Bijlage
         zoom_in: Inzoomen
         zoom_out: Uitzoomen
@@ -2667,6 +2710,7 @@ compose:
         cancel: 'Verder bewerken'
         continue: 'Toch verzenden'
         title: 'Dit bericht verzenden?'
+    quote_lines: Citaat
     read_receipt: 'Leesbevestiging vragen'
     recipient_required: 'Voeg minstens één ontvanger toe voordat je verzendt.'
     redo: Opnieuw
@@ -3853,6 +3897,9 @@ message:
             original_from: 'Origineel · %source%'
             translation: '%language% · AI'
         tag: AI-vertaling
+    zoom:
+        actual: 'Ware grootte'
+        fit: 'Passend maken'
 mercure:
     status:
         connected: 'Live-updates actief'
@@ -4102,6 +4149,21 @@ session:
         sign_in_new_tab: 'Inloggen in een nieuw tabblad'
         reload: 'Deze pagina opnieuw laden'
 settings:
+    custom_css:
+        heading: 'Eigen CSS'
+        subheading: 'Je eigen CSS, toegevoegd na die van plMail. Alleen jij ziet het.'
+        warning: 'Plak alleen CSS die je vertrouwt: het kan delen van plMail verbergen of vermommen. Deze pagina opent altijd zonder die CSS, dus je kunt hier terugkomen (/settings/custom-css) en het weer weghalen.'
+        save: 'Opslaan'
+        saved: 'Opgeslagen. Open een andere pagina om het te zien.'
+        copy_for_ai: 'Kopiëren voor AI'
+        copied: 'Gekopieerd. Plak het in een AI en schrijf aan het eind wat je wilt veranderen.'
+        ai_hint: '‘Kopiëren voor AI’ kopieert wat een AI nodig heeft om deze CSS te schrijven: de regels, je kleuren en instellingen, de CSS hierboven en links naar de code van plMail op GitHub. De AI moet links kunnen openen. Er staat niets uit je mail of accounts in.'
+        insert_default: 'Standaard van deze server invoegen'
+        copy_by_hand: 'Je browser stond kopiëren niet toe. Kopieer de tekst hier:'
+        error:
+            too_long: 'Dit is te lang. De limiet is 64 KB.'
+            not_text: 'Dit is geen platte tekst.'
+            loads: 'CSS kan hier niets laden. Verwijder @import en url(), behalve url(data:…).'
     synced_only:
         turn_on: "Inschakelen"
         turn_off: "Uitschakelen"
@@ -4479,7 +4541,7 @@ settings:
             icon: Paperclip
             label: Bijlagen
         avatars:
-            hint: 'De gekleurde cirkel met de initiaal van de afzender. Uitgeschakeld wordt het een gewone cirkel in plaats van te verdwijnen — het is ook het selectievakje van de rij.'
+            hint: 'De gekleurde cirkel met de initiaal van de afzender. Uitgeschakeld wordt het een klein vierkant selectievakje.'
             label: Afzenderrondjes
         content:
             heading: Inhoud
@@ -4502,6 +4564,9 @@ settings:
             inline: 'Voor het onderwerp'
             label: Labels
             line: 'Eigen regel'
+        density:
+            hint: 'Hoeveel ruimte elke rij krijgt. Volgen gebruikt de dichtheid die bij Weergave is ingesteld.'
+            label: 'Dichtheid'
         layout:
             fit: 'Zodra ze passen'
             heading: Indeling
@@ -4523,7 +4588,7 @@ settings:
                 phone: Telefoon
                 wide: Breed
         preview_lines:
-            hint: 'Hoeveel van het bericht een gestapelde rij toont. Een rij op één regel toont het altijd na het onderwerp.'
+            hint: 'Hoeveel van het bericht een rij toont. Een rij op één regel toont het na het onderwerp, bij twee regels één keer afgebroken.'
             inline: 'Na het onderwerp'
             label: Voorbeeld
             none: Geen
@@ -4613,8 +4678,10 @@ settings:
             comfortable: Ruim
             compact: Compact
             cosy: Gezellig
+            dense: Dicht
             follow: Volgen
             heading: Dichtheid
+            list_elsewhere: 'De berichtenlijst heeft een eigen instelling:'
             subheading: 'Hoeveel ruimte elke rij krijgt. Stel het één keer in voor alles, of geef een paneel een eigen instelling.'
             surface:
                 list: Berichtenlijst
@@ -4735,8 +4802,18 @@ settings:
             subheading: 'Kleurenschema voor de hele interface.'
             system: Systeem
         typography:
+            custom:
+                error_missing: 'Er is geen bestand aangekomen. Kies een lettertypebestand en probeer het opnieuw.'
+                error_size: 'Dat lettertype is groter dan 10 MB. Zelfs een lettertype met Chinees, Japans en Koreaans is meestal kleiner; probeer de WOFF2-versie.'
+                error_type: 'Dat bestand is geen lettertype dat plMail kan gebruiken. Het moet één WOFF2-, WOFF-, TTF- of OTF-lettertype zijn, geen verzameling.'
+                help: 'Een eigen lettertypebestand voor de interface: WOFF2, WOFF, TTF of OTF, tot 10 MB. Alleen jij krijgt het, van deze server. De apps op je telefoon houden het lettertype dat je daarvoor koos.'
+                name: 'Eigen'
+                remove: 'Eigen lettertype verwijderen'
+                replace: 'Eigen lettertype vervangen'
+                upload: 'Lettertype uploaden…'
             family: Lettertype
             font:
+                google_sans: 'Google Sans'
                 grotesk: Grotesk
                 monospace: Monospace
                 serif: Schreef
@@ -5412,6 +5489,7 @@ settings:
             add_label: 'Afzenders toevoegen'
             clear: 'Alles verwijderen'
             clear_confirm: '{1}Afbeeldingen van deze afzender niet meer altijd tonen?|]1,Inf[Afbeeldingen van alle %count% afzenders niet meer altijd tonen?'
+            count: '{1}%count% afzender|]1,Inf[%count% afzenders'
             domain: 'Iedereen bij %domain%'
             empty: 'Nog niemand. De knop “Altijd afbeeldingen van … tonen” bij een bericht voegt de afzender hier toe.'
             heading: 'Afzenders van wie afbeeldingen altijd worden getoond'
@@ -5557,6 +5635,7 @@ settings:
         show_hint: 'Uit: na een update gaat er niets open, en het ? in de bovenbalk toont geen stip. De notities staan nog steeds onder ? → Wat is er nieuw.'
         subheading: 'Wat plMail je toont nadat het is bijgewerkt.'
     nav:
+        custom_css: 'Eigen CSS'
         accounts: Accounts
         ai: Assistent
         aliases: Aliassen
@@ -5606,6 +5685,7 @@ settings:
         hint_open: 'om te openen'
         keyword: Trefwoord
         keywords:
+            custom_css: 'css stijl stylesheet thema ontwerp aanpassen ai code'
             accent: 'kleur accent markering highlight'
             accounts: 'imap smtp pop3 jmap server toevoegen mailbox bijnaam hernoemen naam'
             ai: 'ai ki kunstmatige intelligentie samenvatting schrijven hulp model vertaling vertalen'
@@ -5630,7 +5710,7 @@ settings:
             integrations: 'nextcloud dropbox drive onedrive immich paperless cloud webdav'
             label_view: 'per account gegroepeerd samengevoegd mappen zijbalk'
             labels: 'mappen tags ongelezen alle mail'
-            language: 'taal locale engels duits frans chinees japans koreaans nederlands'
+            language: 'taal locale engels duits frans chinees japans koreaans nederlands portugees russisch'
             libravatar: 'libravatar avatar afbeelding foto delen openbaar profiel'
             list_content: 'bijlagen chips paperclip bestanden labels afzender datum tijd aantal beantwoord'
             list_layout: 'rijen één regel compact dicht voorbeeld fragment gestapeld regels breedte'
@@ -5837,6 +5917,12 @@ settings:
         for_alias: 'Handtekening voor %alias%'
         heading: Handtekeningen
         hint: 'Toegevoegd onderaan elk nieuw bericht, boven het geciteerde antwoord.'
+        image:
+            failed: 'De afbeelding kon niet worden toegevoegd.'
+            insert: 'Afbeelding toevoegen'
+            too_large: 'Deze afbeelding is ook verkleind te groot voor een handtekening. Een GIF mag hoogstens 256 KB zijn.'
+            too_much: 'De afbeeldingen in een handtekening mogen samen 768 KB zijn. Verwijder er eerst een of maak hem kleiner.'
+            unsupported: 'Alleen PNG-, JPEG-, GIF- en WebP-afbeeldingen passen in een handtekening.'
         label: Handtekening
         overriding: 'Dat adres heeft nu een eigen handtekening — bewerk die hieronder.'
         per_address:

@@ -11,6 +11,7 @@ use App\Service\Mail\GmailApiClient;
 use App\Service\Mail\GmailApiSender;
 use App\Repository\Mail\Message\MessageThreadingRepository;
 use App\Service\Mail\GmailSmtpDelivery;
+use App\Service\Mail\Mime\OutgoingEmail;
 use App\Service\OAuth\OAuthTokenManager;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
@@ -56,6 +57,46 @@ final class ApiSenderBccTest extends TestCase
 
         self::assertMatchesRegularExpression('/^Bcc: hidden@example\.test/m', $mime);
         self::assertStringContainsString('To: visible@example.test', $mime);
+    }
+
+    /**
+     * A mail to Bcc recipients alone goes to Gmail without the empty To:
+     * group that every other path writes (#1235): messages.send refuses it
+     * with 400 "Invalid To header", and writes the same line itself (#1287).
+     */
+    public function testGmailGetsABccOnlyMailWithoutTheEmptyGroup(): void
+    {
+        $captured = null;
+
+        $http = new MockHttpClient(function (string $method, string $url, array $options) use (&$captured): MockResponse {
+            if ('POST' !== $method) {
+                return new MockResponse('{"id":"x","payload":{"headers":[]}}', ['http_code' => 200]);
+            }
+
+            $captured = ['url' => $url, 'headers' => $options['normalized_headers'], 'body' => $options['body']];
+
+            return new MockResponse('{"id":"x"}', ['http_code' => 200]);
+        });
+
+        $tokens = $this->createStub(OAuthTokenManager::class);
+        $tokens->method('getValidAccessToken')->willReturn('token');
+
+        $sender = new GmailApiSender(new GmailApiClient($http, $tokens, new GmailQuotaPacer(new MockClock())), $this->createStub(GmailSmtpDelivery::class), new NullLogger(), $this->createStub(MessageThreadingRepository::class));
+
+        $email = new OutgoingEmail()
+            ->from('me@example.test')
+            ->bcc('hidden@example.test')
+            ->subject('Hi')
+            ->text('Body');
+
+        self::assertTrue($sender->send($email, new Account()));
+        self::assertIsArray($captured);
+
+        $mime = $this->uploadedMessage($captured);
+
+        self::assertMatchesRegularExpression('/^Bcc: hidden@example\.test/m', $mime);
+        self::assertDoesNotMatchRegularExpression('/^To:/mi', $mime);
+        self::assertStringContainsString("\r\nTo: undisclosed-recipients:;\r\n", ApiMime::toString($email), 'Graph and JMAP keep it');
     }
 
     /**

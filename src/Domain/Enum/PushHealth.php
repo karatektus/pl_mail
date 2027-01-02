@@ -82,12 +82,10 @@ enum PushHealth: string
     public function icon(): string
     {
         return match ($this) {
-            self::Active   => 'fa-bolt',
-            self::Degraded => 'fa-triangle-exclamation',
-            // Not fa-bolt-slash — a Pro icon, absent from the Free build this
-            // app ships, which renders as a blank where a glyph should be.
-            self::Lapsed   => 'fa-hourglass-end',
-            self::Inactive => 'fa-rotate',
+            self::Active   => 'sym-bolt',
+            self::Degraded => 'sym-warning',
+            self::Lapsed   => 'sym-expired',
+            self::Inactive => 'sym-refresh',
         };
     }
 }

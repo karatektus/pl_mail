@@ -130,7 +130,7 @@ final readonly class OtpExtractor implements InsightExtractorInterface
 
     public function icon(): string
     {
-        return 'fa-solid fa-key';
+        return 'sym sym-key';
     }
 
     /**

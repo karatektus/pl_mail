@@ -44,7 +44,7 @@ interface InsightExtractorInterface
     /**
      * Presentation for the settings page, resolved as translation keys
      * `settings.insights.extractor.<key>` / `...<key>_hint` — declared here
-     * only through key(); this method names the Font Awesome icon the
+     * only through key(); this method names the icon (`sym sym-…`) the
      * settings row and the panel's section heading wear.
      */
     public function icon(): string;

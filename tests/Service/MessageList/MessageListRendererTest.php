@@ -9,6 +9,7 @@ use App\Domain\Enum\MessageList\LabelDisplay;
 use App\Domain\Enum\MessageList\RowLayout;
 use App\Domain\Enum\MessageList\RowPreview;
 use App\Domain\Enum\MessageList\RowReveal;
+use App\Domain\Enum\Theme\Density;
 use App\Domain\Enum\Theme\UnreadEmphasis;
 use App\Entity\Embeddable\MessageList;
 use App\Service\MessageList\MessageListRenderer;
@@ -55,7 +56,8 @@ final class MessageListRendererTest extends TestCase
             'data-list-count'       => 'on',
             'data-list-replied'     => 'off',
             'data-list-star'        => 'hover',
-        ], new MessageListRenderer()->attributes($list));
+            'data-list-density'     => 'dense',
+        ], new MessageListRenderer()->attributes($list, Density::Dense));
 
         self::assertSame([
             '--list-corner-display' => 'block',

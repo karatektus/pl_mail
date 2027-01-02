@@ -3561,7 +3561,7 @@ export default class extends Controller {
         more.setAttribute("aria-haspopup", "true");
         more.setAttribute("aria-expanded", "false");
         more.setAttribute("aria-label", this.stringsValue.moreWorkspaces ?? "");
-        more.innerHTML = '<i class="fa-solid fa-chevron-down text-[10px]" aria-hidden="true"></i>';
+        more.innerHTML = '<i class="sym sym-chevron-down text-[10px]" aria-hidden="true"></i>';
 
         const waiting = this.doc.workspaces.reduce((sum, workspace, index) => sum + (index === this.doc.active ? 0 : (this.news?.[workspace.id]?.count ?? 0)), 0);
         const soon = this.doc.workspaces.some((workspace, index) => index !== this.doc.active && this.news?.[workspace.id]?.soon);
