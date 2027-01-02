@@ -196,7 +196,7 @@ final class ContactAssistController extends AbstractController
             'ja'    => 'JP',
             'ko'    => 'KR',
             'nl'    => 'NL',
-            'pt'    => 'PT',
+            'pt'    => 'pt_BR' === $request->getLocale() ? 'BR' : 'PT',
             'ru'    => 'RU',
             default => null,
         };
