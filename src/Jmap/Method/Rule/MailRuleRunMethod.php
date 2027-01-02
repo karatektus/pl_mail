@@ -12,6 +12,7 @@ use App\Jmap\Method\Template\TemplateMethodSupport;
 use App\Jmap\Protocol\Exception\MethodException;
 use App\Jmap\Protocol\JmapContext;
 use App\Security\Policy\RequiresFeature;
+use App\Service\Rule\FilterCopies;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Messenger\MessageBusInterface;
 
@@ -35,6 +36,7 @@ final class MailRuleRunMethod implements JmapMethod
         private readonly MailRuleScope          $scope,
         private readonly EntityManagerInterface $em,
         private readonly MessageBusInterface    $bus,
+        private readonly FilterCopies           $copies,
     ) {
     }
 
@@ -53,7 +55,7 @@ final class MailRuleRunMethod implements JmapMethod
             throw new MethodException('invalidArguments', '"ids" must name the rules to run.');
         }
 
-        $queued = $notQueued = [];
+        $queued = $notQueued = $runIds = [];
 
         foreach ($ids as $id) {
             $rule = $this->scope->editable($id, $context->user);
@@ -62,6 +64,25 @@ final class MailRuleRunMethod implements JmapMethod
                 $notQueued[$id] = ['type' => 'notFound', 'description' => 'No such MailRule.'];
 
                 continue;
+            }
+
+            // A person's filter runs through its copies (#1347), each on its
+            // own mailbox's mail, and itself only on accounts that do not own
+            // their labels yet.
+            if (false === $rule->ofMailbox && null === $rule->account) {
+                foreach ($this->copies->toRun($rule, $context->user) as $copy) {
+                    $copy->runState      = RuleRunState::Queued;
+                    $copy->runProcessed  = 0;
+                    $copy->runStartedAt  = null;
+                    $copy->runFinishedAt = null;
+                    $runIds[]            = (int) $copy->id;
+                }
+
+                if (false === $this->copies->runsItself($rule)) {
+                    $queued[] = $id;
+
+                    continue;
+                }
             }
 
             if (true === $rule->runState->isBusy()) {
@@ -75,13 +96,14 @@ final class MailRuleRunMethod implements JmapMethod
             $rule->runStartedAt  = null;
             $rule->runFinishedAt = null;
             $queued[]            = $id;
+            $runIds[]            = (int) $rule->id;
         }
 
         // Written before the envelopes leave, so the handler reads Queued.
         $this->em->flush();
 
-        foreach ($queued as $id) {
-            $this->bus->dispatch(new ApplyMailRuleMessage((int) $id));
+        foreach ($runIds as $runId) {
+            $this->bus->dispatch(new ApplyMailRuleMessage($runId));
         }
 
         return ['queued' => $queued, 'notQueued' => [] === $notQueued ? new \stdClass() : $notQueued];

@@ -176,30 +176,45 @@ Variables:
                                class="block w-full h-9 rounded-lg border border-field-border bg-field px-3 text-sm text-ink placeholder:text-ink-faint focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent">
                     </div>
 
+                    {% if mailbox %}
                     <div class="sm:w-56">
                         <label for="rule-account" class="block text-[13px] font-medium text-ink-soft mb-1.5">
                             {{ 'settings.filters.account'|trans }}
                         </label>
-                        {# The account is part of the rule, so it is part of both
-                           readouts underneath: it narrows the count, and with no
-                           conditions it IS the rule. Without this the sentence
-                           kept saying "any message" after an account was picked,
-                           until something else happened to trigger a preview. #}
+                        {# A mailbox's own rule runs on that mailbox alone. #}
                         <select id="rule-account" name="account"
                                 data-action="change->rules--rule-builder#schedulePreview"
                                 {{ select.enhance() }}
                                 class="select-field block w-full h-9 text-sm">
-                            {% if not mailbox %}
-                                <option value="">{{ 'settings.filters.all_accounts'|trans }}</option>
-                            {% endif %}
                             {% for account in accounts %}
-                                <option value="{{ account.id }}" {{ rule.account and rule.account.id == account.id ? 'selected' : '' }}>
-                                    {{ account.label }}
-                                </option>
+                                <option value="{{ account.id }}" selected>{{ account.label }}</option>
                             {% endfor %}
                         </select>
                     </div>
+                    {% endif %}
                 </div>
+
+                {# ── Where it runs (#1347) ───────────────────────────────
+                   Every mailbox owns its rules, so a person's filter runs as a
+                   copy on each mailbox ticked here (FilterCopies). Unticking
+                   one takes its copy away; a mailbox not listed is one whose
+                   rules somebody else manages. #}
+                {% if not mailbox and mailboxes is not empty %}
+                <fieldset data-filter-runs-on>
+                    <legend class="text-[13px] font-medium text-ink-soft mb-1.5">{{ 'settings.filters.runs_on'|trans }}</legend>
+                    <div class="flex flex-wrap gap-x-4 gap-y-1.5">
+                        {% for account in mailboxes %}
+                            <label class="inline-flex items-center gap-2 text-sm text-ink cursor-pointer">
+                                <input type="checkbox" name="runsOn[]" value="{{ account.id }}"
+                                       {{ account.id in ticked ? 'checked' : '' }}
+                                       class="rounded border-field-border">
+                                <span class="truncate">{{ account_label(account) }}</span>
+                            </label>
+                        {% endfor %}
+                    </div>
+                    <p class="mt-1 text-[11px] text-ink-faint">{{ 'settings.filters.runs_on_help'|trans }}</p>
+                </fieldset>
+                {% endif %}
 
                 {# ── Conditions ─────────────────────────────────────────── #}
                 <div>

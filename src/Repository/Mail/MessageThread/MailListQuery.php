@@ -144,16 +144,32 @@ final readonly class MailListQuery
      */
     public function label(ListLevel $level, Label $label, ?Account $account = null, bool $unreadOnly = false): QueryBuilder
     {
-        $qb = $this->base($level);
+        return $this->labels($level, [$label], $account, $unreadOnly);
+    }
+
+    /**
+     * Mail carrying any of these labels: one row of the merged label list
+     * (#1347), whose members are one label per owner. A conversation belongs
+     * to one account and wears at most one of them, so the join cannot list
+     * it twice. Custom labels only, as the rows are; the bin and drafts rules
+     * below go by the first label's role, which for them is none.
+     *
+     * @param non-empty-list<Label> $labels
+     */
+    public function labels(ListLevel $level, array $labels, ?Account $account = null, bool $unreadOnly = false): QueryBuilder
+    {
+        $label = $labels[0];
+        $qb    = $this->base($level);
 
         if (ListLevel::Conversation === $level) {
             $qb->join('t.labels', 'l')
-                ->andWhere('l = :label');
+                ->andWhere('l IN (:labels)');
         } else {
-            $qb->andWhere(':label MEMBER OF m.labels');
+            $qb->join('m.labels', 'ml')
+                ->andWhere('ml IN (:labels)');
         }
 
-        $qb->setParameter('label', $label);
+        $qb->setParameter('labels', $labels);
 
         if (null !== $account) {
             $this->inAccount($qb, $level, $account);

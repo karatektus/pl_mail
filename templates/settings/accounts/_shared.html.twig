@@ -89,6 +89,20 @@ The wrapper's id is the stream's target, re-emitted by every replacement.
                                 {% endfor %}
                             </select>
                         </form>
+                        {# Its labels in the merged label list (#1347), while its
+                           mail is in an inbox: the two are asked together. #}
+                        {% if preference.inbox is not null %}
+                            <form method="post" action="{{ path('app_shared_mailbox_labels', { id: account.id }) }}" data-controller="ui--auto-submit" class="mt-2">
+                                <input type="hidden" name="_token" value="{{ token }}">
+                                <input type="hidden" name="show" value="0">
+                                <label class="inline-flex items-center gap-2 text-[13px] text-ink-muted cursor-pointer">
+                                    <input type="checkbox" name="show" value="1" {{ preference.showLabels ? 'checked' : '' }}
+                                           data-action="change->ui--auto-submit#submit" data-shared-show-labels
+                                           class="rounded border-field-border">
+                                    {{ 'settings.shared_mailboxes.show_labels'|trans }}
+                                </label>
+                            </form>
+                        {% endif %}
                     {% endif %}
                 </div>
 

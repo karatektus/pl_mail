@@ -14,6 +14,7 @@ use App\Entity\Mail\OrganisationSignIn;
 use App\Entity\User\User;
 use App\Infrastructure\Messaging\Message\SubscribeAccountContactsMessage;
 use App\Repository\Mail\Account\AccountRepository;
+use App\Service\Label\MailboxLabels;
 use App\Service\Mail\AccountCreator;
 use App\Service\Mail\AccountServiceSwitch;
 use App\Service\Mail\AliasSeeder;
@@ -46,6 +47,7 @@ final readonly class OAuthAccountLinker
         private AccountServiceSwitch     $switch,
         private GmailApiClient           $gmail,
         private MailboxCreationGuard     $guard,
+        private MailboxLabels            $mailboxLabels,
     ) {
     }
 
@@ -427,6 +429,10 @@ final readonly class OAuthAccountLinker
         // stolen; this only fills a gap.
         $this->accountCreator->ensurePrimary($this->accounts->findForUserOrdered($user));
         $this->em->flush();
+
+        // Every mailbox owns its labels and filters (#1347). Also on a
+        // reconnect: one the upgrade task has not reached yet is done now.
+        $this->mailboxLabels->adopt($account);
 
         return $account;
     }

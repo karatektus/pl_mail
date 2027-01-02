@@ -3369,6 +3369,7 @@ form:
         hint: PNG, JPEG, GIF or WebP
     select:
         no_results: Nary a match in these waters
+    back: 'Back'
     cancel: Belay that
     submit: Stow it
 
@@ -3607,6 +3608,7 @@ label:
         color: Colour
         delete: Strike this flag
         delete_hint: 'Strikin'' it brings the flag down on every ship in the fleet, an'' every flag flyin'' beneath it too. Yarns that carried it keep their other flags an'' be not thrown overboard.'
+        delete_hint_mailbox: 'Scuttlin'' it strikes the label from %account%, along with any labels nested under it. Labels o'' the same name in other mailboxes stay afloat. Mail carryin'' it keeps its other labels and be not sunk.'
         edit_title: Mend this flag
         name: Name
         no_color: '— none —'
@@ -3639,7 +3641,27 @@ label:
     menu:
         create: Hoist a new one
         empty: No flags yet.
+    move_folders:
+        body: '“%name%” be no folder yet on these accounts. Movin’ the mail there makes the folder on the mail server:'
+        create: 'Make folders an’ move'
+        failed: 'The folder couldn’t be made on %account%: %error%'
+        hint: 'Other mail apps spy the folder too. It be made at the top, or inside its parent’s folder.'
+        skip: 'Move only where it be'
+        title: 'Make folders?'
     remove_filter: "Cast off the filter “%name%”"
+    row:
+        color: 'Colour in yer list'
+        color_help: 'Fer ye alone. The mailboxes’ labels keep their own colours.'
+        color_labels: 'The label’s own'
+        edit_member: 'Edit'
+        hidden: 'Hide from me list'
+        hidden_help: 'Fer ye alone. Settings → Labels shows it again.'
+        members: 'In these mailboxes'
+        open: 'Yer own colour an’ hidin’ fer it…'
+        saved: 'Stowed fer yer list.'
+        shown: 'Back in yer list.'
+        title: 'Label in yer list'
+        yours: 'Yers, on no mailbox yet'
     updated: Flag mended.
     visibility:
         hidden: That flag be lowered.
@@ -5205,7 +5227,6 @@ settings:
         add_action: Add an order
         add_condition: Add a test
         add_group: Add a bundle
-        all_accounts: All crew
         count: '%count% sieves'
         count_capped: 'Catches %count%+ yarns already aboard'
         count_error: Not a workable sieve yet
@@ -5308,6 +5329,9 @@ settings:
             queued: 'Awaitin'' the crew…'
             running: 'Workin''… %count% so far'
         run_confirm: 'Run "%name%" over the yarns already aboard? It can shift and re-flag a great many at once.'
+        runs_nowhere: 'Runs nowhere'
+        runs_on: 'Runs on'
+        runs_on_help: 'A copy runs on each mailbox ticked. Mailboxes whose filters another hand manages be not listed.'
         saved: Sieve saved.
         spam_rule_name: 'Bilge: %sender%'
         stop: Stop after this sieve
@@ -5944,7 +5968,18 @@ settings:
             hint: 'Lists holds in th’ merged Flags section too, beside their berth under each account. Only fer th’ merged list: by account, everythin’ be under its account already.'
             title: 'Holds among th'' Flags'
         heading: Flags
+        hidden_rows:
+            show: 'Show'
+            title: 'Hidden from yer list'
         hide: Lower this flag
+        listing:
+            apart: 'Apart'
+            apart_hint: 'Each mailbox’s labels in the Labels section, with the mailbox’s name beside ’em.'
+            by_account: 'By account'
+            by_account_hint: 'Each account’s labels under that account, beside its folders. The Labels section keeps only labels on no account yet.'
+            title: 'How labels be listed'
+            together: 'Together'
+            together_hint: 'One row fer each label name, across the mailboxes in yer inbox. Openin’ it shows the mail o’ all of ’em.'
         seg:
             off: 'Nay'
             on: 'Aye'
@@ -6075,6 +6110,8 @@ settings:
         inbox_none: 'Only under Shared chests'
         inbox_off: 'Its letters no longer wash up in yer hold'
         inbox_on: 'Its letters now wash up in yer hold'
+        labels_off: 'Its labels no longer show with yers'
+        labels_on: 'Its labels now show with yers'
         moved: 'Order set'
         nickname: 'Yer name fer it'
         nickname_help: 'Leave it blank fer the cap''n''s name. Only ye see it.'
@@ -6084,6 +6121,7 @@ settings:
         sender_name_help:
             as: 'The crew see this name on what ye send from the mailbox. Blank uses the mailbox''s name.'
             on_behalf: 'Shown as "%name% on behalf o'' the mailbox". Blank uses yer own name.'
+        show_labels: 'Show its labels with yers'
         signature: 'Yer signature'
         signature_help: 'Used when ye write from this mailbox. Empty uses the mailbox''s signature.'
         signature_placeholder: 'The mailbox''s signature'

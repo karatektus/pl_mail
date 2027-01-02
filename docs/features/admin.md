@@ -1142,8 +1142,8 @@ A mailbox shared with somebody appears for them under **Shared mailboxes** in th
 their own accounts, as an inbox of its own with its folders. It is not mixed into their unified
 inbox. See [Shared mailboxes](mail.md#shared-mailboxes).
 
-The first access you give makes the mailbox's labels its own rather than its owner's, and they stay
-its own if the access is taken away again. See
+The mailbox's labels are its own rather than its owner's, as every mailbox's are, so giving or
+taking away access moves none of them. See
 [Labels in a shared mailbox](mail.md#labels-in-a-shared-mailbox).
 
 ### Organisation mailboxes

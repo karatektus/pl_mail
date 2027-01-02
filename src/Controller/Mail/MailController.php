@@ -30,6 +30,8 @@ use App\Security\Voter\OwnershipVoter;
 use App\Service\Ai\ThreadSummariser;
 use App\Service\Ai\ThreadSummaryStore;
 use App\Service\Ai\ThreadTranscript;
+use App\Service\Label\LabelGroupCounts;
+use App\Service\Label\LabelGroups;
 use App\Service\Mail\BinView;
 use App\Service\Mail\InboxTabs;
 use App\Service\Layout\WorkspaceScope;
@@ -486,24 +488,65 @@ final class MailController extends AbstractController
     }
 
     /**
-     * Label view by path ("Work/Invoices"). One label now spans every account,
-     * so the path resolves to a single Label and the thread list is naturally
-     * cross-account — this used to fan out to one Label per account and union
-     * the results.
+     * A row of the merged label list by its path ("Work/Invoices", #1347):
+     * the mail of every label with that path in the mailboxes whose labels
+     * the reader sees, whoever owns each.
+     *
+     * Every mailbox owns its labels, so one path is a label per mailbox, and
+     * LabelGroups is what puts them back together for one reader. It only
+     * holds labels of mailboxes the reader may read, so nothing here has to
+     * ask again; a path with no row is not found.
      *
      * Declared before the id-based route so "/label/path/…" never collides
      * with "/label/{id}".
      */
     #[Route('/label/path/{path}', name: 'label_path', requirements: ['path' => '.+'])]
-    public function labelPathView(string $path, Request $request): Response
+    public function labelPathView(string $path, Request $request, LabelGroups $labelGroups): Response
     {
-        $label = $this->labelRepository->findOneByPathForUser($this->getUser(), $path);
+        /** @var User $user */
+        $user  = $this->getUser();
+        $group = $labelGroups->byPath($user, $path);
 
-        if (null === $label) {
+        if (null === $group) {
             throw $this->createNotFoundException();
         }
 
-        return $this->renderLabel($label, $request);
+        $account = $this->requestedAccount($request);
+
+        // Narrowed to one mailbox, the row is that mailbox's label.
+        if (null !== $account) {
+            foreach ($group->members as $member) {
+                if ($member->account === $account || ($member->usr === $account->usr && false === $account->ownsLabels)) {
+                    return $this->redirectToRoute('app_mail_label', ['id' => $member->id, 'account' => $account->id]);
+                }
+            }
+
+            throw $this->createNotFoundException();
+        }
+
+        $unreadOnly = $this->unreadOnly($request);
+        $total      = $this->lists()->countForLabelGroup($group->members, null, $unreadOnly);
+        $page       = $this->pageOrRedirect($request, $total);
+
+        if ($page instanceof RedirectResponse) {
+            return $page;
+        }
+
+        $sort    = $this->listSort($request);
+        $threads = $this->lists()->findForLabelGroup($group->members, null, $page, self::PER_PAGE, $sort, $unreadOnly);
+
+        $this->preloadRows($threads);
+
+        return $this->renderList($request, 'mail/label.html.twig', $threads, [
+            'label'       => $group->members[0],
+            'label_group' => $group,
+            'account'     => null,
+            'page'        => $page,
+            'total'       => $total,
+            'per_page'    => self::PER_PAGE,
+            'list_sort'   => $sort,
+            'unread_only' => $unreadOnly,
+        ]);
     }
 
     #[Route('/label/{id}', name: 'label', requirements: ['id' => '\d+'])]
@@ -1165,7 +1208,7 @@ final class MailController extends AbstractController
      * scroll position and any collapsed tree mid-sync.
      */
     #[Route('/sidebar/counts', name: 'sidebar_counts', methods: ['GET'])]
-    public function sidebarCounts(Request $request, SidebarCounts $counts, NewMailMarkers $newMail, TabIconCount $tabIconCount, LabelKinds $labelKinds): JsonResponse
+    public function sidebarCounts(Request $request, SidebarCounts $counts, NewMailMarkers $newMail, TabIconCount $tabIconCount, LabelKinds $labelKinds, LabelGroups $labelGroups, LabelGroupCounts $groupCounts): JsonResponse
     {
         $this->denyAccessUnlessGranted('ROLE_USER');
 
@@ -1182,13 +1225,20 @@ final class MailController extends AbstractController
             'starred'                     => $counts->forStarred(),
             'unread'                      => $counts->forUnread(),
             NewMailMarkers::STARRED_KEY   => $newMail->forStarred(),
-            // The collapsed LABELS heading's roll-up. Emitted whether or not
-            // the section is currently collapsed, because the badge is
-            // rendered either way — hidden by the disclosure rather than
-            // omitted, which is the same rule every other badge here follows
-            // and the reason a collapsed section's numbers do not go stale.
-            'labels:unread'               => $counts->unreadInLabels(),
         ];
+
+        // The collapsed LABELS heading's roll-up. Emitted whether or not the
+        // section is currently collapsed, because the badge is rendered either
+        // way — hidden by the disclosure rather than omitted, which is the
+        // same rule every other badge here follows and the reason a collapsed
+        // section's numbers do not go stale. This one while labels are listed
+        // by account (#690); merged, the heading counts the rows of the
+        // merged list instead, further down (#1347).
+        $reader = $this->getUser();
+
+        if (false === ($reader instanceof User && false === $reader->labelsByAccount)) {
+            $payload['labels:unread'] = $counts->unreadInLabels();
+        }
 
         // The new-mail marks ride on this same payload rather than on an
         // endpoint of their own. They are patched by the same controller on the
@@ -1313,6 +1363,21 @@ final class MailController extends AbstractController
                     $payload['labeltree:' . $label->id] = $counts->forLabelTree($label, $treeIds);
                 }
             }
+        }
+
+        // The rows of the merged label list (#1347), keyed by row as the
+        // sidebar draws them, and the LABELS heading over them. By account
+        // (#690) there are none, and the heading keeps the number above.
+        if ($countsUser instanceof User && false === $countsUser->labelsByAccount) {
+            foreach ($labelGroups->flattened($countsUser) as $group) {
+                $payload['labelgroup:' . $group->key] = $groupCounts->unread($countsUser, $group);
+
+                if ([] !== $groupCounts->listedChildren($countsUser, $group)) {
+                    $payload['labelgrouptree:' . $group->key] = $groupCounts->treeUnread($countsUser, $group);
+                }
+            }
+
+            $payload['labels:unread'] = $groupCounts->allUnread($countsUser);
         }
 
         // The expanded accounts' folder rows count within their account and

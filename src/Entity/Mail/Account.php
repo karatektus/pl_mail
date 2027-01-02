@@ -373,10 +373,12 @@ class Account extends AccountModel
     public bool $hidden = false;
 
     /**
-     * Its custom labels are its own rather than its owner's (#1014): set when
-     * the mailbox is first shared (MailboxLabels::adopt()), and from then on
-     * the sync files its folders under labels of the mailbox, which every
-     * member sees and which stay when somebody's access goes.
+     * Its custom labels are its own rather than its owner's (#1014): set by
+     * MailboxLabels::adopt(), and from then on the sync files its folders
+     * under labels of the mailbox, which every member sees and which stay
+     * when somebody's access goes. Every mailbox is adopted since #1347 — when
+     * it is added, or by MailboxLabelsUpgradeTask for one added before — so
+     * false is only an account that task has not reached yet.
      *
      * Never cleared. Pausing team features or taking the last access row away
      * leaves the labels where they are — the owner still reaches them as a
